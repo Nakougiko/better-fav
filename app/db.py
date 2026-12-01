@@ -133,7 +133,9 @@ def claim_next() -> dict | None:
     with connect() as c:
         r = c.execute(
             "UPDATE items SET status='processing', attempts=attempts+1, updated_at=? "
-            "WHERE id = (SELECT id FROM items WHERE status='queued' ORDER BY id LIMIT 1) "
+            # Items shared one by one (no collection) jump ahead of bulk collection imports.
+            "WHERE id = (SELECT id FROM items WHERE status='queued' "
+            "ORDER BY json_array_length(collections) > 0, id LIMIT 1) "
             "RETURNING *",
             (now(),),
         ).fetchone()
