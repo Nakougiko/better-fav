@@ -1,0 +1,10 @@
+services:
+  better-fav:
+    build: .
+    image: ghcr.io/nakougiko/better-fav:latest
+    restart: unless-stopped
+    env_file: .env
+    ports:
+      - "8000:8000"
+    volumes:
+      - ./data:/data

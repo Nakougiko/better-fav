@@ -1,0 +1,22 @@
+<article class="card" id="item-{{ it.id }}">
+  {% if it.thumbs %}<img src="/media/{{ it.thumbs[1] if it.thumbs|length > 1 else it.thumbs[0] }}" alt="" loading="lazy">{% endif %}
+  <div class="body">
+    {% if it.status != 'done' %}
+      <span class="badge">{{ {'queued': 'en attente', 'processing': 'en cours…', 'error': 'erreur'}[it.status] }}</span>
+    {% endif %}
+    <h3>{{ it.title or it.url }}</h3>
+    <div class="meta">{{ it.author or '' }} · {{ it.source }} · <a href="{{ it.url }}" target="_blank" rel="noopener">original</a></div>
+    {% if it.themes %}<div class="themes">{% for t in it.themes %}<span>{{ t }}</span>{% endfor %}</div>{% endif %}
+    {% if it.summary %}<p>{{ it.summary }}</p>{% endif %}
+    {% if it.status == 'error' %}
+      <p class="meta">{{ it.error }}</p>
+      <button hx-post="/items/{{ it.id }}/retry" hx-target="#item-{{ it.id }}" hx-swap="outerHTML">Réessayer</button>
+    {% endif %}
+    {% if it.video_path %}
+      <details><summary>Vidéo</summary><video src="/media/{{ it.video_path }}" controls preload="none" playsinline></video></details>
+    {% endif %}
+    {% if it.transcript %}
+      <details><summary>Transcription</summary><div class="transcript">{{ it.transcript }}</div></details>
+    {% endif %}
+  </div>
+</article>

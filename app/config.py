@@ -1,0 +1,39 @@
+"""Configuration, read from environment variables (or a .env file)."""
+from pathlib import Path
+from typing import Literal
+
+from pydantic_settings import BaseSettings, SettingsConfigDict
+
+
+class Settings(BaseSettings):
+    model_config = SettingsConfigDict(env_file=".env", env_prefix="BF_", extra="ignore")
+
+    data_dir: Path = Path("/data")
+    # Bearer token required by POST /api/* (iOS Shortcut, scripts). Empty = API disabled.
+    api_token: str = ""
+
+    # Who writes the summary + themes. "none" = transcription only.
+    llm_provider: Literal["anthropic", "openai", "none"] = "anthropic"
+    # anthropic: reads ANTHROPIC_API_KEY. openai: any OpenAI-compatible server (Ollama, Mistral...).
+    llm_model: str = "claude-haiku-5-5"
+    openai_base_url: str = "http://localhost:11434/v1"
+    openai_api_key: str = "ollama"
+    summary_language: str = "French"
+
+    whisper_model: str = "small"          # tiny / base / small / medium / large-v3
+    whisper_language: str | None = None   # None = auto-detect
+    keep_video: bool = True               # keep the mp4 (TikToks disappear)
+    cookies_file: Path | None = None      # Netscape cookies.txt, needed for Instagram
+
+    poll_seconds: float = 5.0
+
+    @property
+    def db_path(self) -> Path:
+        return self.data_dir / "betterfav.db"
+
+    @property
+    def media_dir(self) -> Path:
+        return self.data_dir / "media"
+
+
+settings = Settings()

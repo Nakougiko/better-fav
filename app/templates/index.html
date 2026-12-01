@@ -1,0 +1,80 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Better Fav</title>
+<script src="https://unpkg.com/htmx.org@2.0.4/dist/htmx.min.js"></script>
+<style>
+  :root { --bg:#f6f5f2; --card:#fff; --fg:#1c1b19; --muted:#6b6862; --line:#e3e0da; --accent:#d2452f; }
+  @media (prefers-color-scheme: dark) {
+    :root { --bg:#141413; --card:#1e1d1b; --fg:#ecebe7; --muted:#9a968e; --line:#2e2c29; --accent:#ff6b52; }
+  }
+  * { box-sizing: border-box; }
+  body { margin:0; background:var(--bg); color:var(--fg); font:15px/1.5 system-ui, sans-serif; }
+  main { max-width: 980px; margin: 0 auto; padding: 16px; }
+  header { display:flex; align-items:baseline; justify-content:space-between; gap:12px; flex-wrap:wrap; }
+  h1 { margin:0; font-size:22px; } h1 span { color:var(--accent); }
+  .stats { color:var(--muted); font-size:13px; }
+  input[type=search], input[type=url] { width:100%; padding:10px 12px; border:1px solid var(--line);
+    border-radius:10px; background:var(--card); color:var(--fg); font-size:16px; }
+  .row { display:flex; gap:8px; margin:12px 0; } .row input { flex:1; }
+  button, .chip { border:1px solid var(--line); background:var(--card); color:var(--fg);
+    border-radius:999px; padding:6px 12px; cursor:pointer; font-size:13px; text-decoration:none; }
+  .chips { display:flex; gap:6px; flex-wrap:wrap; margin:8px 0 16px; }
+  .chip.on { background:var(--fg); color:var(--bg); }
+  .grid { display:grid; gap:12px; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); }
+  .card { background:var(--card); border:1px solid var(--line); border-radius:14px; overflow:hidden; }
+  .card img { width:100%; aspect-ratio: 16/10; object-fit:cover; display:block; background:var(--line); }
+  .card .body { padding:12px; }
+  .card h3 { margin:0 0 4px; font-size:15px; }
+  .meta { color:var(--muted); font-size:12px; }
+  .themes { display:flex; gap:4px; flex-wrap:wrap; margin:6px 0; }
+  .themes span { font-size:11px; padding:2px 8px; border-radius:999px; border:1px solid var(--line); }
+  .badge { font-size:11px; padding:2px 8px; border-radius:999px; background:var(--accent); color:#fff; }
+  details { margin-top:8px; } summary { cursor:pointer; color:var(--muted); font-size:13px; }
+  video { width:100%; max-height:70vh; margin-top:8px; border-radius:8px; background:#000; }
+  .transcript { white-space:pre-wrap; font-size:13px; color:var(--muted); max-height:240px; overflow:auto; }
+  a { color:var(--accent); }
+</style>
+</head>
+<body>
+<main>
+  <header>
+    <h1>Better <span>Fav</span></h1>
+    <div class="stats">
+      {{ counts.get('done', 0) }} rangées · {{ counts.get('queued', 0) + counts.get('processing', 0) }} en cours
+      {% if counts.get('error') %} · {{ counts.error }} en erreur{% endif %}
+    </div>
+  </header>
+
+  <form class="row" hx-post="/items" hx-target="#items" hx-on::after-request="this.reset()">
+    <input type="url" name="url" placeholder="Coller un lien TikTok / Reel…" required>
+    <button>Ajouter</button>
+  </form>
+
+  <input type="search" name="q" value="{{ q }}" placeholder="Rechercher (titre, résumé, transcription…)"
+         hx-get="/items" hx-trigger="input changed delay:250ms, search" hx-target="#items"
+         hx-include="[name=theme]">
+  <input type="hidden" name="theme" value="{{ theme }}">
+
+  <nav class="chips">
+    <a class="chip {% if not theme %}on{% endif %}" href="/?q={{ q|urlencode }}">Tout</a>
+    {% for t, n in themes %}
+      <a class="chip {% if t == theme %}on{% endif %}" href="/?theme={{ t|urlencode }}&q={{ q|urlencode }}">{{ t }} · {{ n }}</a>
+    {% endfor %}
+  </nav>
+
+  <div id="items">{% include "_items.html" %}</div>
+
+  <details style="margin-top:24px">
+    <summary>Importer l'export de données TikTok (JSON)</summary>
+    <form hx-post="/import/tiktok" hx-encoding="multipart/form-data" hx-target="#import-result" class="row">
+      <input type="file" name="file" accept=".json,application/json" required>
+      <button>Importer</button>
+    </form>
+    <div id="import-result" class="meta"></div>
+  </details>
+</main>
+</body>
+</html>
