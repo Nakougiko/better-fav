@@ -7,7 +7,10 @@ from contextlib import asynccontextmanager
 from pathlib import Path
 
 from fastapi import Depends, FastAPI, Form, Header, HTTPException, Request, UploadFile
-from fastapi.responses import HTMLResponse
+from fastapi.exception_handlers import (http_exception_handler,
+                                        request_validation_exception_handler)
+from fastapi.exceptions import RequestValidationError
+from fastapi.responses import HTMLResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
 from fastapi.templating import Jinja2Templates
 from pydantic import BaseModel
@@ -66,8 +69,33 @@ class AddIn(BaseModel):
 def api_add(body: AddIn):
     added = queue_text(body.url)
     if not added:
-        raise HTTPException(422, "no URL found")
-    return {"items": added}
+        raise HTTPException(422, "Aucun lien trouvé dans ce qui a été partagé")
+    if all(not a["created"] for a in added):
+        message = "Déjà dans Better Fav"
+    else:
+        message = f"Ajouté ✓ ({db.status_counts().get('queued', 0)} en attente)"
+    return {"ok": True, "message": message, "items": added}
+
+
+@app.exception_handler(HTTPException)
+async def http_error(request: Request, exc: HTTPException):
+    """API errors carry the same `ok` / `message` fields as successes, so a client
+    (iOS Shortcut) can always just display `message`."""
+    if request.url.path.startswith("/api/"):
+        msg = {401: "Jeton refusé : vérifie l'en-tête Authorization du raccourci"}.get(
+            exc.status_code, str(exc.detail))
+        return JSONResponse({"ok": False, "message": f"Échec : {msg}", "detail": exc.detail},
+                            status_code=exc.status_code)
+    return await http_exception_handler(request, exc)
+
+
+@app.exception_handler(RequestValidationError)
+async def validation_error(request: Request, exc: RequestValidationError):
+    if request.url.path.startswith("/api/"):
+        return JSONResponse({"ok": False, "message": "Échec : requête invalide "
+                             "(le corps doit être du JSON avec un champ url)",
+                             "detail": exc.errors()}, status_code=422)
+    return await request_validation_exception_handler(request, exc)
 
 
 @app.get("/api/items", dependencies=[Depends(require_token)])
