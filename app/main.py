@@ -33,9 +33,15 @@ app.mount("/media", StaticFiles(directory=settings.media_dir), name="media")
 templates = Jinja2Templates(directory=Path(__file__).parent / "templates")
 
 
-def require_token(authorization: str = Header(default="")) -> None:
-    expected = f"Bearer {settings.api_token}"
-    if not settings.api_token or not secrets.compare_digest(authorization, expected):
+def require_token(authorization: str = Header(default=""),
+                  x_api_key: str = Header(default="")) -> None:
+    """Accepts `Authorization: Bearer <t>`, `Authorization: <t>` or `X-API-Key: <t>`,
+    case/whitespace tolerant (the iOS Shortcuts header editor makes typos easy)."""
+    given = (x_api_key or authorization).strip()
+    if given.lower().startswith("bearer "):
+        given = given[7:].strip()
+    if not settings.api_token or not secrets.compare_digest(given.encode(),
+                                                             settings.api_token.encode()):
         raise HTTPException(401, "invalid or missing token")
 
 
