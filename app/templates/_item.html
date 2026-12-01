@@ -17,6 +17,14 @@
       <p class="meta">{{ it.error }}</p>
       <button hx-post="/items/{{ it.id }}/retry" hx-target="#item-{{ it.id }}" hx-swap="outerHTML">Réessayer</button>
     {% endif %}
+    {% if not it.video_path and it.thumbs|length > 1 %}
+      <details><summary>Photos ({{ it.thumbs|length }})</summary>
+        <div class="photos">{% for t in it.thumbs %}<img src="/media/{{ t }}" alt="" loading="lazy">{% endfor %}</div>
+      </details>
+    {% endif %}
+    {% if it.screen_text %}
+      <details><summary>Texte à l'écran</summary><div class="transcript">{{ it.screen_text }}</div></details>
+    {% endif %}
     {% if it.video_path %}
       <details><summary>Vidéo</summary><video src="/media/{{ it.video_path }}" controls preload="none" playsinline></video></details>
     {% endif %}

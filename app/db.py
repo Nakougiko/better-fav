@@ -6,7 +6,7 @@ from datetime import UTC, datetime
 
 from .config import settings
 
-SCHEMA_VERSION = 2
+SCHEMA_VERSION = 3
 JSON_LISTS = ("themes", "thumbs", "keywords", "key_points", "collections")
 
 TABLE = """
@@ -22,6 +22,7 @@ CREATE TABLE IF NOT EXISTS items (
     description TEXT,
     duration    REAL,
     transcript  TEXT,
+    screen_text TEXT,                              -- text read in the images by the LLM
     summary     TEXT,
     themes      TEXT NOT NULL DEFAULT '[]',        -- JSON list: 1-2 broad categories
     keywords    TEXT NOT NULL DEFAULT '[]',        -- JSON list: specific concepts
@@ -37,7 +38,7 @@ CREATE INDEX IF NOT EXISTS items_status ON items(status);
 
 # Columns searched by full-text search (indexed as their raw text / JSON text).
 FTS_COLS = ["title", "author", "description", "summary", "transcript",
-            "themes", "keywords", "key_points", "collections"]
+            "themes", "keywords", "key_points", "collections", "screen_text"]
 
 
 def _fts_sql() -> str:
@@ -81,11 +82,13 @@ def init() -> None:
         c.executescript(TABLE)
         version = c.execute("PRAGMA user_version").fetchone()[0]
         if version < SCHEMA_VERSION:
-            # v1 -> v2: keywords, key_points, collections (+ FTS rebuilt with them).
+            # v2: keywords, key_points, collections ; v3: screen_text (+ FTS rebuilt).
             have = {r["name"] for r in c.execute("PRAGMA table_info(items)")}
             for col in ("keywords", "key_points", "collections"):
                 if col not in have:
                     c.execute(f"ALTER TABLE items ADD COLUMN {col} TEXT NOT NULL DEFAULT '[]'")
+            if "screen_text" not in have:
+                c.execute("ALTER TABLE items ADD COLUMN screen_text TEXT")
             c.executescript(_fts_sql())
             c.execute(f"PRAGMA user_version = {SCHEMA_VERSION}")
         # Items left "processing" by a crash/restart go back in the queue.
@@ -101,11 +104,14 @@ def _row(r: sqlite3.Row | None) -> dict | None:
     return d
 
 
-def add_url(url: str, source: str, collection: str | None = None) -> tuple[int, bool]:
-    """Queue a URL. Returns (id, created). An existing URL is not re-queued,
-    but gains the collection label if one is given."""
+def add_url(url: str, source: str, collection: str | None = None,
+            same_as: str | None = None) -> tuple[int, bool]:
+    """Queue a URL. Returns (id, created). An existing item (same URL, or any URL matching
+    the LIKE pattern `same_as`, e.g. same TikTok id) is not re-queued, but gains the
+    collection label if one is given."""
     with connect() as c:
-        r = c.execute("SELECT id, collections FROM items WHERE url=?", (url,)).fetchone()
+        r = c.execute("SELECT id, collections FROM items WHERE url=? OR url LIKE ? LIMIT 1",
+                      (url, same_as or url)).fetchone()
         if r:
             if collection:
                 cols = json.loads(r["collections"])

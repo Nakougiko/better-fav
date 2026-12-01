@@ -43,7 +43,9 @@ def queue_text(text: str, collection: str | None = None) -> list[dict]:
     """Queue every URL found in text (the share sheet often adds a caption around the link)."""
     out = []
     for url in dict.fromkeys(u.rstrip(").,") for u in URL_RE.findall(text)):
-        item_id, created = db.add_url(url, pipeline.detect_source(url), collection)
+        url = pipeline.canonical_url(url)
+        item_id, created = db.add_url(url, pipeline.detect_source(url), collection,
+                                      same_as=pipeline.same_video_pattern(url))
         out.append({"id": item_id, "url": url, "created": created})
     return out
 

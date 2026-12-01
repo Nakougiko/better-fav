@@ -1,6 +1,10 @@
-"""Summary + themes for one video. Interchangeable backends behind one small interface."""
+"""Summary, themes, keywords and key points for one video, from its caption, transcript
+AND images (frames of a video, or the photos of a slideshow post).
+Interchangeable backends behind one small interface."""
+import base64
 import json
 import logging
+from pathlib import Path
 from typing import Protocol
 
 import anthropic
@@ -10,46 +14,73 @@ from pydantic import BaseModel, Field
 from .config import settings
 
 log = logging.getLogger(__name__)
+MAX_IMAGES = 10
 
 
 class Summary(BaseModel):
     title: str = Field(description="Short, specific title (max ~80 chars)")
     summary: str = Field(description="2-4 concrete sentences: names, tools, steps, prices, places")
     themes: list[str] = Field(description="1-2 broad, generic categories (1-2 words each)")
-    keywords: list[str] = Field(description="5-10 specific concepts, techniques, tools or names")
+    keywords: list[str] = Field(description="8-15 search terms someone would type to find it")
     key_points: list[str] = Field(
-        description="The actionable takeaways, one self-contained sentence each (0-8)")
+        description="The actionable takeaways, one self-contained sentence each (0-10)")
+    screen_text: str = Field(
+        description="Useful text visible in the images (on-screen captions, slides, code), "
+                    "cleaned up; empty if none")
 
 
 class Summarizer(Protocol):
-    def summarize(self, meta: dict, transcript: str, known_themes: list[str]) -> Summary | None: ...
+    def summarize(self, meta: dict, transcript: str, known_themes: list[str],
+                  images: list[Path]) -> Summary | None: ...
 
 
-SYSTEM = """You index short videos (TikTok, Reels) that someone saved to watch later.
-For each video, write what it CONCRETELY brings: names, products, tools, commands,
-steps, places, prices. Never generic sentences like "this video is about productivity".
-If the content is too thin for a real summary, say so in the summary instead of inventing.
-Themes are BROAD, GENERIC categories of 1-2 words, like shelves in a library:
-e.g. "Design", "3D printing", "Development", "Recipe", "Home automation", "Homelab",
-"Business", "Sport", "Travel". Never a specific topic, product, tool or person
-("pricing page" -> "Design" or "Business"; "Bambu Lab" -> "3D printing").
-Give 1 theme, 2 only if the video truly belongs to both.
-Always reuse an existing theme when one fits; create a new one only if none does.
-Keywords are the opposite of themes: specific concepts someone would type to find this
-video again ("pricing page", "annual toggle", "PETG", "Zigbee", "sourdough").
-Key points are the advice or facts worth remembering, each understandable on its own
-without the video ("Show the yearly savings next to the monthly/annual toggle").
-No key points if the video teaches nothing (pure entertainment).
+SYSTEM = """You index short videos and photo posts (TikTok, Reels) that someone saved so
+they can find the ideas again later. Your output feeds a search engine and an AI agent.
+
+Sources, in order of trust:
+- The IMAGES: frames of the video, or the photos of a slideshow post. Text written on
+  screen is often the real content (tips, lists, slides, code). Read it carefully.
+- The caption written by the author.
+- The audio transcript. It may be only background music or song lyrics: then ignore it
+  completely and rely on the images and caption.
+
+Write what the post CONCRETELY brings: names, products, tools, commands, steps, places,
+prices. Never generic sentences like "this video is about productivity". If the content is
+too thin, say so instead of inventing.
+
+themes: BROAD, GENERIC categories of 1-2 words, like shelves in a library: e.g. "Design",
+"3D printing", "Development", "Recipe", "Home automation", "Homelab", "Business", "Sport",
+"Travel". Never a specific topic, product or person. 1 theme, 2 only if truly both.
+Always reuse an existing theme when one fits.
+
+keywords: SEARCH TERMS. Think "what would I type in a search box in 6 months to find this
+again?". Include the specific concepts, tools, techniques and names, plus the common
+synonyms, abbreviations and the English term when people use it too (e.g. "call to action",
+"CTA", "bouton"; "impression 3D", "3D printing"). Lowercase except proper nouns.
+
+key_points: the advice or facts worth remembering, each understandable on its own without
+the video ("Show the yearly savings next to the monthly/annual toggle"). None if the post
+teaches nothing.
+
 Write everything in {language}."""
 
 
-def _prompt(meta: dict, transcript: str, known_themes: list[str]) -> str:
+def _text(meta: dict, transcript: str, known_themes: list[str], n_images: int) -> str:
     return (
         f"Existing themes: {', '.join(known_themes) or '(none yet)'}\n\n"
         f"Author: {meta.get('author') or '?'}\n"
-        f"Caption: {meta.get('description') or '(none)'}\n\n"
-        f"Transcript:\n{transcript or '(no speech detected)'}"
+        f"Caption: {meta.get('description') or '(none)'}\n"
+        f"Images attached: {n_images}\n\n"
+        f"Audio transcript:\n{transcript or '(no speech detected)'}"
     )
+
+
+def _image_blocks(images: list[Path]) -> list[dict]:
+    return [{
+        "type": "image",
+        "source": {"type": "base64", "media_type": "image/jpeg",
+                   "data": base64.b64encode(p.read_bytes()).decode()},
+    } for p in images[:MAX_IMAGES]]
 
 
 class AnthropicSummarizer:
@@ -58,12 +89,14 @@ class AnthropicSummarizer:
     def __init__(self) -> None:
         self.client = anthropic.Anthropic()  # ANTHROPIC_API_KEY
 
-    def summarize(self, meta, transcript, known_themes):
+    def summarize(self, meta, transcript, known_themes, images):
+        content = _image_blocks(images) + [
+            {"type": "text", "text": _text(meta, transcript, known_themes, len(images))}]
         resp = self.client.messages.parse(
             model=settings.llm_model,
             max_tokens=4000,
             system=SYSTEM.format(language=settings.summary_language),
-            messages=[{"role": "user", "content": _prompt(meta, transcript, known_themes)}],
+            messages=[{"role": "user", "content": content}],
             output_format=Summary,
         )
         if resp.stop_reason == "refusal":
@@ -73,10 +106,15 @@ class AnthropicSummarizer:
 
 
 class OpenAICompatSummarizer:
-    """Any OpenAI-compatible server: Ollama, LM Studio, Mistral, OpenRouter..."""
+    """Any OpenAI-compatible server: Ollama, LM Studio, Mistral, OpenRouter...
+    Images are sent only if BF_OPENAI_VISION=true (the model must support them)."""
 
-    def summarize(self, meta, transcript, known_themes):
-        schema = Summary.model_json_schema()
+    def summarize(self, meta, transcript, known_themes, images):
+        imgs = images[:MAX_IMAGES] if settings.openai_vision else []
+        user = [{"type": "image_url", "image_url": {
+            "url": "data:image/jpeg;base64," + base64.b64encode(p.read_bytes()).decode()}}
+            for p in imgs]
+        user.append({"type": "text", "text": _text(meta, transcript, known_themes, len(imgs))})
         r = httpx.post(
             f"{settings.openai_base_url.rstrip('/')}/chat/completions",
             headers={"Authorization": f"Bearer {settings.openai_api_key}"},
@@ -84,8 +122,9 @@ class OpenAICompatSummarizer:
                 "model": settings.llm_model,
                 "messages": [
                     {"role": "system", "content": SYSTEM.format(language=settings.summary_language)
-                        + "\nAnswer with JSON only, matching this schema: " + json.dumps(schema)},
-                    {"role": "user", "content": _prompt(meta, transcript, known_themes)},
+                        + "\nAnswer with JSON only, matching this schema: "
+                        + json.dumps(Summary.model_json_schema())},
+                    {"role": "user", "content": user},
                 ],
                 "response_format": {"type": "json_object"},
             },
@@ -96,7 +135,7 @@ class OpenAICompatSummarizer:
 
 
 class NoSummarizer:
-    def summarize(self, meta, transcript, known_themes):
+    def summarize(self, meta, transcript, known_themes, images):
         return None
 
 

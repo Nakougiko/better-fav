@@ -18,7 +18,9 @@ class Settings(BaseSettings):
     llm_model: str = "claude-haiku-5-5"
     openai_base_url: str = "http://localhost:11434/v1"
     openai_api_key: str = "ollama"
+    openai_vision: bool = False           # send frames/photos to the OpenAI-compatible model
     summary_language: str = "French"
+    frames_per_video: int = 6             # frames sent to the LLM (on-screen text)
 
     whisper_model: str = "small"          # tiny / base / small / medium / large-v3
     whisper_language: str | None = None   # None = auto-detect
