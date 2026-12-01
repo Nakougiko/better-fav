@@ -15,7 +15,7 @@ log = logging.getLogger(__name__)
 class Summary(BaseModel):
     title: str = Field(description="Short, specific title (max ~80 chars)")
     summary: str = Field(description="2-4 concrete sentences: names, tools, steps, prices, places")
-    themes: list[str] = Field(description="1-3 broad theme labels")
+    themes: list[str] = Field(description="1-2 broad, generic categories (1-2 words each)")
 
 
 class Summarizer(Protocol):
@@ -26,9 +26,13 @@ SYSTEM = """You index short videos (TikTok, Reels) that someone saved to watch l
 For each video, write what it CONCRETELY brings: names, products, tools, commands,
 steps, places, prices. Never generic sentences like "this video is about productivity".
 If the content is too thin for a real summary, say so in the summary instead of inventing.
-Themes are broad and reusable (e.g. "3D printing", "home automation", "homelab", "dev",
-"cooking"). Prefer an existing theme label when one fits; create a new one only if none does.
-Write the title and summary in {language}."""
+Themes are BROAD, GENERIC categories of 1-2 words, like shelves in a library:
+e.g. "Design", "3D printing", "Development", "Recipe", "Home automation", "Homelab",
+"Business", "Sport", "Travel". Never a specific topic, product, tool or person
+("pricing page" -> "Design" or "Business"; "Bambu Lab" -> "3D printing").
+Give 1 theme, 2 only if the video truly belongs to both.
+Always reuse an existing theme when one fits; create a new one only if none does.
+Write the title, summary and themes in {language}."""
 
 
 def _prompt(meta: dict, transcript: str, known_themes: list[str]) -> str:
