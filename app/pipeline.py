@@ -33,18 +33,20 @@ def canonical_url(url: str) -> str:
                                 headers={"User-Agent": "Mozilla/5.0"}).url)
         except httpx.HTTPError:
             return url
-    if "tiktok.com/" in url:
+    if "tiktok.com/" in url or "instagram.com/" in url:
         url = url.split("?")[0].rstrip("/")
     return url
 
 
 TIKTOK_ID_RE = re.compile(r"tiktokv?\.com/.*/(?:video|photo)/(\d+)")
+INSTAGRAM_ID_RE = re.compile(r"instagram\.com/(?:[^/]+/)?(?:p|reels?|tv)/([\w-]+)")
 
 
 def same_video_pattern(url: str) -> str | None:
-    """SQL LIKE pattern matching any stored URL of the same TikTok post: the data export
-    uses tiktokv.com/share/video/ID, collections tiktok.com/@user/video/ID."""
-    m = TIKTOK_ID_RE.search(url)
+    """SQL LIKE pattern matching any stored URL of the same post: the TikTok data export
+    uses tiktokv.com/share/video/ID, collections tiktok.com/@user/video/ID; Instagram
+    shares the same post as /reel/CODE or /p/CODE."""
+    m = TIKTOK_ID_RE.search(url) or INSTAGRAM_ID_RE.search(url)
     return f"%/{m[1]}" if m else None
 
 
