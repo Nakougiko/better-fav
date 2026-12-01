@@ -93,8 +93,23 @@ def transcribe(video: Path) -> str:
 
 def process(item: dict) -> None:
     item_id = item["id"]
+    if item["transcript"] is not None:
+        # Already downloaded and transcribed (e.g. only the summary failed): resume there.
+        meta = {k: item[k] for k in ("title", "author", "description", "duration")}
+        transcript = item["transcript"]
+    else:
+        meta, transcript = _fetch_and_transcribe(item_id, item["url"])
+
+    known = db.known_themes()
+    summary = get_summarizer().summarize(meta, transcript, known)
+    if summary:
+        db.update(item_id, title=summary.title, summary=summary.summary,
+                  themes=normalize_themes(summary.themes, known))
+
+
+def _fetch_and_transcribe(item_id: int, url: str) -> tuple[dict, str]:
     dest = settings.media_dir / str(item_id)
-    meta, video = download(item["url"], dest)
+    meta, video = download(url, dest)
     rel = lambda p: str(p.relative_to(settings.media_dir)).replace("\\", "/")  # noqa: E731
 
     thumbs = thumbnails(video, meta["duration"], dest)
@@ -105,12 +120,7 @@ def process(item: dict) -> None:
     db.update(item_id, transcript=transcript)
     if not settings.keep_video:
         video.unlink(missing_ok=True)
-
-    known = db.known_themes()
-    summary = get_summarizer().summarize(meta, transcript, known)
-    if summary:
-        db.update(item_id, title=summary.title, summary=summary.summary,
-                  themes=normalize_themes(summary.themes, known))
+    return meta, transcript
 
 
 def delete_media(item_id: int) -> None:
