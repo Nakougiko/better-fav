@@ -1,11 +1,13 @@
 """One video: download -> thumbnails -> transcript -> summary."""
 import logging
+import re
 import shutil
 import subprocess
 from functools import lru_cache
 from pathlib import Path
-from urllib.parse import urlparse
+from urllib.parse import unquote, urlparse
 
+import httpx
 import numpy
 import yt_dlp
 
@@ -104,7 +106,40 @@ def process(item: dict) -> None:
     summary = get_summarizer().summarize(meta, transcript, known)
     if summary:
         db.update(item_id, title=summary.title, summary=summary.summary,
-                  themes=normalize_themes(summary.themes, known))
+                  themes=normalize_themes(summary.themes, known),
+                  keywords=_dedupe(summary.keywords)[:10],
+                  key_points=_dedupe(summary.key_points)[:8])
+
+
+def _dedupe(values: list[str]) -> list[str]:
+    seen, out = set(), []
+    for v in (" ".join(v.split()) for v in values):
+        if v and v.lower() not in seen:
+            seen.add(v.lower())
+            out.append(v)
+    return out
+
+
+COLLECTION_RE = re.compile(r"tiktok\.com/@[\w.-]+/collection/(?P<title>[^/?#]+)-\d+")
+
+
+def list_collection(url: str) -> tuple[str, list[str]]:
+    """A (public) TikTok collection link -> (collection name, video URLs).
+    Share links (vm.tiktok.com/...) are resolved first."""
+    if "/collection/" not in url:
+        url = str(httpx.get(url, follow_redirects=True, timeout=20,
+                            headers={"User-Agent": "Mozilla/5.0"}).url)
+    m = COLLECTION_RE.search(url)
+    if not m:
+        raise ValueError(f"not a TikTok collection link: {url}")
+    name = unquote(m["title"]).replace("-", " ").strip()
+    opts = {"extract_flat": "in_playlist", "quiet": True, "no_warnings": True}
+    if settings.cookies_file:
+        opts["cookiefile"] = str(settings.cookies_file)
+    with yt_dlp.YoutubeDL(opts) as ydl:
+        info = ydl.extract_info(url.split("?")[0], download=False)
+    urls = [e.get("url") or e.get("webpage_url") for e in info.get("entries") or []]
+    return name, [u for u in urls if u]
 
 
 def _fetch_and_transcribe(item_id: int, url: str) -> tuple[dict, str]:

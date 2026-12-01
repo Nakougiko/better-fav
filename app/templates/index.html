@@ -36,6 +36,8 @@
   video { width:100%; max-height:70vh; margin-top:8px; border-radius:8px; background:#000; }
   .transcript { white-space:pre-wrap; font-size:13px; color:var(--muted); max-height:240px; overflow:auto; }
   a { color:var(--accent); }
+  .points { margin:6px 0; padding-left:18px; font-size:14px; } .points li { margin:2px 0; }
+  .keywords { font-size:12px; line-height:1.8; } .keywords a { text-decoration:none; margin-right:4px; }
 </style>
 </head>
 <body>
@@ -55,25 +57,43 @@
 
   <input type="search" name="q" value="{{ q }}" placeholder="Rechercher (titre, résumé, transcription…)"
          hx-get="/items" hx-trigger="input changed delay:250ms, search" hx-target="#items"
-         hx-include="[name=theme]">
+         hx-include="[name=theme],[name=collection]">
   <input type="hidden" name="theme" value="{{ theme }}">
+  <input type="hidden" name="collection" value="{{ collection }}">
 
   <nav class="chips">
-    <a class="chip {% if not theme %}on{% endif %}" href="/?q={{ q|urlencode }}">Tout</a>
+    <a class="chip {% if not theme %}on{% endif %}" href="/?q={{ q|urlencode }}&collection={{ collection|urlencode }}">Tous les thèmes</a>
     {% for t, n in themes %}
-      <a class="chip {% if t == theme %}on{% endif %}" href="/?theme={{ t|urlencode }}&q={{ q|urlencode }}">{{ t }} · {{ n }}</a>
+      <a class="chip {% if t == theme %}on{% endif %}" href="/?theme={{ t|urlencode }}&q={{ q|urlencode }}&collection={{ collection|urlencode }}">{{ t }} · {{ n }}</a>
     {% endfor %}
   </nav>
+  {% if collections %}
+  <nav class="chips">
+    <a class="chip {% if not collection %}on{% endif %}" href="/?q={{ q|urlencode }}&theme={{ theme|urlencode }}">Toutes les collections</a>
+    {% for c, n in collections %}
+      <a class="chip {% if c == collection %}on{% endif %}" href="/?collection={{ c|urlencode }}&q={{ q|urlencode }}&theme={{ theme|urlencode }}">📁 {{ c }} · {{ n }}</a>
+    {% endfor %}
+  </nav>
+  {% endif %}
 
   <div id="items">{% include "_items.html" %}</div>
 
   <details style="margin-top:24px">
-    <summary>Importer l'export de données TikTok (JSON)</summary>
+    <summary>Importer</summary>
+    <p class="meta">Export de données TikTok (JSON) : tous les favoris. Les collections n'y figurent pas.</p>
     <form hx-post="/import/tiktok" hx-encoding="multipart/form-data" hx-target="#import-result" class="row">
       <input type="file" name="file" accept=".json,application/json" required>
+      <label class="meta"><input type="checkbox" name="likes" value="true"> + les « J'aime »</label>
+      <button>Importer</button>
+    </form>
+    <p class="meta">Lien d'une collection TikTok (publique) : ses vidéos reçoivent son nom comme étiquette.</p>
+    <form hx-post="/import/collection" hx-target="#import-result" class="row">
+      <input type="url" name="url" placeholder="https://vm.tiktok.com/… ou …/collection/…" required>
       <button>Importer</button>
     </form>
     <div id="import-result" class="meta"></div>
+    <p class="meta">Après une amélioration du prompt : refaire les résumés de toutes les fiches (sans retélécharger).</p>
+    <button hx-post="/resummarize" hx-target="#import-result" hx-confirm="Refaire tous les résumés ?">Refaire les résumés</button>
   </details>
 </main>
 </body>

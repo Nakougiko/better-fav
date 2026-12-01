@@ -6,8 +6,13 @@
     {% endif %}
     <h3>{{ it.title or it.url }}</h3>
     <div class="meta">{{ it.author or '' }} · {{ it.source }} · <a href="{{ it.url }}" target="_blank" rel="noopener">original</a></div>
-    {% if it.themes %}<div class="themes">{% for t in it.themes %}<span>{{ t }}</span>{% endfor %}</div>{% endif %}
+    {% if it.themes or it.collections %}<div class="themes">
+      {% for t in it.themes %}<span>{{ t }}</span>{% endfor %}
+      {% for c in it.collections %}<span>📁 {{ c }}</span>{% endfor %}
+    </div>{% endif %}
     {% if it.summary %}<p>{{ it.summary }}</p>{% endif %}
+    {% if it.key_points %}<ul class="points">{% for p in it.key_points %}<li>{{ p }}</li>{% endfor %}</ul>{% endif %}
+    {% if it.keywords %}<div class="keywords">{% for k in it.keywords %}<a href="/?q={{ k|urlencode }}">#{{ k }}</a> {% endfor %}</div>{% endif %}
     {% if it.status == 'error' %}
       <p class="meta">{{ it.error }}</p>
       <button hx-post="/items/{{ it.id }}/retry" hx-target="#item-{{ it.id }}" hx-swap="outerHTML">Réessayer</button>

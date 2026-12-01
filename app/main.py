@@ -39,11 +39,11 @@ def require_token(authorization: str = Header(default="")) -> None:
         raise HTTPException(401, "invalid or missing token")
 
 
-def queue_text(text: str) -> list[dict]:
+def queue_text(text: str, collection: str | None = None) -> list[dict]:
     """Queue every URL found in text (the share sheet often adds a caption around the link)."""
     out = []
     for url in dict.fromkeys(u.rstrip(").,") for u in URL_RE.findall(text)):
-        item_id, created = db.add_url(url, pipeline.detect_source(url))
+        item_id, created = db.add_url(url, pipeline.detect_source(url), collection)
         out.append({"id": item_id, "url": url, "created": created})
     return out
 
@@ -75,16 +75,18 @@ def health():
 # ---------- Pages ----------
 
 @app.get("/", response_class=HTMLResponse)
-def index(request: Request, q: str = "", theme: str = ""):
+def index(request: Request, q: str = "", theme: str = "", collection: str = ""):
     return templates.TemplateResponse(request, "index.html", {
-        "items": db.search(q, theme), "themes": db.theme_counts(),
-        "counts": db.status_counts(), "q": q, "theme": theme,
+        "items": db.search(q, theme, collection), "themes": db.theme_counts(),
+        "collections": db.collection_counts(), "counts": db.status_counts(),
+        "q": q, "theme": theme, "collection": collection,
     })
 
 
 @app.get("/items", response_class=HTMLResponse)
-def items_partial(request: Request, q: str = "", theme: str = ""):
-    return templates.TemplateResponse(request, "_items.html", {"items": db.search(q, theme)})
+def items_partial(request: Request, q: str = "", theme: str = "", collection: str = ""):
+    return templates.TemplateResponse(request, "_items.html",
+                                      {"items": db.search(q, theme, collection)})
 
 
 @app.post("/items", response_class=HTMLResponse)
@@ -99,23 +101,71 @@ def retry(request: Request, item_id: int):
     return templates.TemplateResponse(request, "_item.html", {"it": db.get(item_id)})
 
 
-@app.post("/import/tiktok", response_class=HTMLResponse)
-async def import_tiktok(request: Request, file: UploadFile):
-    """TikTok data export (JSON): every TikTok video link found is queued."""
-    data = json.loads(await file.read())
-    links: list[str] = []
+LIKES_LABEL = "J'aime TikTok"
 
-    def walk(node):
+
+def tiktok_export_links(data) -> dict[str, list[str]]:
+    """TikTok data export -> {"favorites": [...], "likes": [...]}.
+    Links are classified by the section they sit under (e.g. "Favorite Videos",
+    "Like List"); the exact nesting changes between export versions, so we walk it all."""
+    found: dict[str, list[str]] = {"favorites": [], "likes": []}
+
+    def walk(node, path: str):
         if isinstance(node, dict):
             for k, v in node.items():
-                if k.lower() in ("link", "videolink", "url") and isinstance(v, str) and "tiktok" in v:
-                    links.append(v)
+                if (k.lower() in ("link", "videolink", "url") and isinstance(v, str)
+                        and "tiktok" in v):
+                    # Likes live under "Like List" -> "ItemFavoriteList" (sic): test it first.
+                    if "like list" in path or "/likes" in path:
+                        found["likes"].append(v)
+                    elif "favorite" in path:
+                        found["favorites"].append(v)
                 else:
-                    walk(v)
+                    walk(v, f"{path}/{k.lower()}")
         elif isinstance(node, list):
             for v in node:
-                walk(v)
+                walk(v, path)
 
-    walk(data)
-    added = sum(queue_text(u)[0]["created"] for u in dict.fromkeys(links))
-    return HTMLResponse(f"<p>{len(links)} liens trouvés, {added} nouveaux ajoutés à la file.</p>")
+    walk(data, "")
+    return {k: list(dict.fromkeys(v)) for k, v in found.items()}
+
+
+@app.post("/import/tiktok", response_class=HTMLResponse)
+async def import_tiktok(request: Request, file: UploadFile, likes: bool = Form(False)):
+    """TikTok data export (JSON): favorites always, likes only if asked (labelled apart)."""
+    links = tiktok_export_links(json.loads(await file.read()))
+    added = sum(queue_text(u)[0]["created"] for u in links["favorites"])
+    msg = f"Favoris : {len(links['favorites'])} trouvés, {added} nouveaux."
+    if likes:
+        added = sum(queue_text(u, LIKES_LABEL)[0]["created"] for u in links["likes"])
+        msg += f" J'aime : {len(links['likes'])} trouvés, {added} nouveaux."
+    else:
+        msg += f" ({len(links['likes'])} « J'aime » ignorés.)"
+    return HTMLResponse(f"<p>{msg}</p>")
+
+
+def _import_collection(url: str) -> dict:
+    try:
+        name, urls = pipeline.list_collection(url.strip())
+    except Exception as e:
+        raise HTTPException(422, f"collection illisible : {e}") from e
+    added = sum(queue_text(u, name)[0]["created"] for u in urls)
+    return {"collection": name, "found": len(urls), "added": added}
+
+
+@app.post("/import/collection", response_class=HTMLResponse)
+def import_collection_ui(url: str = Form(...)):
+    r = _import_collection(url)
+    return HTMLResponse(f"<p>Collection « {r['collection']} » : {r['found']} vidéos, "
+                        f"{r['added']} nouvelles (les autres reçoivent l'étiquette).</p>")
+
+
+@app.post("/api/import/collection", dependencies=[Depends(require_token)])
+def import_collection_api(body: AddIn):
+    return _import_collection(body.url)
+
+
+@app.post("/resummarize", response_class=HTMLResponse)
+def resummarize():
+    n = db.resummarize_all()
+    return HTMLResponse(f"<p>{n} fiches remises en file pour un nouveau résumé.</p>")

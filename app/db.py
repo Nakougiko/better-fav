@@ -6,7 +6,10 @@ from datetime import UTC, datetime
 
 from .config import settings
 
-SCHEMA = """
+SCHEMA_VERSION = 2
+JSON_LISTS = ("themes", "thumbs", "keywords", "key_points", "collections")
+
+TABLE = """
 CREATE TABLE IF NOT EXISTS items (
     id          INTEGER PRIMARY KEY,
     url         TEXT NOT NULL UNIQUE,
@@ -20,32 +23,38 @@ CREATE TABLE IF NOT EXISTS items (
     duration    REAL,
     transcript  TEXT,
     summary     TEXT,
-    themes      TEXT NOT NULL DEFAULT '[]',        -- JSON list
+    themes      TEXT NOT NULL DEFAULT '[]',        -- JSON list: 1-2 broad categories
+    keywords    TEXT NOT NULL DEFAULT '[]',        -- JSON list: specific concepts
+    key_points  TEXT NOT NULL DEFAULT '[]',        -- JSON list: takeaways, one sentence each
+    collections TEXT NOT NULL DEFAULT '[]',        -- JSON list: source collections (TikTok...)
     video_path  TEXT,                              -- relative to media_dir
     thumbs      TEXT NOT NULL DEFAULT '[]',        -- JSON list, relative to media_dir
     created_at  TEXT NOT NULL,
     updated_at  TEXT NOT NULL
 );
 CREATE INDEX IF NOT EXISTS items_status ON items(status);
+"""
 
-CREATE VIRTUAL TABLE IF NOT EXISTS items_fts USING fts5(
-    title, author, description, summary, transcript, themes,
-    content='items', content_rowid='id', tokenize='unicode61 remove_diacritics 2'
-);
-CREATE TRIGGER IF NOT EXISTS items_ai AFTER INSERT ON items BEGIN
-    INSERT INTO items_fts(rowid, title, author, description, summary, transcript, themes)
-    VALUES (new.id, new.title, new.author, new.description, new.summary, new.transcript, new.themes);
-END;
-CREATE TRIGGER IF NOT EXISTS items_ad AFTER DELETE ON items BEGIN
-    INSERT INTO items_fts(items_fts, rowid, title, author, description, summary, transcript, themes)
-    VALUES ('delete', old.id, old.title, old.author, old.description, old.summary, old.transcript, old.themes);
-END;
-CREATE TRIGGER IF NOT EXISTS items_au AFTER UPDATE ON items BEGIN
-    INSERT INTO items_fts(items_fts, rowid, title, author, description, summary, transcript, themes)
-    VALUES ('delete', old.id, old.title, old.author, old.description, old.summary, old.transcript, old.themes);
-    INSERT INTO items_fts(rowid, title, author, description, summary, transcript, themes)
-    VALUES (new.id, new.title, new.author, new.description, new.summary, new.transcript, new.themes);
-END;
+# Columns searched by full-text search (indexed as their raw text / JSON text).
+FTS_COLS = ["title", "author", "description", "summary", "transcript",
+            "themes", "keywords", "key_points", "collections"]
+
+
+def _fts_sql() -> str:
+    cols = ", ".join(FTS_COLS)
+    new = ", ".join(f"new.{c}" for c in FTS_COLS)
+    old = ", ".join(f"old.{c}" for c in FTS_COLS)
+    ins = f"INSERT INTO items_fts(rowid, {cols}) VALUES (new.id, {new});"
+    dele = f"INSERT INTO items_fts(items_fts, rowid, {cols}) VALUES ('delete', old.id, {old});"
+    return f"""
+DROP TRIGGER IF EXISTS items_ai; DROP TRIGGER IF EXISTS items_ad; DROP TRIGGER IF EXISTS items_au;
+DROP TABLE IF EXISTS items_fts;
+CREATE VIRTUAL TABLE items_fts USING fts5({cols},
+    content='items', content_rowid='id', tokenize='unicode61 remove_diacritics 2');
+CREATE TRIGGER items_ai AFTER INSERT ON items BEGIN {ins} END;
+CREATE TRIGGER items_ad AFTER DELETE ON items BEGIN {dele} END;
+CREATE TRIGGER items_au AFTER UPDATE ON items BEGIN {dele} {ins} END;
+INSERT INTO items_fts(items_fts) VALUES ('rebuild');
 """
 
 
@@ -69,7 +78,16 @@ def init() -> None:
     settings.data_dir.mkdir(parents=True, exist_ok=True)
     settings.media_dir.mkdir(parents=True, exist_ok=True)
     with connect() as c:
-        c.executescript(SCHEMA)
+        c.executescript(TABLE)
+        version = c.execute("PRAGMA user_version").fetchone()[0]
+        if version < SCHEMA_VERSION:
+            # v1 -> v2: keywords, key_points, collections (+ FTS rebuilt with them).
+            have = {r["name"] for r in c.execute("PRAGMA table_info(items)")}
+            for col in ("keywords", "key_points", "collections"):
+                if col not in have:
+                    c.execute(f"ALTER TABLE items ADD COLUMN {col} TEXT NOT NULL DEFAULT '[]'")
+            c.executescript(_fts_sql())
+            c.execute(f"PRAGMA user_version = {SCHEMA_VERSION}")
         # Items left "processing" by a crash/restart go back in the queue.
         c.execute("UPDATE items SET status='queued' WHERE status='processing'")
 
@@ -78,20 +96,27 @@ def _row(r: sqlite3.Row | None) -> dict | None:
     if r is None:
         return None
     d = dict(r)
-    d["themes"] = json.loads(d["themes"])
-    d["thumbs"] = json.loads(d["thumbs"])
+    for k in JSON_LISTS:
+        d[k] = json.loads(d[k])
     return d
 
 
-def add_url(url: str, source: str) -> tuple[int, bool]:
-    """Queue a URL. Returns (id, created). An existing URL is not re-queued."""
+def add_url(url: str, source: str, collection: str | None = None) -> tuple[int, bool]:
+    """Queue a URL. Returns (id, created). An existing URL is not re-queued,
+    but gains the collection label if one is given."""
     with connect() as c:
-        r = c.execute("SELECT id FROM items WHERE url=?", (url,)).fetchone()
+        r = c.execute("SELECT id, collections FROM items WHERE url=?", (url,)).fetchone()
         if r:
+            if collection:
+                cols = json.loads(r["collections"])
+                if collection not in cols:
+                    c.execute("UPDATE items SET collections=?, updated_at=? WHERE id=?",
+                              (json.dumps(cols + [collection], ensure_ascii=False), now(), r["id"]))
             return r["id"], False
         cur = c.execute(
-            "INSERT INTO items(url, source, created_at, updated_at) VALUES (?,?,?,?)",
-            (url, source, now(), now()),
+            "INSERT INTO items(url, source, collections, created_at, updated_at) VALUES (?,?,?,?,?)",
+            (url, source, json.dumps([collection] if collection else [], ensure_ascii=False),
+             now(), now()),
         )
         return cur.lastrowid, True
 
@@ -112,7 +137,7 @@ def claim_next() -> dict | None:
 
 
 def update(item_id: int, **fields) -> None:
-    for k in ("themes", "thumbs"):
+    for k in JSON_LISTS:
         if k in fields:
             fields[k] = json.dumps(fields[k], ensure_ascii=False)
     fields["updated_at"] = now()
@@ -127,7 +152,15 @@ def get(item_id: int) -> dict | None:
 
 
 def requeue(item_id: int) -> None:
-    update(item_id, status="queued", error=None)
+    update(item_id, status="queued", error=None, attempts=0)
+
+
+def resummarize_all() -> int:
+    """Re-queue every transcribed item: only the summary step runs again."""
+    with connect() as c:
+        cur = c.execute("UPDATE items SET status='queued', error=NULL, attempts=0 "
+                        "WHERE transcript IS NOT NULL AND status != 'processing'")
+        return cur.rowcount
 
 
 def _fts_query(q: str) -> str:
@@ -136,31 +169,40 @@ def _fts_query(q: str) -> str:
     return " ".join(f'"{w}"*' for w in words if w)
 
 
-def search(q: str = "", theme: str = "", limit: int = 200) -> list[dict]:
+def search(q: str = "", theme: str = "", collection: str = "", limit: int = 200) -> list[dict]:
     sql, args = "SELECT items.* FROM items", []
     where = []
     if q.strip():
         sql += " JOIN items_fts ON items_fts.rowid = items.id"
         where.append("items_fts MATCH ?")
         args.append(_fts_query(q))
-    if theme:
-        where.append("EXISTS (SELECT 1 FROM json_each(items.themes) WHERE value = ?)")
-        args.append(theme)
+    for col, val in (("themes", theme), ("collections", collection)):
+        if val:
+            where.append(f"EXISTS (SELECT 1 FROM json_each(items.{col}) WHERE value = ?)")
+            args.append(val)
     if where:
         sql += " WHERE " + " AND ".join(where)
-    sql += " ORDER BY items.id DESC LIMIT ?"
+    sql += " ORDER BY " + ("bm25(items_fts)" if q.strip() else "items.id DESC") + " LIMIT ?"
     args.append(limit)
     with connect() as c:
         return [_row(r) for r in c.execute(sql, args)]
 
 
-def theme_counts() -> list[tuple[str, int]]:
+def _counts(col: str) -> list[tuple[str, int]]:
     with connect() as c:
         rows = c.execute(
-            "SELECT value AS theme, COUNT(*) AS n FROM items, json_each(items.themes) "
+            f"SELECT value AS v, COUNT(*) AS n FROM items, json_each(items.{col}) "
             "GROUP BY value ORDER BY n DESC, value"
         )
-        return [(r["theme"], r["n"]) for r in rows]
+        return [(r["v"], r["n"]) for r in rows]
+
+
+def theme_counts() -> list[tuple[str, int]]:
+    return _counts("themes")
+
+
+def collection_counts() -> list[tuple[str, int]]:
+    return _counts("collections")
 
 
 def known_themes() -> list[str]:

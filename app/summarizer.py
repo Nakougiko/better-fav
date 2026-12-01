@@ -16,6 +16,9 @@ class Summary(BaseModel):
     title: str = Field(description="Short, specific title (max ~80 chars)")
     summary: str = Field(description="2-4 concrete sentences: names, tools, steps, prices, places")
     themes: list[str] = Field(description="1-2 broad, generic categories (1-2 words each)")
+    keywords: list[str] = Field(description="5-10 specific concepts, techniques, tools or names")
+    key_points: list[str] = Field(
+        description="The actionable takeaways, one self-contained sentence each (0-8)")
 
 
 class Summarizer(Protocol):
@@ -32,7 +35,12 @@ e.g. "Design", "3D printing", "Development", "Recipe", "Home automation", "Homel
 ("pricing page" -> "Design" or "Business"; "Bambu Lab" -> "3D printing").
 Give 1 theme, 2 only if the video truly belongs to both.
 Always reuse an existing theme when one fits; create a new one only if none does.
-Write the title, summary and themes in {language}."""
+Keywords are the opposite of themes: specific concepts someone would type to find this
+video again ("pricing page", "annual toggle", "PETG", "Zigbee", "sourdough").
+Key points are the advice or facts worth remembering, each understandable on its own
+without the video ("Show the yearly savings next to the monthly/annual toggle").
+No key points if the video teaches nothing (pure entertainment).
+Write everything in {language}."""
 
 
 def _prompt(meta: dict, transcript: str, known_themes: list[str]) -> str:
