@@ -128,18 +128,20 @@ def add_url(url: str, source: str, collection: str | None = None,
 
 
 def claim_next() -> dict | None:
-    """Take the oldest queued item and mark it processing (single worker)."""
+    """Atomically take the oldest queued item (safe with several workers).
+    `attempts` in the result is the value BEFORE this attempt."""
     with connect() as c:
         r = c.execute(
-            "SELECT * FROM items WHERE status='queued' ORDER BY id LIMIT 1"
+            "UPDATE items SET status='processing', attempts=attempts+1, updated_at=? "
+            "WHERE id = (SELECT id FROM items WHERE status='queued' ORDER BY id LIMIT 1) "
+            "RETURNING *",
+            (now(),),
         ).fetchone()
         if r is None:
             return None
-        c.execute(
-            "UPDATE items SET status='processing', attempts=attempts+1, updated_at=? WHERE id=?",
-            (now(), r["id"]),
-        )
-        return _row(r)
+        d = _row(r)
+        d["attempts"] -= 1
+        return d
 
 
 def update(item_id: int, **fields) -> None:

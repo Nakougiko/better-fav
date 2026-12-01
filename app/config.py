@@ -28,6 +28,7 @@ class Settings(BaseSettings):
     cookies_file: Path | None = None      # Netscape cookies.txt, needed for Instagram
 
     poll_seconds: float = 5.0
+    workers: int = 3                      # videos in flight (Whisper itself runs one at a time)
 
     @property
     def db_path(self) -> Path:

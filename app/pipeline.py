@@ -4,6 +4,7 @@ import logging
 import re
 import shutil
 import subprocess
+import threading
 from functools import lru_cache
 from pathlib import Path
 from urllib.parse import unquote, urlparse
@@ -162,6 +163,11 @@ def _whisper():
                         download_root=str(settings.data_dir / "models"))
 
 
+# Whisper already uses every CPU core: two transcriptions at once would only split them.
+# Workers run in parallel for downloads / LLM calls, but take turns here.
+_whisper_lock = threading.Lock()
+
+
 def transcribe(video: Path) -> str:
     # Decode with ffmpeg ourselves (16 kHz mono float32) rather than faster-whisper's PyAV
     # path, which breaks whenever PyAV changes its API.
@@ -173,9 +179,11 @@ def transcribe(video: Path) -> str:
     if not pcm:
         return ""
     audio = numpy.frombuffer(pcm, dtype=numpy.float32)
-    segments, _ = _whisper().transcribe(audio, language=settings.whisper_language,
-                                        vad_filter=True)
-    return " ".join(s.text.strip() for s in segments).strip()
+    with _whisper_lock:
+        segments, _ = _whisper().transcribe(audio, language=settings.whisper_language,
+                                            vad_filter=True)
+        # segments is a lazy generator: consume it inside the lock
+        return " ".join(s.text.strip() for s in segments).strip()
 
 
 def process(item: dict) -> None:

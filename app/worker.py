@@ -30,5 +30,6 @@ def _loop(stop: threading.Event) -> None:
 
 def start() -> threading.Event:
     stop = threading.Event()
-    threading.Thread(target=_loop, args=(stop,), name="worker", daemon=True).start()
+    for i in range(max(settings.workers, 1)):
+        threading.Thread(target=_loop, args=(stop,), name=f"worker-{i}", daemon=True).start()
     return stop
