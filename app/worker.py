@@ -15,14 +15,15 @@ from .config import settings
 
 log = logging.getLogger(__name__)
 MAX_ATTEMPTS = 3
+MAX_WORKERS = 4  # threads started; settings.workers (changeable live) says how many work
 MODES = ("immediate", "window", "manual")
 
 
 def mode() -> dict:
     """Current processing settings (stored in the database, changed from the settings page)."""
-    m = db.get_setting("mode", "immediate")
+    m = db.get_setting("mode", "window")  # default: batch at night
     return {
-        "mode": m if m in MODES else "immediate",
+        "mode": m if m in MODES else "window",
         "start": db.get_setting("window_start", "02:00"),
         "end": db.get_setting("window_end", "07:00"),
         "run_now": db.get_setting("run_now") == "1",
@@ -85,8 +86,11 @@ def finish(item: dict, error: Exception | str | None) -> bool:
     return retry
 
 
-def _loop(stop: threading.Event) -> None:
+def _loop(stop: threading.Event, index: int) -> None:
     while not stop.is_set():
+        if index >= settings.workers:  # this thread is beyond the configured count
+            stop.wait(settings.poll_seconds)
+            continue
         heavy = heavy_allowed()
         item = db.claim_next("any" if heavy else "light", worker="serveur")
         if item is None:
@@ -106,8 +110,8 @@ def _loop(stop: threading.Event) -> None:
 
 def start() -> threading.Event:
     stop = threading.Event()
-    for i in range(max(settings.workers, 1)):
-        threading.Thread(target=_loop, args=(stop,), name=f"worker-{i}", daemon=True).start()
+    for i in range(MAX_WORKERS):
+        threading.Thread(target=_loop, args=(stop, i), name=f"worker-{i}", daemon=True).start()
     from . import embeddings, storage  # background upkeep: search vectors, video storage rules
     threading.Thread(target=embeddings.loop, args=(stop,), name="embeddings", daemon=True).start()
     threading.Thread(target=storage.loop, args=(stop,), name="storage", daemon=True).start()

@@ -382,3 +382,8 @@ def media_items() -> list[dict]:
         rows = c.execute("SELECT id, video_path, thumbs, starred, archived, video_at, created_at "
                          "FROM items WHERE video_path IS NOT NULL OR thumbs != '[]'")
         return [{**dict(r), "thumbs": json.loads(r["thumbs"])} for r in rows]
+
+
+def delete_setting(key: str) -> None:
+    with connect() as c:
+        c.execute("DELETE FROM kv WHERE key=?", (key,))

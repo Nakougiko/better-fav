@@ -22,7 +22,7 @@ from markupsafe import Markup, escape
 from pydantic import BaseModel
 from starlette.routing import Route
 
-from . import db, mcp_server, pipeline, search, storage, worker
+from . import access, auth, db, mcp_server, pipeline, runtime, search, storage, worker
 from .config import settings
 from .themes import normalize_themes
 
@@ -34,6 +34,7 @@ log = logging.getLogger(__name__)
 @asynccontextmanager
 async def lifespan(app: FastAPI):
     db.init()
+    runtime.apply()
     # Compiles yt-dlp's 1700 URL patterns now, not on the first share (~1 s).
     threading.Thread(target=pipeline.is_supported, args=('https://example.com',), daemon=True).start()
     stop = worker.start()
@@ -59,12 +60,16 @@ class CollapseSlashes:
         await self.app(scope, receive, send)
 
 
-app.add_middleware(CollapseSlashes)
+app.middleware("http")(access.guard)  # login, CSRF, onboarding
+app.add_middleware(CollapseSlashes)     # added last = runs first
 
 db.init()  # StaticFiles needs media_dir to exist at import time
+runtime.apply()
 app.mount("/media", StaticFiles(directory=settings.media_dir), name="media")
 app.mount("/static", StaticFiles(directory=Path(__file__).parent / "static"), name="static")
 templates = Jinja2Templates(directory=Path(__file__).parent / "templates")
+app.state.templates = templates
+app.include_router(access.router)
 
 
 def token_ok(authorization: str, x_api_key: str) -> bool:
@@ -606,4 +611,6 @@ def _date_time(iso: str) -> str:
 
 
 templates.env.globals.update(queue_status=queue_status, config=settings,
-                             storage_status=storage_status)
+                             storage_status=storage_status, auth_mode=auth.mode,
+                             has_password=auth.has_password, runtime=runtime,
+                             onboarded=access.onboarded, worker_modes=worker.MODES)

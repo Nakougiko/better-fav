@@ -51,6 +51,9 @@
     </nav>
 
     <div class="side-foot">
+      {% if auth_mode() == "open" %}
+      <p class="open-warning">Accès ouvert : toute personne qui joint ce serveur peut voir et modifier ta bibliothèque. <a href="/reglages#acces">Protéger</a></p>
+      {% endif %}
       <form class="add" hx-post="/items" hx-target="#add-result" hx-on::after-request="if(event.detail.successful) this.reset()">
         <input type="url" name="url" placeholder="Coller un lien TikTok, Reel…" required aria-label="Lien à ajouter">
         <button>Ajouter</button>

@@ -1,0 +1,15 @@
+{% extends "base.html" %}
+{% block title %}Connexion · Better Fav{% endblock %}
+{% block body %}
+<main class="page narrow">
+  <h1 class="brand-title">Better Fav</h1>
+  <form method="post" action="/login" class="stack card">
+    <input type="hidden" name="next" value="{{ next }}">
+    <label class="fields">Mot de passe
+      <input type="password" name="password" autocomplete="current-password" autofocus required></label>
+    {% if error %}<p class="flash error">Mot de passe incorrect.</p>{% endif %}
+    <button class="primary">Se connecter</button>
+    <p class="note">Cet appareil restera connecté pendant un an.</p>
+  </form>
+</main>
+{% endblock %}

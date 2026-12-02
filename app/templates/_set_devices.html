@@ -1,0 +1,39 @@
+{% set token = config.api_token %}{% set base = request.base_url|string|trim("/") %}
+<div id="set-devices" class="stack">
+  <div class="fields">
+    <label>Jeton d'accès
+      {% if token %}
+      <span class="token-row"><input id="api-token" value="{{ token }}" readonly aria-label="Jeton">
+        <button type="button" onclick="navigator.clipboard.writeText(document.getElementById('api-token').value); this.textContent = 'Copié ✓'">Copier</button></span>
+      {% else %}<span class="flash error">Aucun jeton : le raccourci, l'assistant IA et les autres ordinateurs ne peuvent pas se connecter.</span>{% endif %}
+      <small>Le même jeton sert à tous tes appareils. Le regénérer déconnecte ceux qui utilisent l'ancien.</small></label>
+  </div>
+  <form hx-post="/reglages/jeton" hx-target="#set-devices" hx-swap="outerHTML"
+        {% if token %}hx-confirm="Regénérer le jeton ? Le raccourci, l'assistant IA et les autres ordinateurs devront utiliser le nouveau."{% endif %}>
+    {% if next_step %}<input type="hidden" name="next_step" value="{{ next_step }}">{% endif %}
+    <button {% if not token %}class="primary"{% endif %}>{% if token %}Regénérer le jeton{% else %}Créer un jeton{% endif %}</button>
+    {% if new_token %}<span class="flash ok">Nouveau jeton créé.</span>{% endif %}
+  </form>
+
+  <h3>iPhone et iPad : partager vers Better Fav</h3>
+  <ol class="steps">
+    <li>Sur l'iPhone, ouvre <a href="https://www.icloud.com/shortcuts/c4b4243f82914a649f6630be7b6aaec8" target="_blank" rel="noopener">le raccourci Better Fav</a> et touche « Obtenir le raccourci ».</li>
+    <li>Ouvre-le dans l'app Raccourcis : remplace <code>https://your-server.example</code> par <code>{{ base }}</code> et <code>YOUR-TOKEN</code> par le jeton.</li>
+    <li>Dans TikTok ou Instagram : Partager, puis Better Fav. Une notification confirme l'ajout.</li>
+  </ol>
+  <p class="note"><a href="https://github.com/Nakougiko/better-fav/blob/main/docs/ios-shortcut.fr.md" target="_blank" rel="noopener">Guide complet du raccourci</a></p>
+
+  <h3>Assistant IA (MCP)</h3>
+  <p>Un assistant (Claude, Cursor…) peut chercher dans tes fiches. Avec Claude Code :</p>
+  <pre class="cmd">claude mcp add --transport http better-fav {{ base }}/mcp --header "Authorization: Bearer {{ token or '<jeton>' }}"</pre>
+
+  <h3>Analyser sur un autre ordinateur</h3>
+  <p>Un ordinateur plus puissant peut télécharger et transcrire à la place du serveur. Une fois : installer uv et ffmpeg (<code>winget install astral-sh.uv Gyan.FFmpeg</code> sous Windows) et cloner le dépôt Better Fav. Puis, depuis son dossier :</p>
+  <pre class="cmd">uv run better-fav-worker --server {{ base }} --token {{ token or '<jeton>' }} --name mon-pc</pre>
+  {% set s = queue_status() %}
+  {% if s.workers %}<ul class="workers">{% for name, seen in s.workers.items() %}<li><strong>{{ name }}</strong> : dernier passage le {{ seen }}</li>{% endfor %}</ul>{% endif %}
+
+  {% if next_step %}
+  <div class="actions"><button class="primary" hx-post="/bienvenue/fin">Terminer</button></div>
+  {% endif %}
+</div>

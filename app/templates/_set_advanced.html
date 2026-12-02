@@ -1,0 +1,26 @@
+<form id="set-advanced" hx-post="/reglages/avance" hx-target="#set-advanced" hx-swap="outerHTML" class="stack">
+  <div class="fields">
+    <label>Adresse publique de Better Fav
+      <input name="public_url" value="{{ config.public_url }}" placeholder="https://fav.exemple.com">
+      <small>Pour que les réponses de l'assistant IA contiennent un lien vers chaque fiche.</small></label>
+    <label>Fuseau horaire (plage d'analyse)
+      <input name="timezone" value="{{ config.timezone }}" placeholder="Europe/Paris"></label>
+    <label>Vidéos analysées en parallèle
+      <input type="number" name="workers" min="1" max="4" value="{{ config.workers }}">
+      <small>Les transcriptions se font une à une : plus de vidéos en parallèle accélère surtout les téléchargements.</small></label>
+    <label>Modèle de transcription (Whisper)
+      <select name="whisper_model">
+        {% for m, label in [("tiny", "tiny : très rapide, approximatif"), ("base", "base : rapide"), ("small", "small : bon compromis (recommandé)"), ("medium", "medium : précis, lent"), ("large-v3", "large-v3 : le plus précis, très lent")] %}
+        <option value="{{ m }}" {{ "selected" if config.whisper_model == m }}>{{ label }}</option>
+        {% endfor %}
+      </select></label>
+    <label>Images envoyées à l'IA par vidéo
+      <input type="number" name="frames" min="1" max="10" value="{{ config.frames_per_video }}">
+      <small>Elles servent à lire le texte affiché à l'écran.</small></label>
+    <label>Seuil de la recherche par le sens
+      <input type="number" name="semantic_min" min="0" max="0.9" step="0.05" value="{{ config.semantic_min }}">
+      <small>Plus haut : moins de résultats, mais plus proches. 0,35 par défaut.</small></label>
+  </div>
+  {% if error %}<p class="flash error">{{ error }}</p>{% endif %}
+  <div class="actions"><button>Enregistrer</button>{% if saved %}<span class="flash ok">Enregistré.</span>{% endif %}</div>
+</form>

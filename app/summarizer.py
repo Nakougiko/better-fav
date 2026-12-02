@@ -91,7 +91,8 @@ class AnthropicSummarizer:
     """Claude via the official SDK, structured output validated against `Summary`."""
 
     def __init__(self) -> None:
-        self.client = anthropic.Anthropic()  # ANTHROPIC_API_KEY
+        # Key from the settings page, else ANTHROPIC_API_KEY.
+        self.client = anthropic.Anthropic(api_key=settings.anthropic_api_key or None)
 
     def summarize(self, meta, transcript, known_themes, images):
         content = _image_blocks(images) + [
@@ -99,7 +100,7 @@ class AnthropicSummarizer:
         resp = self.client.messages.parse(
             model=settings.llm_model,
             max_tokens=4000,
-            system=SYSTEM.format(language=settings.summary_language),
+            system=SYSTEM.format(language=settings.summary_language_name),
             messages=[{"role": "user", "content": content}],
             output_format=Summary,
         )
@@ -122,11 +123,11 @@ class OpenAICompatSummarizer:
         user.append({"type": "text", "text": _text(meta, transcript, known_themes, len(imgs))})
         r = httpx.post(
             f"{settings.openai_base_url.rstrip('/')}/chat/completions",
-            headers={"Authorization": f"Bearer {settings.openai_api_key}"},
+            headers={"Authorization": f"Bearer {settings.openai_api_key or 'none'}"},
             json={
                 "model": settings.llm_model,
                 "messages": [
-                    {"role": "system", "content": SYSTEM.format(language=settings.summary_language)
+                    {"role": "system", "content": SYSTEM.format(language=settings.summary_language_name)
                         + "\nAnswer with JSON only, matching this schema: "
                         + json.dumps(Summary.model_json_schema())},
                     {"role": "user", "content": user},

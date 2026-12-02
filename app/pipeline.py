@@ -200,10 +200,14 @@ def frames(video: Path, duration: float | None, dest: Path) -> list[Path]:
     return out
 
 
-@lru_cache(maxsize=1)
 def _whisper():
+    return _whisper_model(settings.whisper_model)  # reloads if changed in the settings
+
+
+@lru_cache(maxsize=1)
+def _whisper_model(name: str):
     from faster_whisper import WhisperModel  # heavy import, load once
-    return WhisperModel(settings.whisper_model, device="cpu", compute_type="int8",
+    return WhisperModel(name, device="cpu", compute_type="int8",
                         download_root=str(settings.data_dir / "models"))
 
 

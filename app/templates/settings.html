@@ -1,44 +1,46 @@
 {% extends "base.html" %}
-{% block title %}Import et réglages · Better Fav{% endblock %}
+{% block title %}Réglages · Better Fav{% endblock %}
 {% block body %}
 <main class="page">
   <a class="back-link" href="/">Retour à la bibliothèque</a>
-  <h1>Import et réglages</h1>
+  <h1>Réglages</h1>
   <p class="lead" hx-get="/status" hx-trigger="every 15s">{% include "_status.html" %}</p>
+  <nav class="toc" aria-label="Sections">
+    <a href="#acces">Accès</a> <a href="#ia">IA</a> <a href="#videos">Vidéos</a> <a href="#analyse">Analyse</a>
+    <a href="#appareils">Appareils</a> <a href="#import">Import</a> <a href="#avance">Avancé</a>
+  </nav>
 
-  <section>
+  <section id="acces">
+    <h2>Accès aux pages</h2>
+    {% include "_set_access.html" %}
+    {% if auth_mode() == "password" %}
+    <form method="post" action="/logout" class="logout"><button>Se déconnecter de cet appareil</button></form>
+    {% endif %}
+  </section>
+
+  <section id="ia">
+    <h2>IA des résumés</h2>
+    {% include "_set_ai.html" %}
+  </section>
+
+  <section id="videos">
     <h2>Vidéos</h2>
     <p>Ce qui sert à retrouver une idée (résumé, transcription, images) pèse environ 50 fois moins que la vidéo : c'est la seule chose que ces réglages retirent.</p>
     {% include "_storage.html" %}
   </section>
 
-  <section>
+  <section id="analyse">
     <h2>Quand analyser les vidéos</h2>
     <p>Télécharger et transcrire une vidéo fait travailler le processeur du serveur pendant une à plusieurs minutes.</p>
     {% include "_processing.html" %}
   </section>
 
-  <section>
-    <h2>Analyser sur un autre ordinateur</h2>
-    <p>Un autre ordinateur, plus puissant que le serveur, peut prendre en charge le téléchargement et la transcription : il récupère les vidéos en attente, les traite et renvoie le résultat. Le serveur n'écrit plus que le résumé. Ça marche quel que soit le mode choisi ci-dessus ; combiné à « Seulement quand je le demande », le serveur ne transcrit plus rien lui-même. Pratique quand le serveur est une petite machine.</p>
-    <p>Une fois pour toutes sur cet ordinateur : installer <a href="https://docs.astral.sh/uv/" target="_blank" rel="noopener">uv</a> et ffmpeg (<code>winget install astral-sh.uv Gyan.FFmpeg</code>), puis cloner le dépôt Better Fav. Ensuite, depuis le dossier du dépôt :</p>
-    <pre class="cmd">uv run better-fav-worker --server {{ request.base_url|string|trim("/") }} --token &lt;BF_API_TOKEN&gt; --name mon-pc</pre>
-    <p class="note">Il traite la file puis attend les suivantes ; <code>--once</code> pour s'arrêter quand la file est vide. L'ordinateur doit pouvoir joindre ce serveur (même réseau, ou VPN).</p>
-    {% set s = queue_status() %}
-    {% if s.workers %}
-    <ul class="workers">{% for name, seen in s.workers.items() %}<li><strong>{{ name }}</strong> : dernier passage le {{ seen }}</li>{% endfor %}</ul>
-    {% else %}<p class="note">Aucun ordinateur ne s'est encore connecté.</p>{% endif %}
+  <section id="appareils">
+    <h2>Appareils et assistant IA</h2>
+    {% include "_set_devices.html" %}
   </section>
 
-  <section>
-    <h2>Connecter un assistant IA</h2>
-    <p>Better Fav est un serveur <a href="https://modelcontextprotocol.io" target="_blank" rel="noopener">MCP</a> : un assistant (Claude, Cursor…) peut y chercher tes fiches pour répondre à « rappelle-moi les conseils de design que j'ai gardés ». Les fiches archivées ne lui sont pas visibles.</p>
-    <p>Avec Claude Code :</p>
-    <pre class="cmd">claude mcp add --transport http better-fav {{ request.base_url|string|trim("/") }}/mcp --header "Authorization: Bearer &lt;BF_API_TOKEN&gt;"</pre>
-    <p class="note">Autres clients : ajouter un serveur MCP HTTP avec cette adresse et cet en-tête (détails dans le README).</p>
-  </section>
-
-  <section>
+  <section id="import">
     <h2>Importer l'export TikTok</h2>
     <p>Dans TikTok : Profil, Paramètres, Compte, Télécharger tes données, format JSON. Tes favoris sont importés ; les collections n'y figurent pas.</p>
     <form hx-post="/import/tiktok" hx-encoding="multipart/form-data" hx-target="#tiktok-result" class="stack">
@@ -65,5 +67,12 @@
     <button hx-get="/resummarize/estimate" hx-target="#resum-result">Refaire tous les résumés…</button>
     <div id="resum-result" class="result" aria-live="polite"></div>
   </section>
+
+  <section id="avance">
+    <h2>Avancé</h2>
+    {% include "_set_advanced.html" %}
+  </section>
+
+  <p class="skip"><a href="/bienvenue">Revoir l'assistant de démarrage</a></p>
 </main>
 {% endblock %}

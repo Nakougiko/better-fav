@@ -1,0 +1,25 @@
+{% set m = auth_mode() %}{% if next_step and m == "open" and not has_password() %}{% set m = "password" %}{% endif %}
+<form id="set-access" hx-post="/reglages/acces" hx-target="#set-access" hx-swap="outerHTML" class="stack">
+  {% if next_step %}<input type="hidden" name="next_step" value="{{ next_step }}">{% endif %}
+  <fieldset class="modes">
+    <legend class="sr-only">Protection des pages</legend>
+    <label class="mode"><input type="radio" name="mode" value="password" {{ "checked" if m == "password" }}>
+      <span><strong>Mot de passe</strong><br>Demandé une fois par appareil, retenu un an. Pas de compte : un seul mot de passe pour la bibliothèque.</span></label>
+    <label class="mode"><input type="radio" name="mode" value="proxy" {{ "checked" if m == "proxy" }}>
+      <span><strong>Déjà protégé par mon proxy</strong><br>Un service devant Better Fav demande déjà une connexion (Cloudflare Access, Authelia, Tailscale…).</span></label>
+    <label class="mode"><input type="radio" name="mode" value="open" {{ "checked" if m == "open" }}>
+      <span><strong>Ouvert</strong><br>Sans protection : toute personne qui peut joindre ce serveur voit et modifie la bibliothèque.</span></label>
+  </fieldset>
+  <div class="fields">
+    <label>{% if has_password() %}Nouveau mot de passe (laisser vide pour garder l'actuel){% else %}Mot de passe (8 caractères minimum){% endif %}
+      <input type="password" name="password" autocomplete="new-password"></label>
+    <label>Confirmer le mot de passe
+      <input type="password" name="confirm" autocomplete="new-password"></label>
+  </div>
+  <p class="note">L'API, l'assistant IA et les autres ordinateurs utilisent le jeton (section Appareils), pas ce mot de passe. Changer le mot de passe déconnecte les autres appareils.</p>
+  {% if error %}<p class="flash error">{{ error }}</p>{% endif %}
+  <div class="actions">
+    <button class="primary">{% if next_step %}Continuer{% else %}Enregistrer{% endif %}</button>
+    {% if saved %}<span class="flash ok">Enregistré.</span>{% endif %}
+  </div>
+</form>

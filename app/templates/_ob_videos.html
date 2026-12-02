@@ -1,0 +1,34 @@
+{% set st = storage_status() %}{% set q = queue_status() %}
+<form hx-post="/reglages/videos" class="stack">
+  <input type="hidden" name="next_step" value="appareils">
+  <h3>Qualité des vidéos gardées</h3>
+  <fieldset class="modes">
+    <legend class="sr-only">Qualité des vidéos</legend>
+    {% for value, title, text in [
+      ("light", "Légère (recommandé)", "La plus petite version proposée, environ 540p : les textes à l'écran restent lisibles. Aucun calcul."),
+      ("original", "Qualité d'origine", "La meilleure version disponible. Jusqu'à 5 fois plus lourd."),
+      ("none", "Ne pas garder les vidéos", "Seuls le texte, les images et le lien vers l'original sont gardés."),
+    ] %}
+    <label class="mode"><input type="radio" name="mode" value="{{ value }}" {{ "checked" if st.mode == value }}>
+      <span><strong>{{ title }}</strong><br>{{ text }}</span></label>
+    {% endfor %}
+  </fieldset>
+  <div class="fields">
+    <label>Espace maximum pour les vidéos
+      <span class="with-unit"><input type="number" name="quota" min="0" step="1" value="{{ st.quota|int }}"> Go</span>
+      <small>Au-delà, les vidéos les plus anciennes sont retirées (pas les ★ favoris). 0 = pas de limite.</small></label>
+  </div>
+
+  <h3>Quand analyser les vidéos</h3>
+  <fieldset class="modes">
+    <legend class="sr-only">Quand analyser</legend>
+    <label class="mode"><input type="radio" name="processing" value="window" {{ "checked" if q.m.mode == "window" }}>
+      <span><strong>Pendant une plage horaire (recommandé)</strong><br>Les vidéos attendent et sont traitées en lot.
+      <span class="times">De <input type="time" name="start" value="{{ q.m.start }}" aria-label="Début"> à <input type="time" name="end" value="{{ q.m.end }}" aria-label="Fin"></span></span></label>
+    <label class="mode"><input type="radio" name="processing" value="immediate" {{ "checked" if q.m.mode == "immediate" }}>
+      <span><strong>Dès qu'elles arrivent</strong><br>Pratique sur une machine puissante.</span></label>
+    <label class="mode"><input type="radio" name="processing" value="manual" {{ "checked" if q.m.mode == "manual" }}>
+      <span><strong>Seulement quand je le demande</strong><br>Ou quand un autre ordinateur s'en charge.</span></label>
+  </fieldset>
+  <div class="actions"><button class="primary">Continuer</button></div>
+</form>
