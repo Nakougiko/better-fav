@@ -620,3 +620,36 @@ def rename_theme(old: str, new: str) -> int:
 
 def remove_theme(name: str) -> int:
     return _retheme(name, None)
+
+
+# ---------- Several items at once (selection) ----------
+
+def set_flag(ids: list[int], flag: str, value: bool) -> None:
+    assert flag in ("starred", "archived")
+    with connect() as c:
+        c.executemany(f"UPDATE items SET {flag}=?, updated_at=? WHERE id=?",
+                      [(int(value), now(), i) for i in ids])
+
+
+def add_label(ids: list[int], field: str, label: str) -> None:
+    """Add a theme or collection to items that don't have it yet."""
+    assert field in ("themes", "collections")
+    with connect() as c:
+        marks = ",".join("?" * len(ids))
+        for r in c.execute(f"SELECT id, {field} FROM items WHERE id IN ({marks})", ids).fetchall():
+            labels = json.loads(r[field])
+            if label not in labels:
+                c.execute(f"UPDATE items SET {field}=?, updated_at=? WHERE id=?",
+                          (json.dumps(labels + [label], ensure_ascii=False), now(), r["id"]))
+
+
+def remove_label(ids: list[int], field: str, label: str) -> None:
+    assert field in ("themes", "collections")
+    with connect() as c:
+        marks = ",".join("?" * len(ids))
+        for r in c.execute(f"SELECT id, {field} FROM items WHERE id IN ({marks})", ids).fetchall():
+            labels = json.loads(r[field])
+            if label in labels:
+                c.execute(f"UPDATE items SET {field}=?, updated_at=? WHERE id=?",
+                          (json.dumps([x for x in labels if x != label], ensure_ascii=False),
+                           now(), r["id"]))

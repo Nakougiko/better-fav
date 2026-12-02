@@ -548,3 +548,56 @@ function openQueue() {
   if (!b.offsetParent) document.querySelector(".filters-toggle")?.click();
   requestAnimationFrame(() => b.click());
 }
+
+// ---------- Selection: act on several fiches at once ----------
+// In selection mode a click checks a fiche instead of opening it; Shift+click checks a range.
+const picked = new Set();
+let pickAnchor = null;
+const selecting = () => document.body.classList.contains("selecting");
+const pickRows = () => [...document.querySelectorAll("#list .row[id^='row-'], #list .card-it[id^='row-']")];
+function setSelecting(on) {
+  document.body.classList.toggle("selecting", on);
+  if (!on) { picked.clear(); pickAnchor = null; }
+  paintPicked();
+}
+function paintPicked() {
+  const on = selecting();
+  for (const r of pickRows()) {
+    const p = on && picked.has(r.id.slice(4));
+    r.classList.toggle("is-picked", p);
+    if (on) r.setAttribute("aria-checked", p ? "true" : "false"); else r.removeAttribute("aria-checked");
+  }
+  document.querySelectorAll("[data-select-toggle]").forEach(b => b.setAttribute("aria-pressed", on ? "true" : "false"));
+  const bar = document.getElementById("bulk-bar");
+  if (!bar) return;
+  bar.hidden = !on;
+  document.getElementById("bulk-n").textContent = picked.size;
+  document.getElementById("bulk-word").textContent = picked.size > 1 ? "sélectionnées" : "sélectionnée";
+  bar.querySelectorAll("[data-needs]").forEach(b => { b.disabled = !picked.size; });
+}
+document.addEventListener("click", e => {
+  if (!selecting()) return;
+  const row = e.target.closest("#list .row[id^='row-'], #list .card-it[id^='row-']");
+  if (!row) return;
+  e.preventDefault();
+  e.stopPropagation();  // capture phase: the row's own link and HTMX never see the click
+  const rows = pickRows(), id = row.id.slice(4);
+  if (e.shiftKey && pickAnchor) {
+    const a = rows.findIndex(r => r.id.slice(4) === pickAnchor), b = rows.indexOf(row);
+    rows.slice(Math.min(a, b), Math.max(a, b) + 1).forEach(r => picked.add(r.id.slice(4)));
+  } else {
+    if (picked.has(id)) picked.delete(id); else picked.add(id);
+    pickAnchor = id;
+  }
+  paintPicked();
+}, true);
+function selectAll() { pickRows().forEach(r => picked.add(r.id.slice(4))); paintPicked(); }
+function bulk(action, value = "") {
+  if (!picked.size) return;
+  htmx.ajax("POST", "/items/lot", { values: { ids: [...picked].join(","), action, value },
+                                    target: "#bulk-sink", swap: "outerHTML" }).then(() => setSelecting(false));
+}
+// Sent by the server with a toast when fiches changed or left the list.
+document.addEventListener("relist", () => htmx.ajax("GET", "/items" + location.search, { target: "#list" }));
+document.addEventListener("htmx:afterSettle", () => { if (selecting()) paintPicked(); });
+document.addEventListener("keydown", e => { if (e.key === "Escape" && selecting() && !document.querySelector(":popover-open")) setSelecting(false); });

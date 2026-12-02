@@ -130,6 +130,41 @@
   <div class="scrim" onclick="closeDetail()"></div>
 </div>
 
+{# Selection mode: what to do with the checked fiches. "Annuler" in the toast undoes it. #}
+<div class="bulk-bar" id="bulk-bar" role="toolbar" aria-label="Actions sur la sélection" hidden>
+  <span class="bulk-n"><b id="bulk-n">0</b> <span id="bulk-word">sélectionnée</span></span>
+  <button type="button" class="ghost" onclick="selectAll()">Tout</button>
+  {% if f.view == "trash" %}
+  <button type="button" data-needs aria-label="Restaurer" title="Restaurer" onclick="bulk('restore')">{{ icon("refresh", 16) }}<span class="bl">Restaurer</span></button>
+  {% else %}
+  <button type="button" data-needs aria-label="Favori" title="Favori" onclick="bulk('star')">{{ icon("star", 16) }}<span class="bl">Favori</span></button>
+  {% if f.view == "archived" %}
+  <button type="button" data-needs aria-label="Désarchiver" title="Désarchiver" onclick="bulk('unarchive')">{{ icon("unarchive", 16) }}<span class="bl">Désarchiver</span></button>
+  {% else %}
+  <button type="button" data-needs aria-label="Archiver" title="Archiver" onclick="bulk('archive')">{{ icon("archive", 16) }}<span class="bl">Archiver</span></button>
+  {% endif %}
+  <button type="button" data-needs aria-label="Thème" title="Thème" popovertarget="bulk-theme">{{ icon("layers", 16) }}<span class="bl">Thème</span></button>
+  <button type="button" data-needs aria-label="Collection" title="Collection" popovertarget="bulk-collection">{{ icon("folder", 16) }}<span class="bl">Collection</span></button>
+  <button type="button" data-needs aria-label="Corbeille" title="Corbeille" class="danger-text" onclick="bulk('trash')">{{ icon("trash", 16) }}<span class="bl">Corbeille</span></button>
+  {% endif %}
+  <button type="button" class="icon" onclick="setSelecting(false)" aria-label="Quitter la sélection" title="Quitter (Échap)">{{ icon("x", 18) }}</button>
+</div>
+<div class="menu bulk-menu" popover id="bulk-theme">
+  <form onsubmit="bulk('theme', this.v.value); this.closest('[popover]').hidePopover(); return false">
+    <label>Ranger dans le thème<input name="v" list="bulk-themes" required maxlength="40" autocomplete="off"></label>
+    <datalist id="bulk-themes">{% for t, n in themes %}<option value="{{ t }}">{% endfor %}</datalist>
+    <button class="primary">Ranger</button>
+  </form>
+</div>
+<div class="menu bulk-menu" popover id="bulk-collection">
+  <form onsubmit="bulk('collection', this.v.value); this.closest('[popover]').hidePopover(); return false">
+    <label>Ajouter à la collection<input name="v" list="bulk-collections" required maxlength="60" autocomplete="off"></label>
+    <datalist id="bulk-collections">{% for c, n in collections %}<option value="{{ c }}">{% endfor %}</datalist>
+    <button class="primary">Ajouter</button>
+  </form>
+</div>
+<div id="bulk-sink" hidden></div>
+
 <nav class="tabbar" aria-label="Navigation">
   <a href="/" {% if f.view == "all" and not f.theme and not f.collection and not f.q %}aria-current="page"{% endif %}>{{ icon("library", 22) }}<span>Bibliothèque</span></a>
   <button type="button" onclick="openPalette()">{{ icon("search", 22) }}<span>Chercher</span></button>

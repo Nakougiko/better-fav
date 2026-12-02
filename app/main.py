@@ -555,6 +555,58 @@ def edit_tags(request: Request, item_id: int, field: str,
                                       {"it": db.get(item_id), "field": field})
 
 
+# ---------- Several fiches at once (selection mode) ----------
+
+# action → (message, opposite action for "Annuler")
+BULK = {
+    "star": ("ajoutée{s} aux favoris", "unstar"), "unstar": ("retirée{s} des favoris", "star"),
+    "archive": ("archivée{s}", "unarchive"), "unarchive": ("désarchivée{s}", "archive"),
+    "trash": ("mise{s} à la corbeille", "restore"), "restore": ("restaurée{s}", "trash"),
+    "theme": ("rangée{s} dans « {v} »", "untheme"), "untheme": ("retirée{s} de « {v} »", "theme"),
+    "collection": ("ajoutée{s} à « {v} »", "uncollection"),
+    "uncollection": ("retirée{s} de « {v} »", "collection"),
+}
+
+
+@app.post("/items/lot", response_class=HTMLResponse)
+async def bulk_action(request: Request):
+    """One action on the selected fiches; "Annuler" applies the opposite to the same ones
+    (it sends the same fields in the query string)."""
+    form = await request.form()
+    def field(k: str) -> str:  # noqa: E306
+        return str(form.get(k) or request.query_params.get(k) or "")
+    ids, action, value = field("ids"), field("action"), field("value")
+    id_list = [int(x) for x in ids.split(",") if x.strip().isdigit()][:1000]
+    if action not in BULK or not id_list:
+        raise HTTPException(422, "Action ou sélection inconnue")
+    value = " ".join(value.split())
+    if action in ("theme", "untheme", "collection", "uncollection") and not value:
+        raise HTTPException(422, "Nom manquant")
+    if action == "theme":  # same spelling as an existing theme
+        value = next(iter(normalize_themes([value], db.known_themes())), value)
+    if action in ("star", "unstar"):
+        db.set_flag(id_list, "starred", action == "star")
+    elif action in ("archive", "unarchive"):
+        db.set_flag(id_list, "archived", action == "archive")
+    elif action == "trash":
+        for i in id_list:
+            duplicates.release_group(i)
+            db.trash(i)
+    elif action == "restore":
+        for i in id_list:
+            db.restore(i)
+    else:
+        field = "themes" if "theme" in action else "collections"
+        (db.remove_label if action.startswith("un") else db.add_label)(id_list, field, value)
+    n = len(id_list)
+    message, opposite = BULK[action]
+    text = f"{_fiches(n)} " + message.format(s="s" if n > 1 else "", v=value) + "."
+    back = {"ids": ",".join(map(str, id_list)), "action": opposite, "value": value}
+    undo = f"/items/lot?{urlencode(back)}"
+    return toast(HTMLResponse('<div id="bulk-sink" hidden></div>'), text,
+                 undo=undo, undo_target="#bulk-sink", relist=True)
+
+
 # ---------- Managing themes (settings tab) ----------
 
 def _fiches(n: int) -> str:

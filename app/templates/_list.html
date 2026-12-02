@@ -7,6 +7,9 @@
       {%- if f.q %}, par pertinence{% elif f.sort == "old" %}, les plus anciennes d'abord{% else %}, les plus récentes d'abord{% endif %}
       {%- if (f.theme or f.collection) and not f.q %} · <a href="/?{{ f.query(theme='', collection='') }}">retirer le filtre</a>{% endif %}</span>
   </div>
+  <button class="icon select-toggle" type="button" data-select-toggle aria-pressed="false"
+          onclick="setSelecting(!document.body.classList.contains('selecting'))"
+          aria-label="Sélectionner plusieurs fiches" title="Sélectionner">{{ icon("check-square") }}</button>
   {% if not f.q %}
   <button class="icon" popovertarget="sort-menu" aria-label="Trier" title="Trier">{{ icon("sort") }}</button>
   <div class="menu" popover id="sort-menu">

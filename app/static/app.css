@@ -1068,5 +1068,32 @@ button.foot-status:has(+ :popover-open) > .ico { transform: rotate(180deg); }
 .theme-count:hover { color: var(--accent); }
 .theme-admin select { height: 34px; max-width: 180px; }
 .danger-text { color: var(--danger); }
-.side-manage { display: block; margin: 4px 10px 0; font-size: 12px; color: var(--muted); text-decoration: none; }
-.side-manage:hover { color: var(--accent); }
+.filters .side-manage { display: block; margin: 2px 0 0; padding: 4px 10px; font-size: 12px; color: var(--muted); }
+.filters .side-manage:hover { color: var(--accent); background: none; }
+
+/* ---------- Selection mode and its action bar ---------- */
+.bulk-bar { position: fixed; left: 0; right: 0; bottom: 20px; margin: 0 auto; width: max-content; z-index: 30;
+  display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 6px;
+  max-width: calc(100vw - 32px); padding: 8px 10px; background: var(--surface); color: var(--ink);
+  border: 1px solid var(--line); border-radius: 14px; box-shadow: var(--shadow-l); }
+.bulk-bar[hidden] { display: none; }
+.bulk-n { padding: 0 8px; font-size: 14px; white-space: nowrap; }
+.bulk-bar button { display: inline-flex; align-items: center; gap: 6px; font-size: 13px; padding: 6px 10px; }
+.bulk-bar button:disabled { opacity: .45; cursor: default; }
+.bulk-menu form { display: grid; gap: 8px; padding: 6px; min-width: 240px; }
+.bulk-menu label { display: grid; gap: 6px; font-size: 13px; color: var(--muted); }
+[data-select-toggle][aria-pressed="true"] { background: var(--accent-soft); color: var(--accent); }
+.selecting #list .row, .selecting #list .card-it { cursor: pointer; }
+.selecting #list .thumb, .selecting #list .card-thumb { position: relative; }
+.selecting #list .thumb::after, .selecting #list .card-thumb::after { content: ""; position: absolute; left: 6px; top: 6px;
+  width: 22px; height: 22px; border-radius: 50%; border: 2px solid #fff; background: rgba(23, 24, 28, .35);
+  box-shadow: 0 1px 3px rgba(0, 0, 0, .3); }
+.selecting #list .is-picked .thumb::after, .selecting #list .is-picked .card-thumb::after {
+  border-color: var(--accent); background: var(--accent) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='white' stroke-width='3.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M20 6 9 17l-5-5'/%3E%3C/svg%3E") center / 14px no-repeat; }
+.selecting #list .row.is-picked { background: var(--accent-soft); }
+@media (max-width: 759px) {
+  .bulk-bar { bottom: calc(76px + env(safe-area-inset-bottom)); flex-wrap: nowrap; gap: 2px; padding: 6px; }
+  .bulk-bar .bl { display: none; }
+  .bulk-bar button { padding: 8px; }
+  .bulk-n { padding: 0 6px; }
+}

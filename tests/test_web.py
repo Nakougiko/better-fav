@@ -287,3 +287,31 @@ def test_themes_can_be_renamed_merged_and_removed(client):
         for i in ids:
             db.delete(i)
         db.set_setting("themes_kept_apart", "")
+
+
+def test_several_fiches_at_once_and_undo(client):
+    import json
+
+    from app import db
+    ids = [db.add_url(f"https://www.tiktok.com/@lot/video/55{i}", "tiktok")[0] for i in range(3)]
+    try:
+        for i in ids:
+            db.update(i, status="done", title=f"Lot {i}")
+        joined = ",".join(map(str, ids))
+        r = client.post("/items/lot", data={"ids": joined, "action": "archive"})
+        events = json.loads(r.headers["HX-Trigger"])
+        assert events["relist"] and events["toast"]["text"] == "3 fiches archivées."
+        assert all(db.get(i)["archived"] for i in ids)
+        client.post(events["toast"]["undo"])  # "Annuler": the opposite, same fiches
+        assert not any(db.get(i)["archived"] for i in ids)
+        client.post("/items/lot", data={"ids": joined, "action": "theme", "value": "Bricolage"})
+        assert all("Bricolage" in db.get(i)["themes"] for i in ids)
+        r = client.post("/items/lot", data={"ids": joined, "action": "trash"})
+        assert all(db.get(i)["deleted_at"] for i in ids)
+        client.post(json.loads(r.headers["HX-Trigger"])["toast"]["undo"])
+        assert not any(db.get(i)["deleted_at"] for i in ids)
+        assert client.post("/items/lot", data={"ids": joined, "action": "nope"}).status_code == 422
+        assert 'id="bulk-bar"' in client.get("/").text
+    finally:
+        for i in ids:
+            db.delete(i)
