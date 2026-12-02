@@ -51,6 +51,8 @@ log = logging.getLogger(__name__)
 async def lifespan(app: FastAPI):
     db.init()
     runtime.apply()
+    if worker.ai_pause():  # restarted: the key may have changed in the environment
+        worker.resume_ai()
     # Compiles yt-dlp's 1700 URL patterns now, not on the first share (~1 s).
     threading.Thread(target=pipeline.is_supported, args=("https://example.com",),
                      daemon=True).start()
@@ -895,7 +897,8 @@ templates.env.globals.update(downloader_status=downloader_status,
 templates.env.filters["theme_color"] = theme_color
 templates.env.globals.update(layout_of=layout_of, VIEW_LABELS=VIEW_LABELS,
                              get_setting=db.get_setting,
-                             resurface=db.resurface)
+                             resurface=db.resurface,
+                             ai_pause=worker.ai_pause)
 templates.env.filters["datetime"] = _date_time
 templates.env.filters["ago"] = _ago
 templates.env.globals.update(usage_status=usage_status, app_version=_app_version())

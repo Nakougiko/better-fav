@@ -227,3 +227,34 @@ def test_home_brings_back_favourites_never_opened(client):
         for i in ids:
             db.delete(i)
         db.set_setting("resurface", "")
+
+
+def test_a_refused_ai_key_pauses_summaries_instead_of_failing_links(client, monkeypatch):
+    import anthropic
+    import httpx
+
+    from app import db, pipeline, worker
+    item_id, _ = db.add_url("https://www.tiktok.com/@pause/video/7790", "tiktok")
+    db.update(item_id, transcript="déjà transcrit")  # a light job: only the summary left
+    refused = anthropic.AuthenticationError(
+        "invalid x-api-key", body=None,
+        response=httpx.Response(401, request=httpx.Request("POST", "https://api.anthropic.com")))
+    monkeypatch.setattr(pipeline, "process",
+                        lambda item, summary=True: (_ for _ in ()).throw(refused))
+    try:
+        assert worker.ai_problem(refused) == "key"
+        stop = __import__("threading").Event()
+        monkeypatch.setattr(stop, "wait", lambda *_: stop.set())  # one turn of the loop
+        monkeypatch.setattr(settings, "workers", 1)
+        worker._loop(stop, 0)
+        it = db.get(item_id)
+        assert it["status"] == "queued" and not it["error"] and it["attempts"] == 0
+        assert worker.ai_pause()["why"] == "key"
+        assert "Clé IA refusée" in client.get("/status?short=1").text
+        # An older link that failed for that reason comes back with the fix.
+        db.update(item_id, status="error", error="Error code: 401 invalid x-api-key")
+        client.post("/reglages/ia", data={"provider": "anthropic"})
+        assert worker.ai_pause() is None and db.get(item_id)["status"] == "queued"
+    finally:
+        db.set_setting("ai_paused", "")
+        db.delete(item_id)

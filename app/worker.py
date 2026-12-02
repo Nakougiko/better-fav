@@ -3,12 +3,16 @@
 - heavy: download + Whisper (CPU-hungry), done according to the processing mode:
   "immediate" (as soon as it arrives), "window" (only between two hours, e.g. at night)
   or "manual" (only after "Lancer maintenant", or by a remote worker on another PC)."""
+import json
 import logging
 import re
 import threading
 import time
-from datetime import datetime
+from datetime import UTC, datetime, timedelta
 from zoneinfo import ZoneInfo
+
+import anthropic
+import httpx
 
 from . import db, pipeline
 from .config import settings
@@ -88,12 +92,81 @@ def finish(item: dict, error: Exception | str | None) -> bool:
     return retry
 
 
+# ---------- Summaries paused: the AI provider refuses the key, or the credit ran out ----------
+# Not the item's fault: instead of failing every link one by one, summaries stop, the links
+# wait (downloads and transcripts go on), and one is tried again every RETRY_PAUSED.
+RETRY_PAUSED = timedelta(minutes=30)
+AI_ERRORS = ("invalid x-api-key", "authentication_error", "credit balance is too low")
+
+
+def ai_problem(error: Exception) -> str | None:
+    """"key" or "credit" when the error is about the AI account, not this item."""
+    text = str(error)
+    if "credit balance is too low" in text:
+        return "credit"
+    if isinstance(error, (anthropic.AuthenticationError, anthropic.PermissionDeniedError)):
+        return "key"
+    if isinstance(error, httpx.HTTPStatusError) and error.response.status_code in (401, 403):
+        return "key"
+    return None
+
+
+def ai_pause() -> dict | None:
+    """{"why": "key"|"credit", "since": iso, "tried": iso} while summaries are paused."""
+    raw = db.get_setting("ai_paused")
+    return json.loads(raw) if raw else None
+
+
+def pause_ai(why: str) -> None:
+    p = ai_pause() or {"since": db.now()}
+    db.set_setting("ai_paused", json.dumps({**p, "why": why, "tried": db.now()}))
+    log.warning("summaries paused: the AI provider refuses the %s", why)
+
+
+def resume_ai() -> None:
+    """New key or settings: summaries start again, and the links that failed for that
+    reason before the pause existed go back in the queue."""
+    db.set_setting("ai_paused", "")
+    with db.connect() as c:
+        c.execute("UPDATE items SET status='queued', error=NULL, attempts=0 WHERE status='error' "
+                  "AND (" + " OR ".join("error LIKE ?" for _ in AI_ERRORS) + ")",
+                  [f"%{e}%" for e in AI_ERRORS])
+
+
+def _probe_due(p: dict) -> bool:
+    """Paused: time to try one summary again (the key may have been fixed elsewhere)?"""
+    if datetime.now(UTC) - datetime.fromisoformat(p["tried"]) < RETRY_PAUSED:
+        return False
+    db.set_setting("ai_paused", json.dumps({**p, "tried": db.now()}))
+    return True
+
+
+def _put_back(item: dict) -> None:
+    """Back in the queue as it was: the attempt doesn't count, no error shown."""
+    db.update(item["id"], status="queued", worker=None, stage=None, error=None,
+              attempts=item["attempts"])
+
+
 def _loop(stop: threading.Event, index: int) -> None:
     while not stop.is_set():
         if index >= settings.workers:  # this thread is beyond the configured count
             stop.wait(settings.poll_seconds)
             continue
         heavy = heavy_allowed()
+        paused = ai_pause()
+        if paused and not _probe_due(paused):
+            # Only the heavy part (download + transcript), if its time has come.
+            item = db.claim_next("heavy", worker="serveur") if heavy else None
+            if item is not None:
+                try:
+                    pipeline.process(item, summary=False)
+                    _put_back(item)
+                except Exception as e:
+                    log.exception("item #%s failed", item["id"])
+                    finish(item, e)
+                continue
+            stop.wait(settings.poll_seconds)
+            continue
         item = db.claim_next("any" if heavy else "light", worker="serveur")
         if item is None:
             if heavy and db.get_setting("run_now") == "1" and not db.pending_counts()["heavy"]:
@@ -104,7 +177,14 @@ def _loop(stop: threading.Event, index: int) -> None:
         try:
             pipeline.process(item)
             finish(item, None)
+            if paused:  # the probe went through: the key works again
+                resume_ai()
         except Exception as e:  # one bad video must not kill the worker
+            why = ai_problem(e)
+            if why:  # the AI account, not this item: pause instead of failing it
+                _put_back(item)
+                pause_ai(why)
+                continue
             log.exception("item #%s failed", item["id"])
             if finish(item, e):  # will be retried: give a transient problem time to pass
                 time.sleep(30)

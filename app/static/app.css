@@ -1046,3 +1046,8 @@ button.foot-status:has(+ :popover-open) > .ico { transform: rotate(180deg); }
 @keyframes spin { to { transform: rotate(360deg); } }
 .card-caption { font-size: 12px; color: var(--muted); }
 @media (prefers-reduced-motion: reduce) { .link-btn.htmx-request .ico { animation: none; } }
+
+/* An account problem that stops something (AI key refused...). */
+.alert { margin: 0; padding: 10px 12px; border-radius: var(--radius-s); font-size: 13px;
+  background: color-mix(in oklab, var(--danger) 10%, var(--surface)); color: var(--ink);
+  border: 1px solid color-mix(in oklab, var(--danger) 35%, var(--line)); }

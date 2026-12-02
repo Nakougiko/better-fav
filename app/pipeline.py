@@ -293,7 +293,8 @@ def summarize(item: dict) -> None:
     db.update(item["id"], **fields)
 
 
-def process(item: dict) -> None:
+def process(item: dict, summary: bool = True) -> None:
+    """The whole analysis; summary=False stops after the heavy part (summaries paused)."""
     def stage(name: str) -> None:  # shown live in the waiting strip and on the item
         db.update(item["id"], stage=name)
 
@@ -303,6 +304,8 @@ def process(item: dict) -> None:
         store_fetched(item["id"], fetch(item["url"], settings.media_dir / str(item["id"]),
                                         storage_mode(), on_stage=stage))
         item = db.get(item["id"])
+    if not summary:
+        return
     stage("summarize")
     summarize(item)
 

@@ -27,6 +27,10 @@
 </a></li>{% endmacro %}
 <div id="queue" data-n="{{ q|length }}"
      hx-get="/file" hx-trigger="every {{ 4 if busy else 15 }}s, queue-changed from:body" hx-swap="outerHTML">
+  {% set ap = ai_pause() %}
+  {% if ap %}
+  <p class="w-alert">{% if ap.why == "credit" %}Le crédit de ton compte IA est épuisé{% else %}Ton fournisseur d'IA refuse la clé{% endif %} : les résumés sont en pause. Les liens attendent sans rien perdre et repartent dès que c'est réglé. <a href="/reglages#ia">{{ "Voir les réglages" if ap.why == "credit" else "Changer la clé" }}</a></p>
+  {% endif %}
   {% if downloader_status().trouble %}
   <p class="w-alert">Les derniers téléchargements échouent : le téléchargeur est peut-être à mettre à jour. <a href="/reglages#avance">Voir les réglages</a></p>
   {% endif %}
@@ -47,6 +51,8 @@
   {% if not s.heavy_now and not busy %}
   <button class="waiting-run" hx-post="/reglages/lancer-file" hx-target="#queue" hx-swap="outerHTML">{{ icon("play", 13) }}Analyser maintenant</button>
   {% endif %}
+  {% elif s.pending.light %}
+  <p class="w-empty">{{ icon("clock", 16) }}{{ s.pending.light }} fiche{{ "s" if s.pending.light > 1 }} attend{{ "ent" if s.pending.light > 1 }} {{ "leur" if s.pending.light > 1 else "son" }} résumé.</p>
   {% else %}
   <p class="w-empty">{{ icon("check", 16) }}Rien en attente : {{ s.counts.get("done", 0) }} fiches à jour.</p>
   {% endif %}

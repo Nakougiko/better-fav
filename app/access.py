@@ -151,6 +151,8 @@ def save_ai(request: Request, provider: str = Form(...), model: str = Form(""),
             pass
     runtime.set_value("summary_language", summary_language.strip()) if summary_language.strip() \
         else runtime.reset("summary_language")
+    if worker.ai_pause():  # new key or provider: summaries try again
+        worker.resume_ai()
     return _after_save(request, "_set_ai.html", {}, next_step)
 
 
@@ -179,6 +181,9 @@ def test_ai():
         log.warning("AI test failed: %s", e)
         return HTMLResponse("<span class='flash error'>Connexion impossible : vérifie l'adresse "
                             "et la clé.</span>")
+    if worker.ai_pause() and settings.llm_provider != "none":
+        worker.resume_ai()
+        return HTMLResponse("<span class='flash ok'>Ça fonctionne ✓ Les résumés reprennent.</span>")
     return HTMLResponse("<span class='flash ok'>Ça fonctionne ✓</span>")
 
 
