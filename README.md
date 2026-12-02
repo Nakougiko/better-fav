@@ -104,6 +104,14 @@ header, or bridge it with [`mcp-remote`](https://www.npmjs.com/package/mcp-remot
 
 Set `BF_PUBLIC_URL` so answers link to the item pages.
 
+## Forgotten password
+
+```sh
+docker compose exec better-fav python -m app.auth reset
+```
+
+The pages are open again; set a new password in **Settings → Access**.
+
 ## Configuration
 
 See [`.env.example`](.env.example). All variables use the `BF_` prefix.

@@ -95,3 +95,16 @@ PUBLIC_PREFIXES = ("/login", "/static/", "/api/", "/mcp")  # API and MCP: token 
 
 def needs_login(path: str) -> bool:
     return mode() == "password" and not path.startswith(PUBLIC_PREFIXES)
+
+
+# Forgotten password: run on the server, then set a new one from the settings page.
+#   docker compose exec better-fav python -m app.auth reset
+if __name__ == "__main__":
+    import sys
+    if sys.argv[1:] == ["reset"]:
+        db.delete_setting("password_hash")
+        db.set_setting("auth_mode", "open")
+        print("Mot de passe supprimé : les pages sont ouvertes. Définis-en un nouveau dans "
+              "Réglages > Accès (et retire BF_PASSWORD du .env s'il y est).")
+    else:
+        print("usage: python -m app.auth reset")
