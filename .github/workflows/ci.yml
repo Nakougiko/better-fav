@@ -29,7 +29,7 @@ jobs:
   # package of this size would exceed GitHub's free storage.
   image:
     needs: test
-    if: github.event_name == 'push' && !github.event.repository.private
+    if: github.event_name != 'pull_request' && !github.event.repository.private
     runs-on: ubuntu-latest
     timeout-minutes: 30
     permissions:
