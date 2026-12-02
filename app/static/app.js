@@ -413,3 +413,17 @@ function openHelp() {
   const d = document.getElementById("help-dialog");
   if (d && !d.open) d.showModal();
 }
+
+// Sidebar groups (themes, collections) fold; the choice stays on this device.
+function applyFolds() {
+  document.querySelectorAll("details[data-fold]").forEach(d => {
+    try { if (localStorage.getItem("fold:" + d.dataset.fold) === "closed") d.open = false; } catch (e) {}
+    if (d.dataset.foldBound) return;
+    d.dataset.foldBound = "1";
+    d.addEventListener("toggle", () => {
+      try { localStorage.setItem("fold:" + d.dataset.fold, d.open ? "open" : "closed"); } catch (e) {}
+    });
+  });
+}
+applyFolds();
+document.addEventListener("htmx:afterSettle", applyFolds);  // hx-boost swaps the whole page

@@ -57,24 +57,28 @@
       </ul>
 
       {% if themes %}
-      <h2>Thèmes</h2>
-      <ul class="themes">{% for t, n in themes[:8] %}{{ theme_link(t, n) }}{% endfor %}</ul>
-      {% if themes|length > 8 %}
-      <details class="more-themes"{% if f.theme in themes[8:]|map(attribute=0)|list %} open{% endif %}>
-        <summary>Voir les {{ themes|length - 8 }} autres</summary>
-        <ul class="themes">{% for t, n in themes[8:] %}{{ theme_link(t, n) }}{% endfor %}</ul>
+      <details class="side-group" data-fold="themes" open>
+        <summary><span>Thèmes</span>{{ icon("chevron-down", 14) }}</summary>
+        <ul class="themes">{% for t, n in themes[:8] %}{{ theme_link(t, n) }}{% endfor %}</ul>
+        {% if themes|length > 8 %}
+        <details class="more-themes"{% if f.theme in themes[8:]|map(attribute=0)|list %} open{% endif %}>
+          <summary>Voir les {{ themes|length - 8 }} autres</summary>
+          <ul class="themes">{% for t, n in themes[8:] %}{{ theme_link(t, n) }}{% endfor %}</ul>
+        </details>
+        {% endif %}
       </details>
-      {% endif %}
       {% endif %}
 
       {% if collections %}
-      <h2>Collections</h2>
-      <ul>
-        {% for c, n in collections %}
-        <li><a href="/?{{ f.query(collection='' if c == f.collection else c, q='') }}"
-               {% if c == f.collection %}aria-current="true"{% endif %}>{{ icon("folder", 16) }}<span class="label">{{ c }}</span><span class="n">{{ n }}</span></a></li>
-        {% endfor %}
-      </ul>
+      <details class="side-group" data-fold="collections" open>
+        <summary><span>Collections</span>{{ icon("chevron-down", 14) }}</summary>
+        <ul>
+          {% for c, n in collections %}
+          <li><a href="/?{{ f.query(collection='' if c == f.collection else c, q='') }}"
+                 {% if c == f.collection %}aria-current="true"{% endif %}>{{ icon("folder", 16) }}<span class="label">{{ c }}</span><span class="n">{{ n }}</span></a></li>
+          {% endfor %}
+        </ul>
+      </details>
       {% endif %}
     </nav>
 
@@ -82,13 +86,10 @@
       {% if auth_mode() == "open" %}
       <p class="open-warning">Accès ouvert : toute personne qui joint ce serveur peut voir et modifier ta bibliothèque. <a href="/reglages#acces">Protéger</a></p>
       {% endif %}
-      <div class="status-line">
-        <span hx-get="/status" hx-trigger="every 15s" hx-swap="innerHTML">{% include "_status.html" %}</span>
-        <div class="foot-row">
-          <a class="settings-link" href="/reglages">{{ icon("settings", 16) }}Import et réglages</a>
-          <button type="button" class="icon theme-btn" onclick="cycleTheme()" aria-label="Thème : automatique" title="Thème : automatique">{{ icon("monitor", 16) }}</button>
-          <button type="button" class="icon" onclick="openHelp()" aria-label="Raccourcis clavier" title="Raccourcis clavier (?)">{{ icon("keyboard", 16) }}</button>
-        </div>
+      <div class="foot-row">
+        <span class="foot-status" hx-get="/status?short=1" hx-trigger="every 15s" hx-swap="innerHTML">{% include "_status_short.html" %}</span>
+        <button type="button" class="icon theme-btn" onclick="cycleTheme()" aria-label="Thème : automatique" title="Thème : automatique">{{ icon("monitor", 16) }}</button>
+        <a class="icon" href="/reglages" aria-label="Import et réglages" title="Import et réglages">{{ icon("settings", 16) }}</a>
       </div>
     </div>
   </aside>

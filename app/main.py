@@ -384,8 +384,9 @@ def detail_partial(request: Request, item_id: int):
 
 
 @app.get("/status", response_class=HTMLResponse)
-def status_partial(request: Request):
-    return templates.TemplateResponse(request, "_status.html", {})
+def status_partial(request: Request, short: int = 0):
+    name = "_status_short.html" if short else "_status.html"  # sidebar line / settings
+    return templates.TemplateResponse(request, name, {})
 
 
 @app.get("/file", response_class=HTMLResponse)
