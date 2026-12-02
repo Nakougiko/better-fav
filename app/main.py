@@ -39,6 +39,24 @@ async def lifespan(app: FastAPI):
 
 
 app = FastAPI(title="Better Fav", lifespan=lifespan)
+
+
+class CollapseSlashes:
+    """`https://host/` + `/api/items` gives `//api/items` (iOS Shortcuts, scripts): accept it.
+    Fixed at the ASGI level so routing, URLs and error handlers all see the clean path."""
+
+    def __init__(self, app) -> None:
+        self.app = app
+
+    async def __call__(self, scope, receive, send) -> None:
+        if scope["type"] == "http" and "//" in scope["path"]:
+            scope = {**scope, "path": re.sub(r"/{2,}", "/", scope["path"]),
+                     "raw_path": re.sub(rb"/{2,}", b"/", scope.get("raw_path") or b"")}
+        await self.app(scope, receive, send)
+
+
+app.add_middleware(CollapseSlashes)
+
 db.init()  # StaticFiles needs media_dir to exist at import time
 app.mount("/media", StaticFiles(directory=settings.media_dir), name="media")
 app.mount("/static", StaticFiles(directory=Path(__file__).parent / "static"), name="static")

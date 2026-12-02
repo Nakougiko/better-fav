@@ -40,16 +40,12 @@ Authelia, Tailscale...) or keep it on your LAN. The `/api/*` routes require the 
 
 ## iOS Shortcut
 
-1. New shortcut → enable **Show in Share Sheet**, input type **URLs** and **Text**.
-2. Action **Get Contents of URL**: `https://<your-host>/api/items`, method **POST**,
-   header `Authorization: Bearer <BF_API_TOKEN>`, request body **JSON** with
-   `url` = *Shortcut Input*.
-3. **Get Dictionary Value** `message` from the result, then **Show Notification** with
-   it: "Ajouté ✓", "Déjà dans Better Fav" or "Échec : …" (every /api/ response, error or
-   not, carries `ok` and a ready-to-show `message`).
+Share a TikTok, Reel or YouTube video to Better Fav from the iPhone share sheet: a
+6-action shortcut, no conditions, with a notification telling whether it worked.
+Step-by-step guide: [English](docs/ios-shortcut.md) · [Français](docs/ios-shortcut.fr.md).
 
-In TikTok: **Share → Better Fav**. Behind Cloudflare Access, also send the
-`CF-Access-Client-Id` / `CF-Access-Client-Secret` headers of a service token.
+Behind Cloudflare Access, also send the `CF-Access-Client-Id` /
+`CF-Access-Client-Secret` headers of a service token.
 
 ## When videos are processed
 
