@@ -1,49 +1,56 @@
 <form id="set-advanced" hx-post="/reglages/avance" hx-target="#set-advanced" hx-swap="outerHTML" class="stack"
       data-autosave hx-trigger="change delay:300ms, submit">
   <div class="fields">
-    <label>Adresse publique de Better Fav
+    <label>Adresse de Better Fav sur Internet
       <input name="public_url" value="{{ config.public_url }}" placeholder="https://fav.exemple.com">
-      <small>Pour que les réponses de l'assistant IA contiennent un lien vers chaque fiche.</small></label>
-    <label>Fuseau horaire (plage d'analyse)
-      <input name="timezone" value="{{ config.timezone }}" placeholder="Europe/Paris"></label>
-    <label>Vidéos analysées en parallèle
-      <input type="number" name="workers" min="1" max="4" value="{{ config.workers }}">
-      <small>Les transcriptions se font une à une : plus de vidéos en parallèle accélère surtout les téléchargements.</small></label>
-    <label>Modèle de transcription (Whisper)
-      <select name="whisper_model">
-        {% for m, label in [("tiny", "tiny : très rapide, approximatif"), ("base", "base : rapide"), ("small", "small : bon compromis (recommandé)"), ("medium", "medium : précis, lent"), ("large-v3", "large-v3 : le plus précis, très lent")] %}
-        <option value="{{ m }}" {{ "selected" if config.whisper_model == m }}>{{ label }}</option>
-        {% endfor %}
-      </select></label>
-    <label>Images envoyées à l'IA par vidéo
-      <input type="number" name="frames" min="1" max="10" value="{{ config.frames_per_video }}">
-      <small>Elles servent à lire le texte affiché à l'écran.</small></label>
-    <label>Seuil de la recherche par le sens
-      <input type="number" name="semantic_min" min="0" max="0.9" step="0.05" value="{{ config.semantic_min }}">
-      <small>Plus haut : moins de résultats, mais plus proches. 0,35 par défaut.</small></label>
-    <label>Seuil des fiches proches
-      <input type="number" name="similar_min" min="0.5" max="0.95" step="0.01" value="{{ config.similar_min }}">
-      <small>Ressemblance minimale pour afficher une fiche proche. Plus haut : moins de suggestions, plus sûres. 0,70 par défaut.</small></label>
-    <label>Seuil des doublons possibles
-      <input type="number" name="duplicate_min" min="0.7" max="0.99" step="0.01" value="{{ config.duplicate_min }}">
-      <small>À partir de cette ressemblance, deux fiches sont proposées comme doublons (jamais regroupées sans ton accord). 0,85 par défaut.</small></label>
+      <small>Facultatif : si elle est renseignée, l'assistant IA met un lien vers chaque fiche dans ses réponses.</small></label>
+    <label>Fuseau horaire
+      <input name="timezone" value="{{ config.timezone }}" placeholder="Europe/Paris">
+      <small>Pour la plage d'analyse (onglet Analyse).</small></label>
   </div>
   {% set d = downloader_status() %}
   <div class="fields">
     <label class="check"><input type="checkbox" name="auto_update" value="true" {{ "checked" if d.auto }}>
-      Mettre à jour les téléchargeurs automatiquement (vérifié chaque jour)</label>
-    <small>TikTok, Instagram et les autres changent souvent leurs sites ; yt-dlp et gallery-dl suivent en quelques jours.
-      Versions en service : yt-dlp {{ d.versions["yt-dlp"] }}, gallery-dl {{ d.versions["gallery-dl"] }}.
-      {% if d.checked %}Dernière vérification le {{ d.checked }}.{% endif %}
-      {% if d.pending %}Une mise à jour est installée : Better Fav redémarre dès qu'aucune vidéo n'est en cours d'analyse.{% endif %}</small>
+      Rester compatible avec TikTok et Instagram (mises à jour automatiques)</label>
+    <small>Ces sites changent souvent : Better Fav vérifie chaque jour s'il faut mettre à jour ses outils de téléchargement, et redémarre tout seul quand rien n'est en cours.
+      {% if d.pending %}Une mise à jour est prête : redémarrage dès que la file est calme.{% endif %}</small>
   </div>
+
+  <details class="tech">
+    <summary>Réglages techniques</summary>
+    <p class="note">Les valeurs par défaut conviennent dans la plupart des cas.</p>
+    <div class="fields">
+      <label>Vidéos analysées en même temps
+        <input type="number" name="workers" min="1" max="4" value="{{ config.workers }}">
+        <small>Plus de vidéos en parallèle accélère surtout les téléchargements. 2 par défaut.</small></label>
+      <label>Précision de la transcription
+        <select name="whisper_model">
+          {% for m, label in [("tiny", "Très rapide, approximative"), ("base", "Rapide"), ("small", "Équilibrée (recommandé)"), ("medium", "Précise, lente"), ("large-v3", "La plus précise, très lente")] %}
+          <option value="{{ m }}" {{ "selected" if config.whisper_model == m }}>{{ label }}</option>
+          {% endfor %}
+        </select>
+        <small>Modèle Whisper utilisé : {{ config.whisper_model }}.</small></label>
+      <label>Images lues par vidéo
+        <input type="number" name="frames" min="1" max="10" value="{{ config.frames_per_video }}">
+        <small>Elles servent à lire le texte affiché à l'écran. 6 par défaut.</small></label>
+      <label>Recherche par le sens : exigence
+        <input type="number" name="semantic_min" min="0" max="0.9" step="0.05" value="{{ config.semantic_min }}">
+        <small>Plus haut : moins de résultats, mais plus proches. 0,35 par défaut.</small></label>
+      <label>Fiches proches : exigence
+        <input type="number" name="similar_min" min="0.5" max="0.95" step="0.01" value="{{ config.similar_min }}">
+        <small>Plus haut : moins de suggestions, plus sûres. 0,70 par défaut.</small></label>
+      <label>Doublons possibles : exigence
+        <input type="number" name="duplicate_min" min="0.7" max="0.99" step="0.01" value="{{ config.duplicate_min }}">
+        <small>À partir de cette ressemblance, deux fiches sont proposées comme doublons (jamais regroupées sans ton accord). 0,85 par défaut.</small></label>
+    </div>
+    <p class="note">Outils de téléchargement : yt-dlp {{ d.versions["yt-dlp"] }}, gallery-dl {{ d.versions["gallery-dl"] }}.{% if d.checked %} Vérifié le {{ d.checked }}.{% endif %}</p>
+    <div class="actions"><button type="button" hx-post="/reglages/maj" hx-target="#set-advanced" hx-swap="outerHTML" hx-disabled-elt="this">Vérifier les mises à jour maintenant</button></div>
+  </details>
   {% if update %}
-    {% if update.failed %}<p class="flash error">Vérification impossible (pas d'accès à PyPI ?).</p>
-    {% elif update.installed %}<p class="flash ok">Mise à jour installée (yt-dlp {{ update.latest["yt-dlp"] }}, gallery-dl {{ update.latest["gallery-dl"] }}) : redémarrage dès que la file est calme.</p>
-    {% else %}<p class="flash ok">Déjà à jour.</p>{% endif %}
+    {% if update.failed %}<p class="flash error">Vérification impossible (pas d'accès à Internet ?).</p>
+    {% elif update.installed %}<p class="flash ok">Mise à jour installée : redémarrage dès que la file est calme.</p>
+    {% else %}<p class="flash ok">Tout est à jour.</p>{% endif %}
   {% endif %}
   {% if error %}<p class="flash error">{{ error }}</p>{% endif %}
-  <div class="actions"><noscript><button>Enregistrer</button></noscript>
-    <button type="button" hx-post="/reglages/maj" hx-target="#set-advanced" hx-swap="outerHTML" hx-disabled-elt="this">Vérifier les mises à jour</button>
-    </div>
+  <noscript><button>Enregistrer</button></noscript>
 </form>

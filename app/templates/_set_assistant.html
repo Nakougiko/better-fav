@@ -1,0 +1,90 @@
+{% set token = config.api_token %}{% set base = request.base_url|string|trim("/") %}
+{% set last = get_setting("mcp_last_used") %}{% set client = get_setting("mcp_last_client") %}
+<div class="stack" id="set-assistant">
+  <p class="lead-text">Pose des questions à ta bibliothèque depuis ton assistant IA : « Quelles astuces de design j'avais gardées ? », « Qu'est-ce que j'ai sur l'investissement ? », « Retrouve la vidéo sur Kyoto ». Il cherche dans tes fiches (par mots et par sens) et te répond avec les liens des vidéos.</p>
+
+  <div class="status-pill {{ 'on' if last else '' }}">
+    {% if last %}{{ icon("check", 16) }}Un assistant est connecté. Dernière question le {{ last|datetime }}{% if client %} ({{ client.split("/")[0] }}){% endif %}.
+    {% else %}{{ icon("plug", 16) }}Aucun assistant connecté pour l'instant.{% endif %}
+  </div>
+
+  <h3>1. Choisis ton application</h3>
+  <div class="switcher" role="tablist" aria-label="Application">
+    {% for id, label in [("claude-code", "Claude Code"), ("claude-desktop", "Claude Desktop"), ("cursor", "Cursor"), ("vscode", "VS Code"), ("other", "Autre")] %}
+    <button type="button" role="tab" data-switch="mcp-{{ id }}" aria-selected="{{ 'true' if loop.first else 'false' }}">{{ label }}</button>
+    {% endfor %}
+  </div>
+
+  {% set auth = "Bearer " ~ (token or "TA-CLÉ") %}
+  <div class="switch-panel" id="mcp-claude-code">
+    <h3>2. Colle cette commande dans un terminal</h3>
+    <div class="code-box"><pre id="cmd-cc">claude mcp add --transport http better-fav {{ base }}/mcp --header "Authorization: {{ auth }}"</pre>
+      <button type="button" class="ghost small" data-copy="#cmd-cc">{{ icon("copy", 14) }}Copier</button></div>
+    <p class="note">C'est tout : relance Claude Code, Better Fav apparaît dans <code>/mcp</code>.</p>
+  </div>
+
+  <div class="switch-panel" id="mcp-claude-desktop" hidden>
+    <h3>2. Ajoute Better Fav à la configuration</h3>
+    <p>Dans Claude Desktop : Réglages, Développeur, « Modifier la configuration ». Colle ce bloc dans le fichier (fusionne avec <code>mcpServers</code> s'il existe déjà), puis redémarre Claude. Node.js doit être installé.</p>
+    <div class="code-box"><pre id="cmd-cd">{
+  "mcpServers": {
+    "better-fav": {
+      "command": "npx",
+      "args": ["-y", "mcp-remote", "{{ base }}/mcp", "--header", "Authorization:${AUTH}"],
+      "env": { "AUTH": "{{ auth }}" }
+    }
+  }
+}</pre>
+      <button type="button" class="ghost small" data-copy="#cmd-cd">{{ icon("copy", 14) }}Copier</button></div>
+  </div>
+
+  <div class="switch-panel" id="mcp-cursor" hidden>
+    <h3>2. Ajoute Better Fav dans <code>~/.cursor/mcp.json</code></h3>
+    <div class="code-box"><pre id="cmd-cu">{
+  "mcpServers": {
+    "better-fav": {
+      "url": "{{ base }}/mcp",
+      "headers": { "Authorization": "{{ auth }}" }
+    }
+  }
+}</pre>
+      <button type="button" class="ghost small" data-copy="#cmd-cu">{{ icon("copy", 14) }}Copier</button></div>
+    <p class="note">Puis dans Cursor : Réglages, MCP, et active « better-fav ».</p>
+  </div>
+
+  <div class="switch-panel" id="mcp-vscode" hidden>
+    <h3>2. Ajoute Better Fav dans <code>.vscode/mcp.json</code></h3>
+    <div class="code-box"><pre id="cmd-vs">{
+  "servers": {
+    "better-fav": {
+      "type": "http",
+      "url": "{{ base }}/mcp",
+      "headers": { "Authorization": "{{ auth }}" }
+    }
+  }
+}</pre>
+      <button type="button" class="ghost small" data-copy="#cmd-vs">{{ icon("copy", 14) }}Copier</button></div>
+    <p class="note">Le mode Agent de Copilot Chat peut alors interroger tes fiches.</p>
+  </div>
+
+  <div class="switch-panel" id="mcp-other" hidden>
+    <h3>2. Les informations à donner à ton application</h3>
+    <dl class="kv-list">
+      <dt>Type</dt><dd>Serveur MCP « HTTP » (Streamable HTTP)</dd>
+      <dt>Adresse</dt><dd><code id="mcp-url">{{ base }}/mcp</code> <button type="button" class="ghost small" data-copy="#mcp-url">{{ icon("copy", 14) }}Copier</button></dd>
+      <dt>En-tête</dt><dd><code>Authorization: Bearer</code> suivi de ta clé de connexion</dd>
+    </dl>
+    <p class="note">Les assistants sur le web (claude.ai, ChatGPT) demandent une connexion d'un autre type (OAuth), pas encore proposée.</p>
+  </div>
+
+  {% if not token %}<p class="flash error">Crée d'abord ta clé de connexion (onglet Connexions).</p>{% endif %}
+
+  <h3>Ce que l'assistant peut faire</h3>
+  <ul class="can-do">
+    <li>{{ icon("search", 16) }}Chercher dans tes fiches, par mots et par sens</li>
+    <li>{{ icon("library", 16) }}Lire une fiche en entier : résumé, points clés, tes notes, transcription</li>
+    <li>{{ icon("layers", 16) }}Trouver les fiches proches d'une autre, et les idées répétées dans plusieurs vidéos</li>
+    <li>{{ icon("folder", 16) }}Parcourir tes thèmes, tes collections et tes derniers ajouts</li>
+  </ul>
+  <p class="note">{{ icon("lock", 14) }} En lecture seule : il ne peut rien ajouter, modifier ni supprimer. Les fiches archivées ne lui sont jamais montrées.</p>
+</div>

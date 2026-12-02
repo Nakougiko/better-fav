@@ -427,3 +427,32 @@ function applyFolds() {
 }
 applyFolds();
 document.addEventListener("htmx:afterSettle", applyFolds);  // hx-boost swaps the whole page
+
+// ---------- Settings helpers: copy, reveal the key, app switcher ----------
+
+document.addEventListener("click", e => {
+  const b = e.target.closest("[data-copy]");
+  if (!b) return;
+  const src = document.querySelector(b.dataset.copy);
+  const text = src?.value ?? src?.textContent ?? "";
+  navigator.clipboard?.writeText(text.trim()).then(() => toast("Copié."), () => toast("Copie impossible : sélectionne le texte à la main.", "error"));
+});
+
+function toggleKey(btn) {
+  const input = document.getElementById("api-token");
+  const shown = input.type === "text";
+  input.type = shown ? "password" : "text";
+  btn.setAttribute("aria-label", shown ? "Afficher la clé" : "Masquer la clé");
+}
+
+// A row of buttons that shows one panel (the MCP client picker).
+document.addEventListener("click", e => {
+  const b = e.target.closest("[data-switch]");
+  if (!b) return;
+  const group = b.closest(".switcher");
+  group.querySelectorAll("[data-switch]").forEach(x => {
+    const on = x === b;
+    x.setAttribute("aria-selected", on);
+    document.getElementById(x.dataset.switch).hidden = !on;
+  });
+});

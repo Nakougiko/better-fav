@@ -16,7 +16,7 @@
     <label>Confirmer le mot de passe
       <input type="password" name="confirm" autocomplete="new-password"></label>
   </div>
-  <p class="note">L'API, l'assistant IA et les autres ordinateurs utilisent le jeton (section Appareils), pas ce mot de passe. Changer le mot de passe déconnecte les autres appareils.</p>
+  <p class="note">Le raccourci iPhone et les assistants IA utilisent ta clé de connexion (onglet Connexions), pas ce mot de passe. Changer le mot de passe déconnecte tes autres navigateurs.</p>
   {% if error %}<p class="flash error">{{ error }}</p>{% endif %}
   <div class="actions">
     <button class="primary">{% if next_step %}Continuer{% else %}Enregistrer{% endif %}</button>

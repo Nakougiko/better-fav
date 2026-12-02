@@ -131,6 +131,10 @@ class TokenGuard:
             await JSONResponse({"error": "invalid or missing token"}, status_code=401)(
                 scope, receive, send)
             return
+        if scope.get("method") == "POST":  # shown in the settings: "connected, last used..."
+            now = datetime.now().astimezone().isoformat(timespec="seconds")
+            db.set_setting("mcp_last_used", now)
+            db.set_setting("mcp_last_client", h.get("user-agent", "")[:80])
         await self.app(scope, receive, send)
 
 
@@ -748,7 +752,9 @@ templates.env.globals.update(group_members=db.group_members)
 templates.env.globals.update(downloader_status=downloader_status,
                              backup_status=export.backup_status)
 templates.env.filters["theme_color"] = theme_color
-templates.env.globals.update(layout_of=layout_of, VIEW_LABELS=VIEW_LABELS)
+templates.env.globals.update(layout_of=layout_of, VIEW_LABELS=VIEW_LABELS,
+                             get_setting=db.get_setting)
+templates.env.filters["datetime"] = _date_time
 templates.env.globals.update(asset_v=ASSET_V, icon=icon, queue_status=queue_status,
                              new_items=db.new_items,
                              config=settings,

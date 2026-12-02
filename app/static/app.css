@@ -865,3 +865,48 @@ a.foot-text.trouble { color: var(--danger); }
 @media (prefers-reduced-motion: reduce) { .sdot-busy { animation: none; } .side-group > summary .ico { transition: none; } }
 
 .pal-input input { flex: 1; min-width: 0; width: 100%; height: 28px; }
+
+/* ---------- Settings, SaaS-style: key, code boxes, switcher, folded technical parts ---------- */
+
+.set-card > .stack > h3, #set-devices h3, #set-assistant h3 { margin: 18px 0 6px; font-size: 15px; }
+#set-devices > h3:first-child, #set-assistant > h3:first-child { margin-top: 0; }
+.key-row { display: flex; gap: 6px; align-items: center; margin-bottom: 10px; }
+.key-row input { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 13px; }
+.kv { display: block; margin-top: 4px; }
+button.small { font-size: 12px; padding: 2px 8px; gap: 4px; }
+.code-box { position: relative; margin: 6px 0 4px; }
+.code-box pre { margin: 0; padding: 12px 14px; padding-right: 86px; background: var(--bg); border: 1px solid var(--line);
+  border-radius: var(--radius-s); font-size: 12.5px; line-height: 1.5; overflow-x: auto; white-space: pre; }
+.code-box button { position: absolute; top: 6px; right: 6px; background: var(--surface); }
+.lead-text { color: var(--ink) !important; font-size: 15px !important; line-height: 1.6; }
+.status-pill { display: inline-flex; align-items: center; gap: 8px; padding: 6px 12px; border-radius: 999px;
+  background: var(--chip); color: var(--muted); font-size: 13px; margin: 4px 0 6px; }
+.status-pill.on { background: color-mix(in srgb, #2f9e6a 14%, transparent); color: #1f7a50; }
+:root[data-theme="dark"] .status-pill.on { color: #6fd3a1; }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .status-pill.on { color: #6fd3a1; } }
+.switcher { display: flex; flex-wrap: wrap; gap: 6px; margin: 4px 0 12px; }
+.switcher button { border-radius: 999px; padding: 6px 14px; }
+.switcher button[aria-selected="true"] { background: var(--ink); border-color: var(--ink); color: var(--surface); }
+.switch-panel h3 { margin-top: 6px !important; }
+.kv-list { display: grid; grid-template-columns: max-content 1fr; gap: 8px 14px; font-size: 14px; margin: 6px 0; }
+.kv-list dt { color: var(--muted); }
+.kv-list dd { margin: 0; }
+.can-do { list-style: none; margin: 6px 0 8px; padding: 0; display: flex; flex-direction: column; gap: 8px; font-size: 14px; }
+.can-do li { display: flex; gap: 10px; align-items: flex-start; }
+.can-do .ico { color: var(--accent); margin-top: 2px; }
+.note .ico { vertical-align: -2px; }
+details.tech { margin: 0; border: 0; padding: 0; }
+details.tech > summary { font-size: 14px; font-weight: 500; color: var(--muted); padding: 4px 0; }
+details.tech[open] > summary { color: var(--ink); margin-bottom: 10px; }
+.set-card.tech { padding: 14px 20px; }
+.set-card.tech[open] { padding-bottom: 20px; }
+.code-box, .key-row, .switcher, .status-pill { align-self: stretch; }
+.status-pill { align-self: flex-start; }
+.code-box { width: 100%; min-width: 0; }
+.key-row input { flex: 1; min-width: 0; }
+/* The panels column never grows with its content (long code lines scroll inside their box). */
+.set-panels, .set-panel, .set-card { min-width: 0; }
+@media (max-width: 759px) { .set-layout { grid-template-columns: minmax(0, 1fr); } }
+/* In the assistant and connections cards, blocks take the card width (code scrolls inside). */
+#set-assistant > *, #set-devices > *, .tech > .code-box { align-self: stretch; min-width: 0; max-width: 100%; }
+#set-assistant > .status-pill, #set-devices > form { align-self: flex-start; }

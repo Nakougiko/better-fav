@@ -14,9 +14,10 @@
 
   <div class="set-layout">
     <nav class="set-tabs" role="tablist" aria-label="Sections des réglages">
-      {% for id, label, ico in [("acces", "Accès", "lock"), ("ia", "IA", "sparkles"), ("videos", "Vidéos", "video"),
-                                ("analyse", "Analyse", "clock"), ("appareils", "Appareils", "smartphone"),
-                                ("import", "Import", "download"), ("export", "Export", "upload"), ("avance", "Avancé", "settings")] %}
+      {% for id, label, ico in [("acces", "Accès", "lock"), ("ia", "Résumés", "sparkles"), ("videos", "Vidéos", "video"),
+                                ("analyse", "Analyse", "clock"), ("appareils", "Connexions", "smartphone"),
+                                ("assistant", "Assistant IA", "bot"), ("import", "Import", "download"),
+                                ("export", "Export", "upload"), ("avance", "Avancé", "settings")] %}
       <a href="#{{ id }}" id="tab-{{ id }}" role="tab" aria-controls="{{ id }}" aria-selected="false">{{ icon(ico) }}<span>{{ label }}</span></a>
       {% endfor %}
     </nav>
@@ -33,7 +34,8 @@
       </section>
 
       <section id="ia" class="set-panel" role="tabpanel" aria-labelledby="tab-ia">
-        <h2>IA des résumés</h2>
+        <h2>Résumés</h2>
+        <p>Une IA lit chaque vidéo (ce qui est dit et ce qui est affiché) et écrit le résumé, les points clés et les thèmes.</p>
         <div class="set-card">{% include "_set_ai.html" %}</div>
         <div class="set-card">
           <h3>Refaire les résumés</h3>
@@ -53,11 +55,25 @@
         <h2>Quand analyser les vidéos</h2>
         <p>Télécharger et transcrire une vidéo fait travailler le processeur du serveur pendant une à plusieurs minutes.</p>
         <div class="set-card">{% include "_processing.html" %}</div>
+        <details class="set-card tech">
+          <summary>Analyser sur un autre ordinateur (avancé)</summary>
+          {% set token = config.api_token %}{% set base = request.base_url|string|trim("/") %}
+          <p>Un ordinateur plus puissant peut télécharger et transcrire les vidéos à la place du serveur, par exemple la nuit. Il faut y installer <a href="https://docs.astral.sh/uv/" target="_blank" rel="noopener">uv</a> et ffmpeg, puis récupérer Better Fav (<code>git clone</code>). Ensuite, depuis son dossier :</p>
+          <div class="code-box"><pre id="cmd-worker">uv run better-fav-worker --server {{ base }} --token {{ token or 'TA-CLÉ' }} --name mon-pc</pre>
+            <button type="button" class="ghost small" data-copy="#cmd-worker">{{ icon("copy", 14) }}Copier</button></div>
+          {% set s = queue_status() %}
+          {% if s.workers %}<ul class="workers">{% for name, seen in s.workers.items() %}<li><strong>{{ name }}</strong> : vu le {{ seen }}</li>{% endfor %}</ul>{% endif %}
+        </details>
       </section>
 
       <section id="appareils" class="set-panel" role="tabpanel" aria-labelledby="tab-appareils">
-        <h2>Appareils et assistant IA</h2>
+        <h2>Connexions</h2>
         <div class="set-card">{% include "_set_devices.html" %}</div>
+      </section>
+
+      <section id="assistant" class="set-panel" role="tabpanel" aria-labelledby="tab-assistant">
+        <h2>Assistant IA</h2>
+        <div class="set-card">{% include "_set_assistant.html" %}</div>
       </section>
 
       <section id="import" class="set-panel" role="tabpanel" aria-labelledby="tab-import">

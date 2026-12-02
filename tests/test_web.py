@@ -137,6 +137,9 @@ def test_palette_finds_actions_and_items(client):
 def test_settings_are_tabs_and_simple_sections_save_themselves(client):
     page = client.get("http://testserver/reglages").text
     assert 'role="tablist"' in page
-    for tab in ("acces", "ia", "videos", "analyse", "appareils", "import", "export", "avance"):
+    for tab in ("acces", "ia", "videos", "analyse", "appareils", "assistant", "import", "export",
+                "avance"):
         assert f'id="{tab}" class="set-panel"' in page  # old links (#acces, #avance) still land
     assert page.count("data-autosave") == 3  # videos, analysis, advanced
+    assert "claude mcp add --transport http better-fav" in page  # ready-to-paste setup
+    assert "lecture seule" in page
