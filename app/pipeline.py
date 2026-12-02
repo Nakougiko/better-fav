@@ -1,9 +1,11 @@
 """One video: download -> thumbnails -> transcript -> summary."""
 import json
 import logging
+import os
 import re
 import shutil
 import subprocess
+import sys
 import threading
 from dataclasses import dataclass
 from functools import lru_cache
@@ -14,7 +16,7 @@ import httpx
 import numpy
 import yt_dlp
 
-from . import db
+from . import PKGS_DIR, db
 from .config import settings
 from .storage import storage_mode
 from .summarizer import get_summarizer
@@ -126,12 +128,12 @@ def _has_video_stream(path: Path) -> bool:
 
 def download_photos(url: str, dest: Path) -> dict:
     """Photo post via gallery-dl: photos -> dest/photoNN.jpg (resized), returns metadata."""
-    base = ["gallery-dl", "--quiet"]
+    base = [sys.executable, "-m", "gallery_dl", "--quiet"]  # the updated copy if any
     if settings.cookies_file:
         base += ["--cookies", str(settings.cookies_file)]
     raw = dest / "raw"
     subprocess.run(base + ["-D", str(raw), "-f", "{num:>02}.{extension}", url],
-                   check=True, capture_output=True, timeout=300)
+                   check=True, capture_output=True, timeout=300, env=_pkgs_env())
     photos = sorted(p for p in raw.iterdir()
                     if p.suffix.lower() in (".jpg", ".jpeg", ".png", ".webp"))
     if not photos:
@@ -142,7 +144,8 @@ def download_photos(url: str, dest: Path) -> dict:
     # Metadata: gallery-dl -j prints [type, url, kwdict] messages.
     meta = {"title": None, "author": None, "description": None, "duration": None}
     try:
-        out = subprocess.run(base + ["-j", url], capture_output=True, text=True, timeout=120).stdout
+        out = subprocess.run(base + ["-j", url], capture_output=True, text=True, timeout=120,
+                             env=_pkgs_env()).stdout
         for msg in json.loads(out):
             kw = msg[-1] if isinstance(msg[-1], dict) else {}
             if kw.get("desc") or kw.get("description"):
@@ -154,6 +157,12 @@ def download_photos(url: str, dest: Path) -> dict:
         log.warning("photo metadata unavailable for %s", url)
     shutil.rmtree(raw, ignore_errors=True)
     return meta
+
+
+def _pkgs_env() -> dict:
+    """Environment for a Python subprocess that must see the updated downloaders."""
+    paths = [str(PKGS_DIR)] + ([os.environ["PYTHONPATH"]] if os.environ.get("PYTHONPATH") else [])
+    return {**os.environ, "PYTHONPATH": os.pathsep.join(paths)}
 
 
 def _ytdlp(url: str, dest: Path, mode: str = "light") -> tuple[dict, Path]:

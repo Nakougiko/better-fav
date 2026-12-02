@@ -21,7 +21,7 @@ from markupsafe import Markup, escape
 from pydantic import BaseModel
 from starlette.routing import Route
 
-from . import access, auth, db, mcp_server, pipeline, runtime, search, storage, worker
+from . import access, auth, db, mcp_server, pipeline, runtime, search, storage, updater, worker
 from .config import settings
 from .themes import normalize_themes
 
@@ -610,6 +610,14 @@ def _date_time(iso: str) -> str:
     return f"{_date(t.date().isoformat())} à {t:%H:%M}"
 
 
+def downloader_status() -> dict:
+    return {"versions": updater.running_versions(), "auto": updater.enabled(),
+            "checked": _date_time(db.get_setting("update_checked")),
+            "pending": db.get_setting("restart_pending") == "1",
+            "trouble": updater.downloader_trouble()}
+
+
+templates.env.globals.update(downloader_status=downloader_status)
 templates.env.globals.update(queue_status=queue_status, config=settings,
                              storage_status=storage_status, auth_mode=auth.mode,
                              has_password=auth.has_password, runtime=runtime,

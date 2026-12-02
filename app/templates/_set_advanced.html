@@ -21,6 +21,22 @@
       <input type="number" name="semantic_min" min="0" max="0.9" step="0.05" value="{{ config.semantic_min }}">
       <small>Plus haut : moins de résultats, mais plus proches. 0,35 par défaut.</small></label>
   </div>
+  {% set d = downloader_status() %}
+  <div class="fields">
+    <label class="check"><input type="checkbox" name="auto_update" value="true" {{ "checked" if d.auto }}>
+      Mettre à jour les téléchargeurs automatiquement (vérifié chaque jour)</label>
+    <small>TikTok, Instagram et les autres changent souvent leurs sites ; yt-dlp et gallery-dl suivent en quelques jours.
+      Versions en service : yt-dlp {{ d.versions["yt-dlp"] }}, gallery-dl {{ d.versions["gallery-dl"] }}.
+      {% if d.checked %}Dernière vérification le {{ d.checked }}.{% endif %}
+      {% if d.pending %}Une mise à jour est installée : Better Fav redémarre dès qu'aucune vidéo n'est en cours d'analyse.{% endif %}</small>
+  </div>
+  {% if update %}
+    {% if update.failed %}<p class="flash error">Vérification impossible (pas d'accès à PyPI ?).</p>
+    {% elif update.installed %}<p class="flash ok">Mise à jour installée (yt-dlp {{ update.latest["yt-dlp"] }}, gallery-dl {{ update.latest["gallery-dl"] }}) : redémarrage dès que la file est calme.</p>
+    {% else %}<p class="flash ok">Déjà à jour.</p>{% endif %}
+  {% endif %}
   {% if error %}<p class="flash error">{{ error }}</p>{% endif %}
-  <div class="actions"><button>Enregistrer</button>{% if saved %}<span class="flash ok">Enregistré.</span>{% endif %}</div>
+  <div class="actions"><button>Enregistrer</button>
+    <button type="button" hx-post="/reglages/maj" hx-target="#set-advanced" hx-swap="outerHTML" hx-disabled-elt="this">Vérifier les mises à jour</button>
+    {% if saved %}<span class="flash ok">Enregistré.</span>{% endif %}</div>
 </form>

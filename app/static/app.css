@@ -323,3 +323,5 @@ button.primary:hover { filter: brightness(1.1); background: var(--accent); }
 .progress li[aria-current] { border-top-color: var(--accent); color: var(--ink); font-weight: 500; }
 
 .cmd { max-width: 100%; align-self: stretch; }
+
+.trouble { color: var(--danger); }

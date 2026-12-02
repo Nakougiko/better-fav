@@ -19,6 +19,7 @@ dependencies = [
     "cryptography",
     "fastembed>=0.9.1",
     "mcp>=1.20",
+    "packaging>=26.4",
 ]
 
 [project.scripts]

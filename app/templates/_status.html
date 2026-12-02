@@ -3,3 +3,6 @@
 {%- if s.pending.heavy and not s.heavy_now %}
 <br>{% if s.m.mode == "window" %}Analyse prévue entre {{ s.m.start }} et {{ s.m.end }}{% else %}En attente d'un lancement ou d'un PC{% endif %}
 {%- endif %}
+{%- if downloader_status().trouble %}
+<br><a class="trouble" href="/reglages#avance">Les derniers téléchargements échouent : le téléchargeur est peut-être à mettre à jour.</a>
+{%- endif %}

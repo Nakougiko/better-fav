@@ -206,10 +206,23 @@ def regenerate_token(request: Request, next_step: str = Form("")):
 
 # ---------- Settings: advanced ----------
 
+@router.post("/reglages/maj", response_class=HTMLResponse)
+def check_updates(request: Request):
+    """Check PyPI now and install newer downloaders (restart once idle)."""
+    from . import updater
+    try:
+        result = updater.check(install=True)
+    except Exception as e:
+        log.warning("manual update check failed: %s", e)
+        result = {"failed": True}
+    return _render(request, "_set_advanced.html", {"update": result})
+
+
 @router.post("/reglages/avance", response_class=HTMLResponse)
 def save_advanced(request: Request, public_url: str = Form(""), timezone: str = Form(""),
                   workers: int = Form(2), whisper_model: str = Form("small"),
-                  frames: int = Form(6), semantic_min: float = Form(0.35)):
+                  frames: int = Form(6), semantic_min: float = Form(0.35),
+                  auto_update: bool = Form(False)):
     from zoneinfo import ZoneInfo
     error = None
     _save_text("public_url", public_url)
@@ -223,4 +236,5 @@ def save_advanced(request: Request, public_url: str = Form(""), timezone: str = 
         runtime.set_value("whisper_model", whisper_model)
     runtime.set_value("frames_per_video", min(max(frames, 1), 10))
     runtime.set_value("semantic_min", min(max(semantic_min, 0.0), 0.9))
+    db.set_setting("auto_update", "1" if auto_update else "0")
     return _render(request, "_set_advanced.html", {"saved": not error, "error": error})
