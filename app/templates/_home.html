@@ -29,7 +29,7 @@
   </section>
   {% endif %}
   <p class="home-stats"><strong>{{ views.all }}</strong> fiches, <strong>{{ views.starred }}</strong> en favori
-    {%- if waiting %}, <a href="#" onclick="document.querySelector('#queue details')?.setAttribute('open', ''); return false">{{ waiting }} en attente d'analyse</a>{% endif %}.</p>
+    {%- if waiting %}, <a href="#" onclick="openQueue(); return false">{{ waiting }} en attente d'analyse</a>{% endif %}.</p>
   {% if recent %}
   <section>
     <h2>Ajoutées récemment</h2>

@@ -1,13 +1,13 @@
-{# The sidebar's one-line status: a coloured dot and a few words (details in the settings). #}
+{# The sidebar's one-line status: a coloured dot and a few words. A click opens the queue panel. #}
 {% set s = queue_status() %}{% set waiting = s.pending.heavy + s.pending.light %}{% set err = s.counts.get("error", 0) %}
 {% if downloader_status().trouble %}
-<span class="sdot sdot-err"></span><a class="foot-text trouble" href="/reglages#avance" title="Les derniers téléchargements échouent : le téléchargeur est peut-être à mettre à jour.">Téléchargements en échec</a>
+<span class="sdot sdot-err"></span><span class="foot-text trouble">Téléchargements en échec</span>
 {% elif s.busy %}
 <span class="sdot sdot-busy"></span><span class="foot-text">{{ s.busy|length }} en cours d'analyse</span>
 {% elif waiting %}
 <span class="sdot sdot-wait"></span><span class="foot-text" title="{{ waiting }} en attente d'analyse">{{ waiting }} en attente{% if s.m.mode == "window" and not s.heavy_now %} · {{ s.m.start }}{% endif %}</span>
 {% elif err %}
-<span class="sdot sdot-err"></span><a class="foot-text" href="/?view=triage">{{ err }} en erreur</a>
+<span class="sdot sdot-err"></span><span class="foot-text">{{ err }} en erreur</span>
 {% else %}
 <span class="sdot sdot-ok"></span><span class="foot-text">{{ s.counts.get("done", 0) }} fiches à jour</span>
 {% endif %}

@@ -1,9 +1,9 @@
-{# Links waiting for their first analysis: a foldable group in the sidebar, refreshed while
-   anything is waiting (faster while one is being analysed). Nothing waiting: a hidden
-   placeholder that keeps polling, so a new link shows up on its own.
+{# The panel that rises from the sidebar's status line: what's waiting for its first
+   analysis and where it stands. Refreshed while open or not (it feeds the "N fiches sont
+   prêtes" toast), faster while something is being analysed.
    No picture exists before the analysis (getting one would cost an extra request to the
    platform per link), so each link gets its initial on a tint of its own. #}
-{% set q = new_items() %}{% set s = queue_status() %}
+{% set q = new_items() %}{% set s = queue_status() %}{% set err = s.counts.get("error", 0) %}
 {% set busy = q|selectattr("status", "equalto", "processing")|list %}
 {% set shown = 6 if q|length <= 6 else 5 %}
 {% set labels = {"download": "Téléchargement", "transcribe": "Transcription", "summarize": "Résumé"} %}
@@ -25,29 +25,32 @@
     {% endif %}
   </span>
 </a></li>{% endmacro %}
-<div id="queue" data-n="{{ q|length }}" {% if not q %}hidden{% endif %}
+<div id="queue" data-n="{{ q|length }}"
      hx-get="/file" hx-trigger="every {{ 4 if busy else 15 }}s, queue-changed from:body" hx-swap="outerHTML">
-{% if q %}
-  <details class="side-group waiting-group" data-fold="waiting" open>
-    <summary>
-      <span>En attente</span>{% if busy %}<span class="sdot sdot-busy" aria-hidden="true"></span>{% endif %}
-      <span class="n">{{ q|length }}</span>{{ icon("chevron-down", 14) }}
-    </summary>
-    <p class="w-when">
-      {%- if busy %}Analyse en cours
-      {%- elif s.heavy_now %}Analyse imminente
-      {%- elif s.m.mode == "window" %}Analyse entre {{ s.m.start }} et {{ s.m.end }}
-      {%- else %}En attente d'un lancement{% endif %}</p>
-    <ul class="w-list">{% for it in q[:shown] %}{{ waiting_link(it) }}{% endfor %}</ul>
-    {% if q|length > shown %}
-    <details class="more-themes">
-      <summary>Voir les {{ q|length - shown }} autres</summary>
-      <ul class="w-list">{% for it in q[shown:] %}{{ waiting_link(it) }}{% endfor %}</ul>
-    </details>
-    {% endif %}
-    {% if not s.heavy_now and not busy %}
-    <button class="waiting-run" hx-post="/reglages/lancer-file" hx-target="#queue" hx-swap="outerHTML">{{ icon("play", 13) }}Analyser maintenant</button>
-    {% endif %}
+  {% if downloader_status().trouble %}
+  <p class="w-alert">Les derniers téléchargements échouent : le téléchargeur est peut-être à mettre à jour. <a href="/reglages#avance">Voir les réglages</a></p>
+  {% endif %}
+  {% if q %}
+  <div class="w-head"><strong>{{ q|length }} en attente d'analyse</strong>
+    <span class="w-when">
+      {%- if busy %}En cours
+      {%- elif s.heavy_now %}Imminente
+      {%- elif s.m.mode == "window" %}Entre {{ s.m.start }} et {{ s.m.end }}
+      {%- else %}Pas encore lancée{% endif %}</span></div>
+  <ul class="w-list">{% for it in q[:shown] %}{{ waiting_link(it) }}{% endfor %}</ul>
+  {% if q|length > shown %}
+  <details class="w-more">
+    <summary>Voir les {{ q|length - shown }} autres</summary>
+    <ul class="w-list">{% for it in q[shown:] %}{{ waiting_link(it) }}{% endfor %}</ul>
   </details>
-{% endif %}
+  {% endif %}
+  {% if not s.heavy_now and not busy %}
+  <button class="waiting-run" hx-post="/reglages/lancer-file" hx-target="#queue" hx-swap="outerHTML">{{ icon("play", 13) }}Analyser maintenant</button>
+  {% endif %}
+  {% else %}
+  <p class="w-empty">{{ icon("check", 16) }}Rien en attente : {{ s.counts.get("done", 0) }} fiches à jour.</p>
+  {% endif %}
+  {% if err %}
+  <a class="w-err" href="/?view=triage">{{ err }} lien{{ "s" if err > 1 }} en erreur, à voir dans À trier</a>
+  {% endif %}
 </div>

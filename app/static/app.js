@@ -148,7 +148,7 @@ document.addEventListener("click", e => {
     const r = b.getBoundingClientRect();
     const up = r.bottom + 6 + menu.offsetHeight > innerHeight;
     menu.style.top = `${up ? Math.max(8, r.top - 6 - menu.offsetHeight) : r.bottom + 6}px`;
-    menu.style.left = `${Math.min(innerWidth - menu.offsetWidth - 8, Math.max(8, b.classList.contains("account-btn") ? r.left : r.right - menu.offsetWidth))}px`;
+    menu.style.left = `${Math.min(innerWidth - menu.offsetWidth - 8, Math.max(8, b.matches(".account-btn, .foot-status") ? r.left : r.right - menu.offsetWidth))}px`;
   });
 });
 // A menu item that did its job closes the menu.
@@ -539,3 +539,12 @@ function applyShowWhen(root = document) {
 applyShowWhen();
 document.addEventListener("change", e => { if (e.target.form) applyShowWhen(e.target.form); });
 document.addEventListener("htmx:afterSettle", () => applyShowWhen());
+
+// The queue panel rises from the sidebar's status line; on smaller screens that line sits
+// behind "Filtres", so open those first.
+function openQueue() {
+  const b = document.querySelector("button.foot-status");
+  if (!b) return;
+  if (!b.offsetParent) document.querySelector(".filters-toggle")?.click();
+  requestAnimationFrame(() => b.click());
+}
