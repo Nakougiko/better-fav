@@ -22,10 +22,10 @@
 
     <nav class="filters" id="filters" hx-boost="true">
       <ul class="views">
-        {% for v, label in [("all", "Tout"), ("starred", "Favoris"), ("triage", "À trier"), ("archived", "Archives")] %}
+        {% for v, label, ico in [("all", "Bibliothèque", "library"), ("starred", "Favoris", "star"), ("triage", "À trier", "inbox"), ("archived", "Archives", "archive")] %}
         <li><a href="/?{{ f.query(view=v, theme='', collection='') }}"
                {% if f.view == v and not f.theme and not f.collection %}aria-current="page"{% endif %}>
-          <span>{{ label }}</span><span class="n">{{ views[v] }}</span></a></li>
+          {{ icon(ico) }}<span>{{ label }}</span><span class="n">{{ views[v] }}</span></a></li>
         {% endfor %}
       </ul>
 
@@ -56,12 +56,12 @@
       {% endif %}
       <form class="add" hx-post="/items" hx-target="#add-result" hx-on::after-request="if(event.detail.successful) this.reset()">
         <input type="url" name="url" placeholder="Coller un lien TikTok, Reel…" required aria-label="Lien à ajouter">
-        <button>Ajouter</button>
+        <button class="primary">{{ icon("plus", 16) }}Ajouter</button>
       </form>
       <div id="add-result" aria-live="polite"></div>
       <div class="status-line">
         <span hx-get="/status" hx-trigger="every 15s" hx-swap="innerHTML">{% include "_status.html" %}</span>
-        <a href="/reglages">Import et réglages</a>
+        <a class="settings-link" href="/reglages">{{ icon("settings", 16) }}Import et réglages</a>
       </div>
     </div>
   </aside>

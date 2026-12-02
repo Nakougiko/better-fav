@@ -38,6 +38,7 @@ from . import (
 )
 from .config import settings
 from .feedback import toast
+from .icons import icon
 from .themes import normalize_themes
 
 logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s: %(message)s")
@@ -364,7 +365,7 @@ def retry(request: Request, item_id: int):
 def star(request: Request, item_id: int):
     db.toggle(item_id, "starred")
     msg = "Ajoutée aux favoris." if db.get(item_id)["starred"] else "Retirée des favoris."
-    return toast(_detail(request, item_id), msg)
+    return toast(_detail(request, item_id), msg, undo=f"/items/{item_id}/star")
 
 
 @app.post("/items/{item_id}/archive", response_class=HTMLResponse)
@@ -377,7 +378,8 @@ def archive(request: Request, item_id: int):
             db.update(x["id"], archived=it["archived"])
         if it["archived"] and x["video_path"]:
             storage.remove_video(db.get(x["id"]), "archive")  # archived: its video goes
-    return toast(_detail(request, item_id), "Archivée." if it["archived"] else "Désarchivée.")
+    return toast(_detail(request, item_id), "Archivée." if it["archived"] else "Désarchivée.",
+                 undo=f"/items/{item_id}/archive")
 
 
 @app.post("/items/{item_id}/video", response_class=HTMLResponse)
@@ -682,7 +684,8 @@ def downloader_status() -> dict:
 templates.env.globals.update(group_members=db.group_members)
 templates.env.globals.update(downloader_status=downloader_status,
                              backup_status=export.backup_status)
-templates.env.globals.update(asset_v=ASSET_V, queue_status=queue_status, new_items=db.new_items,
+templates.env.globals.update(asset_v=ASSET_V, icon=icon, queue_status=queue_status,
+                             new_items=db.new_items,
                              config=settings,
                              storage_status=storage_status, auth_mode=auth.mode,
                              has_password=auth.has_password, runtime=runtime,

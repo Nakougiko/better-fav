@@ -100,7 +100,8 @@ def test_actions_answer_with_a_toast(client):
     item_id, _ = db.add_url("https://www.tiktok.com/@toast/video/7772", "tiktok")
     try:
         r = client.post(f"http://testserver/items/{item_id}/star")
-        assert json.loads(r.headers["HX-Trigger"])["toast"]["text"] == "Ajoutée aux favoris."
+        t = json.loads(r.headers["HX-Trigger"])["toast"]
+        assert t["text"] == "Ajoutée aux favoris." and t["undo"] == f"/items/{item_id}/star"
         r = client.post(f"http://testserver/items/{item_id}/archive")
         assert json.loads(r.headers["HX-Trigger"])["toast"]["text"] == "Archivée."
     finally:

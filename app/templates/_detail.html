@@ -1,26 +1,32 @@
 {% set members = group_members(it.id) %}
 <article class="item" data-id="{{ it.id }}">
-  <a class="back" href="/" onclick="return closeDetail()">Retour à la liste</a>
+  <div class="item-bar">
+    <a class="icon back" href="/" onclick="return closeDetail()" aria-label="Retour à la liste">{{ icon("chevron-left", 22) }}</a>
+    <span class="crumb">{{ it.themes|join(", ") }}</span>
+    <button class="icon{{ ' on' if it.starred }}" hx-post="/items/{{ it.id }}/star" hx-target="#detail"
+            aria-pressed="{{ 'true' if it.starred else 'false' }}" aria-label="Favori" title="Favori">{{ icon("star") }}</button>
+    <button class="icon" hx-post="/items/{{ it.id }}/archive" hx-target="#detail"
+            aria-label="{{ 'Désarchiver' if it.archived else 'Archiver' }}" title="{{ 'Désarchiver' if it.archived else 'Archiver' }}">{{ icon("unarchive" if it.archived else "archive") }}</button>
+    <a class="icon" href="{{ it.url }}" target="_blank" rel="noopener" aria-label="Ouvrir l'original" title="Ouvrir l'original">{{ icon("external") }}</a>
+    <button class="icon" popovertarget="menu-{{ it.id }}" aria-label="Plus d'actions" title="Plus d'actions">{{ icon("more") }}</button>
+    <div class="menu" popover id="menu-{{ it.id }}">
+      {% if it.status == "error" %}
+      <button hx-post="/items/{{ it.id }}/retry" hx-target="#detail">{{ icon("refresh", 16) }}Relancer l'analyse</button>
+      {% endif %}
+      <a href="{{ it.url }}" target="_blank" rel="noopener">{{ icon("external", 16) }}Ouvrir l'original</a>
+      <button class="danger" hx-delete="/items/{{ it.id }}" hx-target="#detail" data-confirm-label="Supprimer"
+              hx-confirm="Supprimer cette fiche et sa vidéo ? C'est définitif.">{{ icon("trash", 16) }}Supprimer</button>
+    </div>
+  </div>
 
   <header class="item-head">
     <h1>{{ it.title or it.url }}</h1>
     <p class="item-meta">
-      {% if it.author %}<span>{{ it.author }}</span>{% endif %}
-      <span>{{ SOURCES.get(it.source, it.source) }}</span>
+      {% if it.author %}<span class="author">{{ it.author }}</span>{% endif %}
+      <span class="pill">{{ SOURCES.get(it.source, it.source) }}</span>
       <span>ajouté le {{ it.created_at|date }}</span>
-      <a href="{{ it.url }}" target="_blank" rel="noopener">Voir l'original</a>
       {% if members %}<span class="group-badge">Dit dans {{ members|length + 1 }} vidéos</span>{% endif %}
     </p>
-    <div class="actions">
-      <button hx-post="/items/{{ it.id }}/star" hx-target="#detail" aria-pressed="{{ 'true' if it.starred else 'false' }}"
-              class="{{ 'on' if it.starred }}">{{ "★ Favori" if it.starred else "☆ Favori" }}</button>
-      <button hx-post="/items/{{ it.id }}/archive" hx-target="#detail">{{ "Désarchiver" if it.archived else "Archiver" }}</button>
-      {% if it.status == "error" %}
-      <button hx-post="/items/{{ it.id }}/retry" hx-target="#detail">Relancer l'analyse</button>
-      {% endif %}
-      <button class="danger" hx-delete="/items/{{ it.id }}" hx-target="#detail"
-              hx-confirm="Supprimer cette fiche et sa vidéo ? C'est définitif.">Supprimer</button>
-    </div>
     {% if flash %}<p class="notice">{{ flash }}</p>{% endif %}
     {% if it.video_removed and not it.video_path %}
     <p class="notice">Vidéo retirée {{ storage_status().reasons.get(it.video_removed, "") }} : la fiche garde tout le reste.

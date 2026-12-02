@@ -77,19 +77,79 @@ document.addEventListener("htmx:afterRequest", e => {
   document.body.classList.remove("is-loading");
 });
 
-function toast(text, kind = "ok") {
+function toast(text, kind = "ok", undo = "") {
   const box = document.querySelector(".toasts");
   if (!box) return;
   const t = document.createElement("div");
   t.className = "toast toast-" + kind;
-  t.textContent = text;
+  const msg = document.createElement("span");
+  msg.textContent = text;
+  t.append(msg);
+  if (undo) {  // a toggle: "Annuler" sends it again and shows the restored detail
+    const b = document.createElement("button");
+    b.textContent = "Annuler";
+    b.onclick = () => { t.remove(); htmx.ajax("POST", undo, { target: "#detail", swap: "innerHTML" }); };
+    t.append(b);
+  }
   box.append(t);
-  setTimeout(() => t.classList.add("is-leaving"), kind === "error" ? 6000 : 3000);
-  setTimeout(() => t.remove(), kind === "error" ? 6400 : 3400);
+  const stay = kind === "error" ? 6000 : undo ? 5000 : 3000;
+  setTimeout(() => t.classList.add("is-leaving"), stay);
+  setTimeout(() => t.remove(), stay + 400);
 }
 
-// Sent by the server in HX-Trigger: {"toast": {"text": ..., "kind": ...}}.
-document.addEventListener("toast", e => toast(e.detail.text, e.detail.kind));
+// Sent by the server in HX-Trigger: {"toast": {"text": ..., "kind": ..., "undo": ...}}.
+document.addEventListener("toast", e => toast(e.detail.text, e.detail.kind, e.detail.undo));
+
+// hx-confirm opens our own dialog instead of the browser's grey box. The button that
+// asked names the action (data-confirm-label); a .danger button makes it red.
+function askConfirm(text, label, danger) {
+  const dlg = document.getElementById("confirm-dialog");
+  if (!dlg?.showModal) return Promise.resolve(window.confirm(text));
+  dlg.querySelector("#confirm-text").textContent = text;
+  const ok = dlg.querySelector("#confirm-ok");
+  ok.textContent = label || "Confirmer";
+  ok.className = danger ? "danger-solid" : "primary";
+  dlg.returnValue = "";
+  dlg.showModal();
+  return new Promise(res => dlg.addEventListener("close", () => res(dlg.returnValue === "ok"), { once: true }));
+}
+document.addEventListener("htmx:confirm", e => {
+  if (!e.detail.question) return;
+  e.preventDefault();
+  const elt = e.detail.elt;
+  document.querySelectorAll(".menu:popover-open").forEach(m => m.hidePopover());
+  askConfirm(e.detail.question, elt.dataset.confirmLabel, elt.classList.contains("danger"))
+    .then(yes => { if (yes) e.detail.issueRequest(true); });
+});
+
+// "More" menus (Popover API): placed under their button, right-aligned.
+document.addEventListener("click", e => {
+  const b = e.target.closest("[popovertarget]");
+  const menu = b && document.getElementById(b.getAttribute("popovertarget"));
+  if (!menu?.classList.contains("menu")) return;
+  requestAnimationFrame(() => {
+    const r = b.getBoundingClientRect();
+    menu.style.top = `${r.bottom + 6}px`;
+    menu.style.left = `${Math.max(8, r.right - menu.offsetWidth)}px`;
+  });
+});
+// A menu item that did its job closes the menu.
+document.addEventListener("htmx:beforeRequest", e => e.detail.elt.closest?.(".menu")?.hidePopover?.());
+
+// Opening an item: a skeleton if the answer takes more than a blink.
+const SKELETON = `<div class="item skeleton" aria-busy="true" aria-label="Chargement">
+  <div class="sk sk-bar"></div><div class="sk sk-title"></div><div class="sk sk-meta"></div>
+  <div class="sk-body"><div class="sk sk-media"></div><div class="sk-lines">
+  <div class="sk sk-line"></div><div class="sk sk-line"></div><div class="sk sk-line short"></div>
+  </div></div></div>`;
+let skeletonTimer;
+document.addEventListener("htmx:beforeRequest", e => {
+  if (e.detail.target?.id !== "detail" || e.detail.requestConfig?.verb !== "get") return;
+  clearTimeout(skeletonTimer);
+  skeletonTimer = setTimeout(() => { e.detail.target.innerHTML = SKELETON; }, 120);
+});
+["htmx:beforeSwap", "htmx:afterRequest"].forEach(ev =>
+  document.addEventListener(ev, e => { if (e.detail.target?.id === "detail") clearTimeout(skeletonTimer); }));
 
 // Polling (status line, queue) fails quietly; an action the user clicked never does.
 const quiet = e => !!e.detail.elt?.matches?.("[hx-trigger*=every]");

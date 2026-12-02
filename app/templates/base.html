@@ -13,8 +13,17 @@
 <script src="/static/app.js?v={{ asset_v }}" defer></script>
 </head>
 <body class="{% block body_class %}{% endblock %}">
-<div class="progress" aria-hidden="true"></div>
+<div class="loadbar" aria-hidden="true"></div>
 {% block body %}{% endblock %}
 <div class="toasts" role="status" aria-live="polite"></div>
+<dialog class="dialog" id="confirm-dialog" aria-labelledby="confirm-text">
+  <form method="dialog">
+    <p id="confirm-text"></p>
+    <div class="dialog-actions">
+      <button value="cancel" autofocus>Annuler</button>
+      <button value="ok" class="primary" id="confirm-ok">Confirmer</button>
+    </div>
+  </form>
+</dialog>
 </body>
 </html>

@@ -6,7 +6,11 @@ import json
 from starlette.responses import Response
 
 
-def toast(resp: Response, text: str, kind: str = "ok") -> Response:
-    """kind: "ok" or "error". ASCII-escaped JSON: headers must stay latin-1."""
-    resp.headers["HX-Trigger"] = json.dumps({"toast": {"text": text, "kind": kind}})
+def toast(resp: Response, text: str, kind: str = "ok", undo: str = "") -> Response:
+    """kind: "ok" or "error". `undo`: a URL the toast's "Annuler" button POSTs to (its
+    answer replaces the detail panel). ASCII-escaped JSON: headers must stay latin-1."""
+    payload = {"text": text, "kind": kind}
+    if undo:
+        payload["undo"] = undo
+    resp.headers["HX-Trigger"] = json.dumps({"toast": payload})
     return resp
