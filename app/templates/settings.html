@@ -7,7 +7,8 @@
   <p class="lead" hx-get="/status" hx-trigger="every 15s">{% include "_status.html" %}</p>
   <nav class="toc" aria-label="Sections">
     <a href="#acces">Accès</a> <a href="#ia">IA</a> <a href="#videos">Vidéos</a> <a href="#analyse">Analyse</a>
-    <a href="#appareils">Appareils</a> <a href="#import">Import</a> <a href="#avance">Avancé</a>
+    <a href="#appareils">Appareils</a> <a href="#import">Import</a> <a href="#export">Export</a>
+    <a href="#avance">Avancé</a>
   </nav>
 
   <section id="acces">
@@ -66,6 +67,21 @@
     <p>Utile après une amélioration du prompt. Les vidéos ne sont pas retéléchargées, seul le résumé est refait, mais chaque fiche est renvoyée à l'IA : ça se paie. Le coût estimé s'affiche avant de confirmer.</p>
     <button hx-get="/resummarize/estimate" hx-target="#resum-result">Refaire tous les résumés…</button>
     <div id="resum-result" class="result" aria-live="polite"></div>
+  </section>
+
+  <section id="export">
+    <h2>Exporter et sauvegarder</h2>
+    <p>Tes fiches t'appartiennent : récupère-les quand tu veux, dans un format ouvert.</p>
+    <div class="exports">
+      <a class="button" href="/export/better-fav-markdown.zip" download>Notes Markdown (.zip)</a>
+      <span class="note">Une note par fiche, pour Obsidian, Logseq ou n'importe quel éditeur : en-tête avec les thèmes en tags, résumé, points clés, tes notes, transcription.</span>
+      <a class="button" href="/export/better-fav.json" download>Tout en JSON</a>
+      <span class="note">Tous les champs de toutes les fiches, archives comprises : pour un autre outil ou un script.</span>
+      <a class="button" href="/export/betterfav.db" download>Copie de la base</a>
+      <span class="note">Sauvegarde complète (SQLite), réglages compris. Contient ton jeton et tes clés (chiffrées) : à garder en lieu sûr.</span>
+    </div>
+    {% set b = backup_status() %}
+    <p class="note">Une copie de la base est aussi faite chaque jour dans <code>data/backups/</code> (les {{ 7 }} dernières sont gardées){% if b.last %}, la dernière le {{ b.last }} ({{ b.size|size }}){% endif %}. Les vidéos et images ne sont pas dans ces exports : elles restent dans <code>data/media/</code>.</p>
   </section>
 
   <section id="avance">

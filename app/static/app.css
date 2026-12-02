@@ -325,3 +325,13 @@ button.primary:hover { filter: brightness(1.1); background: var(--accent); }
 .cmd { max-width: 100%; align-self: stretch; }
 
 .trouble { color: var(--danger); }
+
+/* ---------- Export ---------- */
+
+.exports { display: grid; grid-template-columns: max-content 1fr; gap: 10px 14px; align-items: center; }
+.exports .note { margin: 0; }
+a.button { display: inline-block; text-align: center; text-decoration: none; color: var(--ink);
+  border: 1px solid var(--line); background: var(--surface); border-radius: var(--radius-s);
+  padding: 6px 12px; font-size: 14px; font-weight: 500; }
+a.button:hover { background: var(--hover); }
+@media (max-width: 759px) { .exports { grid-template-columns: 1fr; } .exports .note { margin-bottom: 6px; } }

@@ -21,7 +21,19 @@ from markupsafe import Markup, escape
 from pydantic import BaseModel
 from starlette.routing import Route
 
-from . import access, auth, db, mcp_server, pipeline, runtime, search, storage, updater, worker
+from . import (
+    access,
+    auth,
+    db,
+    export,
+    mcp_server,
+    pipeline,
+    runtime,
+    search,
+    storage,
+    updater,
+    worker,
+)
 from .config import settings
 from .themes import normalize_themes
 
@@ -70,6 +82,7 @@ app.mount("/static", StaticFiles(directory=Path(__file__).parent / "static"), na
 templates = Jinja2Templates(directory=Path(__file__).parent / "templates")
 app.state.templates = templates
 app.include_router(access.router)
+app.include_router(export.router)
 
 
 def token_ok(authorization: str, x_api_key: str) -> bool:
@@ -180,6 +193,9 @@ async def validation_error(request: Request, exc: RequestValidationError):
 @app.get("/api/items", dependencies=[Depends(require_token)])
 def api_list(q: str = "", theme: str = ""):
     return search.find(q, theme, limit=50)
+
+
+app.include_router(export._api_routes(require_token))
 
 
 @app.get("/api/health")
@@ -617,7 +633,8 @@ def downloader_status() -> dict:
             "trouble": updater.downloader_trouble()}
 
 
-templates.env.globals.update(downloader_status=downloader_status)
+templates.env.globals.update(downloader_status=downloader_status,
+                             backup_status=export.backup_status)
 templates.env.globals.update(queue_status=queue_status, config=settings,
                              storage_status=storage_status, auth_mode=auth.mode,
                              has_password=auth.has_password, runtime=runtime,

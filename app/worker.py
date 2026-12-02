@@ -113,8 +113,8 @@ def start() -> threading.Event:
     for i in range(MAX_WORKERS):
         threading.Thread(target=_loop, args=(stop, i), name=f"worker-{i}", daemon=True).start()
     # Background upkeep: search vectors, video storage rules, downloader updates.
-    from . import embeddings, storage, updater
+    from . import embeddings, export, storage, updater
     for name, target in (("embeddings", embeddings.loop), ("storage", storage.loop),
-                         ("updater", updater.loop)):
+                         ("updater", updater.loop), ("backups", export.loop)):
         threading.Thread(target=target, args=(stop,), name=name, daemon=True).start()
     return stop

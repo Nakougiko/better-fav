@@ -16,10 +16,10 @@ def new_item(**fields) -> int:
 
 
 def test_full_text_search_finds_words_in_the_transcript_and_marks_them():
-    item_id = new_item(title="Astuce", transcript="utilisez une grille de huit pixels")
-    hits = db.search("grille")
+    item_id = new_item(title="Astuce", transcript="utilisez un quadrillage orthonormé")
+    hits = db.search("orthonormé")
     assert [h["id"] for h in hits] == [item_id]
-    assert db.MARK_ON + "grille" + db.MARK_OFF in hits[0]["match"]
+    assert db.MARK_ON + "orthonormé" + db.MARK_OFF in hits[0]["match"]
 
 
 def test_archived_items_leave_the_main_view():
