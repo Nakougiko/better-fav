@@ -146,8 +146,9 @@ document.addEventListener("click", e => {
   if (!menu?.classList.contains("menu")) return;
   requestAnimationFrame(() => {
     const r = b.getBoundingClientRect();
-    menu.style.top = `${r.bottom + 6}px`;
-    menu.style.left = `${Math.max(8, r.right - menu.offsetWidth)}px`;
+    const up = r.bottom + 6 + menu.offsetHeight > innerHeight;
+    menu.style.top = `${up ? Math.max(8, r.top - 6 - menu.offsetHeight) : r.bottom + 6}px`;
+    menu.style.left = `${Math.min(innerWidth - menu.offsetWidth - 8, Math.max(8, b.classList.contains("account-btn") ? r.left : r.right - menu.offsetWidth))}px`;
   });
 });
 // A menu item that did its job closes the menu.
@@ -194,10 +195,17 @@ function openAdd() {
   d.querySelector("input[name=url]").focus();
 }
 // The answer is in #add-result: success closes the dialog, a refusal stays to be read.
+// Instant: the dialog closes as soon as the link is sent; the toast confirms it (or says
+// why it was refused, and the dialog comes back with the link to fix it).
+function addSent(form) {
+  form.dataset.url = form.querySelector("input[name=url]").value;
+  form.closest("dialog").close();
+}
 function addDone(form) {
-  if (!form.querySelector("#add-result .ok")) return;
-  form.reset();
-  setTimeout(() => form.closest("dialog").close(), 700);
+  if (form.querySelector("#add-result .ok")) { form.reset(); return; }
+  const d = form.closest("dialog");
+  form.querySelector("input[name=url]").value = form.dataset.url || "";
+  d.showModal();
 }
 
 // List or mosaic: remembered in a cookie the server reads; the list reloads in place.
@@ -401,6 +409,7 @@ function paintThemeControls() {
     const tpl = document.querySelector(`.theme-seg [data-theme-pick=${t}] svg`)?.outerHTML;
     if (tpl) b.innerHTML = tpl;
   });
+  document.querySelectorAll(".theme-label").forEach(s => { s.textContent = THEMES[t][1]; });
   document.querySelectorAll("[data-theme-pick]").forEach(b => {
     const on = b.dataset.themePick === t;
     b.setAttribute("aria-checked", on);

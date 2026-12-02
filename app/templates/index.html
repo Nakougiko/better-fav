@@ -91,8 +91,24 @@
       {% endif %}
       <div class="foot-row">
         <span class="foot-status" hx-get="/status?short=1" hx-trigger="every 15s" hx-swap="innerHTML">{% include "_status_short.html" %}</span>
-        <button type="button" class="icon theme-btn" onclick="cycleTheme()" aria-label="Thème : automatique" title="Thème : automatique">{{ icon("monitor", 16) }}</button>
-        <a class="icon" href="/reglages" aria-label="Import et réglages" title="Import et réglages">{{ icon("settings", 16) }}</a>
+      </div>
+      <button type="button" class="account-btn" popovertarget="account-menu" aria-label="Menu du compte">
+        <svg viewBox="0 0 32 32" width="20" height="20" aria-hidden="true"><rect x="9" y="2" width="14" height="28" rx="3" fill="var(--accent)"/><rect x="12" y="13" width="8" height="4" fill="var(--marker)"/></svg>
+        <span class="account-name">Ma bibliothèque</span>{{ icon("chevron-up", 16) }}</button>
+      <div class="menu account-menu" popover id="account-menu">
+        <a href="/reglages">{{ icon("settings", 16) }}Réglages</a>
+        <a href="/reglages#utilisation">{{ icon("chart", 16) }}Utilisation</a>
+        <a href="/reglages#import">{{ icon("download", 16) }}Importer</a>
+        <button type="button" onclick="cycleTheme(true)">{{ icon("moon", 16) }}Thème : <span class="theme-label">automatique</span></button>
+        <button type="button" onclick="openHelp()">{{ icon("keyboard", 16) }}Raccourcis clavier</button>
+        <hr>
+        <a href="https://github.com/Nakougiko/better-fav#readme" target="_blank" rel="noopener">{{ icon("help", 16) }}Aide et documentation</a>
+        <a href="https://github.com/Nakougiko/better-fav/commits/main" target="_blank" rel="noopener">{{ icon("gift", 16) }}Nouveautés</a>
+        {% if auth_mode() == "password" %}
+        <hr>
+        <form method="post" action="/logout"><button>{{ icon("logout", 16) }}Se déconnecter</button></form>
+        {% endif %}
+        <p class="menu-foot">Better Fav {{ app_version }}</p>
       </div>
     </div>
   </aside>
@@ -119,7 +135,7 @@
 </nav>
 
 <dialog class="dialog add-dialog" id="add-dialog" aria-labelledby="add-title">
-  <form hx-post="/items" hx-target="#add-result" hx-on::after-swap="addDone(this)">
+  <form hx-post="/items" hx-target="#add-result" hx-on::before-request="addSent(this)" hx-on::after-swap="addDone(this)">
     <h2 id="add-title">Ajouter un lien</h2>
     <p class="note">Une vidéo ou un post (TikTok, Instagram, YouTube…). Il sera analysé selon tes réglages.</p>
     <input type="url" name="url" required placeholder="https://…" aria-label="Lien à ajouter" autocomplete="off">

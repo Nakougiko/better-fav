@@ -184,6 +184,7 @@ class AddIn(BaseModel):
 
 @app.post("/api/items", dependencies=[Depends(require_token)])
 def api_add(body: AddIn):
+    db.set_setting("api_used", db.now())  # the getting-started guide ticks "raccourci"
     results = queue_text(body.url)
     ok, message = share_result(results)
     if not ok:
@@ -286,6 +287,14 @@ def _filters(q: str = "", theme: str = "", collection: str = "", view: str = "al
                    sort="old" if sort == "old" else "new")
 
 
+def _app_version() -> str:
+    try:
+        from importlib.metadata import version
+        return version("better-fav")
+    except Exception:
+        return "dev"
+
+
 VIEW_LABELS = {"all": "Bibliothèque", "starred": "Favoris", "triage": "À trier",
                "archived": "Archives", "trash": "Corbeille"}
 
@@ -371,6 +380,12 @@ def list_partial(request: Request, offset: int = 0, f: Filters = Depends(_filter
 def _fold(s: str) -> str:
     return "".join(c for c in unicodedata.normalize("NFD", s.casefold())
                    if unicodedata.category(c) != "Mn")
+
+
+@app.post("/accueil/masquer-guide", response_class=HTMLResponse)
+def hide_guide():
+    db.set_setting("guide_hidden", "1")
+    return HTMLResponse("")
 
 
 @app.get("/palette", response_class=HTMLResponse)
@@ -782,6 +797,51 @@ def _date_time(iso: str) -> str:
     return f"{_date(t.date().isoformat())} à {t:%H:%M}"
 
 
+MONTHS_SHORT = ["janv.", "févr.", "mars", "avr.", "mai", "juin", "juil.", "août", "sept.",
+                "oct.", "nov.", "déc."]
+
+
+def _money(dollars: float) -> str:
+    if dollars == 0:
+        return "0 $"
+    if dollars < 0.01:
+        return "< 0,01 $"
+    return f"{dollars:.2f} $".replace(".", ",")
+
+
+def usage_status() -> dict:
+    """What the library costs and holds, the way a SaaS shows its usage page."""
+    from datetime import timedelta
+    today = datetime.now(ZoneInfo(settings.timezone)).date()
+    monday = today - timedelta(days=today.weekday())
+    weeks = [monday - timedelta(weeks=k) for k in range(7, -1, -1)]  # 8 weeks, oldest first
+    stats = db.usage_stats(weeks[0].isoformat())
+    price = lambda r: ((r["i"] or 0) * settings.llm_price_in  # noqa: E731
+                       + (r["o"] or 0) * settings.llm_price_out) / 1e6
+    months = [{"label": f"{MONTHS_SHORT[int(r['m'][5:7]) - 1]} {r['m'][:4]}", "key": r["m"],
+               "cost": price(r), "n": r["n"]} for r in stats["months"]]
+    this_month = next((m for m in months if m["key"] == today.isoformat()[:7]), None)
+    counts = [0] * len(weeks)
+    for created in stats["added"]:
+        d = datetime.fromisoformat(created).astimezone(ZoneInfo(settings.timezone)).date()
+        for k in range(len(weeks) - 1, -1, -1):
+            if d >= weeks[k]:
+                counts[k] += 1
+                break
+    week_rows = [{"label": f"{w.day} {MONTHS_SHORT[w.month - 1]}", "n": n}
+                 for w, n in zip(weeks, counts, strict=True)]
+    total = sum(m["cost"] for m in months)
+    n_summaries = sum(m["n"] for m in months)
+    return {
+        "month_cost": _money(this_month["cost"] if this_month else 0),
+        "total_cost": _money(total),
+        "per_item": _money(total / n_summaries) if n_summaries else "0 $",
+        "months": months[-6:], "max_cost": max([m["cost"] for m in months[-6:]] or [0]) or 1,
+        "money": _money,
+        "weeks": week_rows, "max_week": max(counts) or 1, "week_total": sum(counts),
+    }
+
+
 def downloader_status() -> dict:
     return {"versions": updater.running_versions(), "auto": updater.enabled(),
             "checked": _date_time(db.get_setting("update_checked")),
@@ -796,6 +856,7 @@ templates.env.filters["theme_color"] = theme_color
 templates.env.globals.update(layout_of=layout_of, VIEW_LABELS=VIEW_LABELS,
                              get_setting=db.get_setting)
 templates.env.filters["datetime"] = _date_time
+templates.env.globals.update(usage_status=usage_status, app_version=_app_version())
 templates.env.globals.update(asset_v=ASSET_V, icon=icon, queue_status=queue_status,
                              new_items=db.new_items,
                              config=settings,

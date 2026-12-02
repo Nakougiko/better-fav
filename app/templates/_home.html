@@ -1,6 +1,33 @@
 {# The detail panel when no item is open: a way in, instead of an empty half-screen. #}
 {% set waiting = new_items()|length %}
+{% set steps = [
+  (views.all > 0, "Ajouter ton premier lien", "Colle un lien TikTok ou Instagram.", "openAdd()", ""),
+  (get_setting("api_used") != "", "Installer le raccourci iPhone", "Pour envoyer une vidéo depuis le menu Partager.", "", "/reglages#appareils"),
+  (auth_mode() != "open", "Protéger l'accès", "Un mot de passe, ou ton proxy s'en charge déjà.", "", "/reglages#acces"),
+  (get_setting("mcp_last_used") != "", "Relier un assistant IA", "Pose des questions à ta bibliothèque depuis Claude ou Cursor.", "", "/reglages#assistant"),
+] %}
+{% set done = steps|selectattr(0)|list|length %}
 <div class="home">
+  {% if done < steps|length and get_setting("guide_hidden") != "1" %}
+  <section class="guide" id="guide">
+    <div class="guide-head">
+      <h2>Bien démarrer</h2>
+      <span class="note">{{ done }} sur {{ steps|length }}</span>
+      <button type="button" class="icon" hx-post="/accueil/masquer-guide" hx-target="#guide" hx-swap="outerHTML" aria-label="Masquer ce guide" title="Masquer">{{ icon("x", 16) }}</button>
+    </div>
+    <div class="guide-bar" aria-hidden="true"><span style="width: {{ (100 * done / steps|length)|round }}%"></span></div>
+    <ul>
+      {% for ok, title, text, js, href in steps %}
+      <li class="{{ 'ok' if ok }}">
+        <span class="guide-check">{% if ok %}{{ icon("check", 14) }}{% endif %}</span>
+        {% if ok %}<span><strong>{{ title }}</strong></span>
+        {% elif js %}<button type="button" class="guide-link" onclick="{{ js }}"><strong>{{ title }}</strong><span>{{ text }}</span></button>
+        {% else %}<a class="guide-link" href="{{ href }}"><strong>{{ title }}</strong><span>{{ text }}</span></a>{% endif %}
+      </li>
+      {% endfor %}
+    </ul>
+  </section>
+  {% endif %}
   <p class="home-stats"><strong>{{ views.all }}</strong> fiches, <strong>{{ views.starred }}</strong> en favori
     {%- if waiting %}, <a href="#" onclick="document.querySelector('#queue details')?.setAttribute('open', ''); return false">{{ waiting }} en attente d'analyse</a>{% endif %}.</p>
   {% if recent %}

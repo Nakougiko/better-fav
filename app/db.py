@@ -494,3 +494,17 @@ def ready_since(since: str, limit: int = 12) -> list[dict]:
         return [_row(r) for r in c.execute(
             f"SELECT * FROM items WHERE {VIEWS['all']} AND items.status = 'done' "
             "AND items.done_at > ? ORDER BY items.done_at DESC LIMIT ?", (since, limit))]
+
+
+# ---------- Usage (the "Utilisation" tab) ----------
+
+def usage_stats(since: str) -> dict:
+    """Tokens of the current summaries by month added, and items added since `since`."""
+    with connect() as c:
+        months = [dict(r) for r in c.execute(
+            "SELECT substr(created_at, 1, 7) AS m, SUM(llm_in) AS i, SUM(llm_out) AS o, "
+            "COUNT(*) AS n FROM items WHERE llm_in IS NOT NULL AND deleted_at IS NULL "
+            "GROUP BY m ORDER BY m")]
+        added = [r[0] for r in c.execute(
+            "SELECT created_at FROM items WHERE created_at >= ? AND deleted_at IS NULL", (since,))]
+    return {"months": months, "added": added}

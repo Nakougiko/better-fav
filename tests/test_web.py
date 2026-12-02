@@ -182,3 +182,15 @@ def test_live_progress_and_since_last_visit(client):
     finally:
         client.cookies.clear()
         db.delete(item_id)
+
+
+def test_usage_tab_guide_and_account_menu(client):
+    from app import db
+    page = client.get("http://testserver/reglages").text
+    assert 'id="utilisation" class="set-panel"' in page and "Fiches ajoutées, par semaine" in page
+    db.delete_setting("guide_hidden")
+    home = client.get("http://testserver/").text
+    assert "Bien démarrer" in home and 'id="account-menu"' in home
+    client.post("http://testserver/accueil/masquer-guide")
+    assert "Bien démarrer" not in client.get("http://testserver/").text
+    db.delete_setting("guide_hidden")

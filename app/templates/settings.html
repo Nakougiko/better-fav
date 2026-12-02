@@ -17,7 +17,8 @@
       {% for id, label, ico in [("acces", "Accès", "lock"), ("ia", "Résumés", "sparkles"), ("videos", "Vidéos", "video"),
                                 ("analyse", "Analyse", "clock"), ("appareils", "Connexions", "smartphone"),
                                 ("assistant", "Assistant IA", "bot"), ("import", "Import", "download"),
-                                ("export", "Export", "upload"), ("avance", "Avancé", "settings")] %}
+                                ("export", "Export", "upload"), ("utilisation", "Utilisation", "chart"),
+                                ("avance", "Avancé", "settings")] %}
       <a href="#{{ id }}" id="tab-{{ id }}" role="tab" aria-controls="{{ id }}" aria-selected="false">{{ icon(ico) }}<span>{{ label }}</span></a>
       {% endfor %}
     </nav>
@@ -114,6 +115,12 @@
           {% set b = backup_status() %}
           <p class="note">Une copie de la base est aussi faite chaque jour dans <code>data/backups/</code> (les {{ 7 }} dernières sont gardées){% if b.last %}, la dernière le {{ b.last }} ({{ b.size|size }}){% endif %}. Les vidéos et images ne sont pas dans ces exports : elles restent dans <code>data/media/</code>.</p>
         </div>
+      </section>
+
+      <section id="utilisation" class="set-panel" role="tabpanel" aria-labelledby="tab-utilisation">
+        <h2>Utilisation</h2>
+        <p>Ce que ta bibliothèque contient, ce qu'elle occupe et ce que l'IA t'a coûté.</p>
+        {% include "_usage.html" %}
       </section>
 
       <section id="avance" class="set-panel" role="tabpanel" aria-labelledby="tab-avance">

@@ -1,0 +1,40 @@
+{% set u = usage_status() %}{% set st = storage_status() %}{% set c = queue_status().counts %}
+<div class="usage-page">
+  <div class="tiles">
+    <div class="tile"><span class="tile-label">Fiches prêtes</span><span class="tile-value">{{ c.get("done", 0) }}</span></div>
+    <div class="tile"><span class="tile-label">Coût de l'IA ce mois-ci</span><span class="tile-value">{{ u.month_cost }}</span><span class="tile-sub">estimé</span></div>
+    <div class="tile"><span class="tile-label">Coût moyen par fiche</span><span class="tile-value">{{ u.per_item }}</span></div>
+    <div class="tile"><span class="tile-label">Espace des vidéos</span><span class="tile-value">{{ st.usage.videos|size }}</span>
+      <span class="tile-sub">{% if st.quota %}sur {{ st.usage.quota|size }}{% else %}sans limite{% endif %}</span></div>
+  </div>
+
+  <section class="set-card">
+    <h3>Fiches ajoutées, par semaine</h3>
+    <p class="note">{{ u.week_total }} sur les 8 dernières semaines.</p>
+    {% include "_bars_weeks.html" %}
+  </section>
+
+  <section class="set-card">
+    <h3>Coût des résumés, par mois d'ajout</h3>
+    {% if u.months %}
+    <p class="note">{{ u.total_cost }} au total. Estimé d'après la longueur des textes envoyés à l'IA et le prix du modèle (onglet Résumés, « Prix du modèle »). Refaire un résumé remplace son coût.</p>
+    <div class="hbars" role="table" aria-label="Coût des résumés par mois">
+      {% for m in u.months %}
+      <div class="hbar" role="row">
+        <span class="hbar-label" role="rowheader">{{ m.label }}</span>
+        <span class="hbar-track" role="cell" title="{{ m.label }} : {{ u.money(m.cost) }} pour {{ m.n }} fiche{{ 's' if m.n > 1 }}">
+          <span class="hbar-fill" style="width: {{ (100 * m.cost / u.max_cost)|round(1) }}%"></span></span>
+        <span class="hbar-value" role="cell">{{ u.money(m.cost) }}</span>
+      </div>
+      {% endfor %}
+    </div>
+    {% else %}<p class="note">Aucun résumé pour l'instant.</p>{% endif %}
+  </section>
+
+  <section class="set-card">
+    <h3>Espace</h3>
+    {% set q = st.usage.quota %}
+    <p class="note"><strong>{{ st.usage.videos|size }}</strong> de vidéos ({{ st.usage.count }}){% if st.quota %} sur {{ q|size }} autorisés{% endif %}, plus {{ st.usage.images|size }} d'images. Les règles se changent dans l'onglet Vidéos.</p>
+    {% if st.quota %}<div class="bar" role="img" aria-label="{{ (100 * st.usage.videos / q)|round|int }} % de l'espace autorisé"><span style="width: {{ [100, 100 * st.usage.videos / q]|min }}%"></span></div>{% endif %}
+  </section>
+</div>
