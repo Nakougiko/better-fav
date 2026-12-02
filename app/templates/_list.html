@@ -22,7 +22,6 @@
   </div>
 </header>
 {% include "_since.html" %}
-{% include "_queue.html" %}
 {% if f.view == "triage" %}<div hx-get="/doublons" hx-trigger="load" hx-swap="outerHTML"></div>{% endif %}
 <div class="{{ 'cards' if grid else 'rows' }}">
 {% endif %}

@@ -12,7 +12,8 @@
       <a class="brand" href="/"><svg viewBox="0 0 32 32" width="22" height="22" aria-hidden="true"><rect x="9" y="2" width="14" height="28" rx="3" fill="var(--accent)"/><rect x="12" y="13" width="8" height="4" fill="var(--marker)"/></svg>Better Fav</a>
       <button class="icon add-mini" type="button" onclick="openAdd()" aria-label="Ajouter un lien">{{ icon("plus") }}</button>
       <button class="icon-btn filters-toggle" type="button" aria-expanded="false"
-              aria-controls="filters" onclick="toggleFilters(this)">Filtres</button>
+              aria-controls="filters" onclick="toggleFilters(this)">Filtres
+        {%- set nw = new_items()|length %}{% if nw %} <b class="wait-badge" title="{{ nw }} en attente d'analyse">{{ nw }}</b>{% endif %}</button>
     </div>
 
     <button class="primary add-big" type="button" onclick="openAdd()">{{ icon("plus", 16) }}Ajouter un lien</button>
@@ -58,6 +59,8 @@
         <li><a href="/?view=trash" {% if f.view == "trash" %}aria-current="page"{% endif %}>{{ icon("trash") }}<span>Corbeille</span><span class="n">{{ views.trash }}</span></a></li>
         {% endif %}
       </ul>
+
+      {% include "_queue.html" %}
 
       {% if themes %}
       <details class="side-group" data-fold="themes" open>

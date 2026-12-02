@@ -1,38 +1,52 @@
-{# Links waiting for their first analysis: a quiet strip above the list, refreshed while
-   anything is waiting. Empty queue: an empty placeholder that keeps polling. #}
+{# Links waiting for their first analysis: a foldable group in the sidebar, refreshed while
+   anything is waiting (faster while one is being analysed). Nothing waiting: a hidden
+   placeholder that keeps polling, so a new link shows up on its own.
+   No picture exists before the analysis (getting one would cost an extra request to the
+   platform per link), so each link gets its initial on a tint of its own. #}
 {% set q = new_items() %}{% set s = queue_status() %}
-<div class="waiting" id="queue" {% set busy = q|selectattr("status", "equalto", "processing")|list %}
-     data-n="{{ q|length }}" hx-get="/file" hx-trigger="every {{ 4 if busy else 15 }}s, queue-changed from:body" hx-swap="outerHTML"
-     hx-vals='js:{open: document.querySelector("#queue details")?.open ? 1 : 0}'>
+{% set busy = q|selectattr("status", "equalto", "processing")|list %}
+{% set shown = 6 if q|length <= 6 else 5 %}
+{% set labels = {"download": "Téléchargement", "transcribe": "Transcription", "summarize": "Résumé"} %}
+{% set order = ["download", "transcribe", "summarize"] %}
+{% macro who(it) -%}
+  {%- set handle = it.author or (it.url.split("/@")[1].split("/")[0].split("?")[0] if "/@" in it.url else "") -%}
+  {{- ("@" ~ handle) if handle else it.url.split("//")[-1].split("/")[0].removeprefix("www.") -}}
+{%- endmacro %}
+{% macro waiting_link(it) %}{% set name = who(it) %}
+<li><a href="/f/{{ it.id }}" hx-get="/items/{{ it.id }}" hx-target="#detail" hx-push-url="/f/{{ it.id }}">
+  <span class="w-avatar" style="--tint: {{ name|theme_color }}" aria-hidden="true">{{ name.lstrip("@")[:1]|upper }}</span>
+  <span class="w-text">
+    <span class="w-who">{{ name }}</span>
+    {% if it.status == "processing" %}
+    <span class="w-sub is-busy">{{ ("Sur " ~ it.worker) if it.worker and it.worker != "serveur" else labels.get(it.stage, "Analyse") }}…
+      <span class="mini-bar" aria-hidden="true"><span style="width: {{ ((order.index(it.stage) + 1) * 33) if it.stage in order else 10 }}%"></span></span></span>
+    {% else %}
+    <span class="w-sub">{{ SOURCES.get(it.source, it.source) }}</span>
+    {% endif %}
+  </span>
+</a></li>{% endmacro %}
+<div id="queue" data-n="{{ q|length }}" {% if not q %}hidden{% endif %}
+     hx-get="/file" hx-trigger="every {{ 4 if busy else 15 }}s, queue-changed from:body" hx-swap="outerHTML">
 {% if q %}
-  <details{% if open %} open{% endif %}>
+  <details class="side-group waiting-group" data-fold="waiting" open>
     <summary>
-      <span class="waiting-n">{{ q|length }} lien{{ "s" if q|length > 1 }} en attente d'analyse</span>
-      <span class="waiting-when">
-      {%- if q|selectattr("status", "equalto", "processing")|list %}analyse en cours
-      {%- elif s.heavy_now %}analyse imminente
-      {%- elif s.m.mode == "window" %}prévue entre {{ s.m.start }} et {{ s.m.end }}
-      {%- else %}en attente d'un lancement{% endif %}</span>
+      <span>En attente</span>{% if busy %}<span class="sdot sdot-busy" aria-hidden="true"></span>{% endif %}
+      <span class="n">{{ q|length }}</span>{{ icon("chevron-down", 14) }}
     </summary>
-    <ul>
-      {% for it in q %}
-      {% set handle = it.author or (it.url.split("/@")[1].split("/")[0] if "/@" in it.url else "") %}
-      <li>
-        <a href="/f/{{ it.id }}" hx-get="/items/{{ it.id }}" hx-target="#detail" hx-push-url="/f/{{ it.id }}">
-          <span class="waiting-who">{{ ("@" ~ handle) if handle else it.url.split("//")[-1].split("/")[0] }}</span>
-          <span class="waiting-src">{{ SOURCES.get(it.source, it.source) }}</span>
-          {% if it.status == "processing" %}
-          {% set labels = {"download": "téléchargement", "transcribe": "transcription", "summarize": "résumé"} %}
-          {% set order = ["download", "transcribe", "summarize"] %}
-          <span class="state">{{ "sur " ~ it.worker if it.worker and it.worker != "serveur" else labels.get(it.stage, "en cours") }}…</span>
-          <span class="mini-bar" aria-hidden="true"><span style="width: {{ ((order.index(it.stage) + 1) * 33) if it.stage in order else 10 }}%"></span></span>
-          {% endif %}
-        </a>
-      </li>
-      {% endfor %}
-    </ul>
-    {% if not s.heavy_now and not q|selectattr("status", "equalto", "processing")|list %}
-    <button class="waiting-run" hx-post="/reglages/lancer-file" hx-target="#queue" hx-swap="outerHTML">Analyser maintenant</button>
+    <p class="w-when">
+      {%- if busy %}Analyse en cours
+      {%- elif s.heavy_now %}Analyse imminente
+      {%- elif s.m.mode == "window" %}Analyse entre {{ s.m.start }} et {{ s.m.end }}
+      {%- else %}En attente d'un lancement{% endif %}</p>
+    <ul class="w-list">{% for it in q[:shown] %}{{ waiting_link(it) }}{% endfor %}</ul>
+    {% if q|length > shown %}
+    <details class="more-themes">
+      <summary>Voir les {{ q|length - shown }} autres</summary>
+      <ul class="w-list">{% for it in q[shown:] %}{{ waiting_link(it) }}{% endfor %}</ul>
+    </details>
+    {% endif %}
+    {% if not s.heavy_now and not busy %}
+    <button class="waiting-run" hx-post="/reglages/lancer-file" hx-target="#queue" hx-swap="outerHTML">{{ icon("play", 13) }}Analyser maintenant</button>
     {% endif %}
   </details>
 {% endif %}
