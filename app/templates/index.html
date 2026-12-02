@@ -4,6 +4,7 @@
 {% macro theme_link(t, n) %}<li><a href="/?{{ f.query(theme='' if t == f.theme else t, q='') }}" {% if t == f.theme %}aria-current="true"{% endif %}>
   <span class="dot" style="background: {{ t|theme_color }}"></span><span class="label">{{ t }}</span><span class="n">{{ n }}</span></a></li>{% endmacro %}
 {% block body %}
+<a class="skip-link" href="#list">Aller aux fiches</a>
 <div class="app">
 
   <aside class="side">
@@ -83,7 +84,11 @@
       {% endif %}
       <div class="status-line">
         <span hx-get="/status" hx-trigger="every 15s" hx-swap="innerHTML">{% include "_status.html" %}</span>
-        <a class="settings-link" href="/reglages">{{ icon("settings", 16) }}Import et réglages</a>
+        <div class="foot-row">
+          <a class="settings-link" href="/reglages">{{ icon("settings", 16) }}Import et réglages</a>
+          <button type="button" class="icon theme-btn" onclick="cycleTheme()" aria-label="Thème : automatique" title="Thème : automatique">{{ icon("monitor", 16) }}</button>
+          <button type="button" class="icon" onclick="openHelp()" aria-label="Raccourcis clavier" title="Raccourcis clavier (?)">{{ icon("keyboard", 16) }}</button>
+        </div>
       </div>
     </div>
   </aside>
@@ -119,6 +124,26 @@
       <button type="button" onclick="this.closest('dialog').close()">Fermer</button>
       <button class="primary">Ajouter</button>
     </div>
+  </form>
+</dialog>
+
+<div class="theme-seg" hidden>
+  <span data-theme-pick="auto">{{ icon("monitor", 16) }}</span><span data-theme-pick="light">{{ icon("sun", 16) }}</span><span data-theme-pick="dark">{{ icon("moon", 16) }}</span>
+</div>
+
+<dialog class="dialog help-dialog" id="help-dialog" aria-labelledby="help-title">
+  <form method="dialog">
+    <h2 id="help-title">Raccourcis clavier</h2>
+    <dl class="keys">
+      <dt><kbd class="mod-k">Ctrl K</kbd></dt><dd>Tout chercher et agir (palette)</dd>
+      <dt><kbd>/</kbd></dt><dd>Filtrer la liste</dd>
+      <dt><kbd>j</kbd> <kbd>k</kbd></dt><dd>Fiche suivante, précédente</dd>
+      <dt><kbd>n</kbd></dt><dd>Ajouter un lien</dd>
+      <dt><kbd>s</kbd></dt><dd>Mettre la fiche ouverte en favori (ou l'en retirer)</dd>
+      <dt><kbd>Échap</kbd></dt><dd>Fermer la fiche, la palette ou une fenêtre</dd>
+      <dt><kbd>?</kbd></dt><dd>Cette aide</dd>
+    </dl>
+    <div class="dialog-actions"><button class="primary" value="ok">Fermer</button></div>
   </form>
 </dialog>
 

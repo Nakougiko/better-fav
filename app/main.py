@@ -364,6 +364,8 @@ def palette(request: Request, q: str = ""):
         *([{"id": "run", "label": f"Analyser maintenant les {waiting} liens en attente",
             "icon": "clock"}] if waiting else []),
         {"id": "layout", "label": "Basculer entre liste et mosaïque", "icon": "grid"},
+        {"id": "theme", "label": "Changer de thème (automatique, clair, sombre)", "icon": "moon"},
+        {"id": "help", "label": "Voir les raccourcis clavier", "icon": "keyboard"},
         {"id": "go", "label": "Aller aux favoris", "icon": "star", "href": "/?view=starred"},
         {"id": "go", "label": "Aller à « À trier »", "icon": "inbox", "href": "/?view=triage"},
         {"id": "go", "label": "Aller aux archives", "icon": "archive", "href": "/?view=archived"},

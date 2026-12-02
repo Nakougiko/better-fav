@@ -1,7 +1,7 @@
 {% if layout_of(request) == "grid" %}{% include "_card.html" %}{% else %}
 {% set thumb = it.thumbs[1] if it.thumbs|length > 1 else (it.thumbs[0] if it.thumbs else None) %}
 <a class="row{{ ' is-current' if current and current.id == it.id }}" id="row-{{ it.id }}"
-   href="/f/{{ it.id }}" hx-get="/items/{{ it.id }}" hx-target="#detail" hx-push-url="/f/{{ it.id }}"
+   href="/f/{{ it.id }}" hx-get="/items/{{ it.id }}" hx-target="#detail" hx-push-url="/f/{{ it.id }}" hx-swap="innerHTML transition:true"
    {% if oob %}hx-swap-oob="outerHTML"{% endif %}>
   <span class="thumb">{% if thumb %}<img src="/media/{{ thumb }}" alt="" loading="lazy">{% endif %}</span>
   <span class="row-body">

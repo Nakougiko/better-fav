@@ -102,6 +102,15 @@
 
       <section id="avance" class="set-panel" role="tabpanel" aria-labelledby="tab-avance">
         <h2>Avancé</h2>
+        <div class="set-card">
+          <h3>Apparence</h3>
+          <p>Retenue sur cet appareil.</p>
+          <div class="seg theme-seg" role="radiogroup" aria-label="Thème">
+            <button type="button" role="radio" data-theme-pick="auto">{{ icon("monitor", 16) }}Automatique</button>
+            <button type="button" role="radio" data-theme-pick="light">{{ icon("sun", 16) }}Clair</button>
+            <button type="button" role="radio" data-theme-pick="dark">{{ icon("moon", 16) }}Sombre</button>
+          </div>
+        </div>
         <div class="set-card">{% include "_set_advanced.html" %}</div>
         <p class="skip"><a href="/bienvenue">Revoir l'assistant de démarrage</a></p>
       </section>

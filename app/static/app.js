@@ -44,6 +44,9 @@ document.addEventListener("keydown", e => {
     if (e.key === "Escape") e.target.blur();
     return;
   }
+  if (e.key === "?") { e.preventDefault(); openHelp(); return; }
+  if (e.key === "n") { e.preventDefault(); openAdd(); return; }
+  if (e.key === "s") { document.querySelector("#detail .item-bar button[aria-label=Favori]")?.click(); return; }
   if (e.key === "/") {
     e.preventDefault();
     if (isPhone()) document.body.classList.remove("show-detail");
@@ -239,6 +242,8 @@ function palRun(opt) {
   if (a === "add") openAdd();
   else if (a === "run") htmx.ajax("POST", "/reglages/lancer-file", { target: "#queue", swap: "outerHTML" });
   else if (a === "layout") setLayout(document.body.classList.contains("layout-grid") ? "list" : "grid");
+  else if (a === "theme") cycleTheme(true);
+  else if (a === "help") openHelp();
   else location.href = opt.getAttribute("href");
 }
 document.addEventListener("keydown", e => {
@@ -366,3 +371,45 @@ document.addEventListener("htmx:beforeSwap", e => {
   if (e.detail.xhr.responseText.includes("flash error")) toast("Pas enregistré : voir le message dans le formulaire.", "error");
   else toast("Enregistré.");
 });
+
+// ---------- Lot 5: theme, help, view transitions ----------
+
+const THEMES = { auto: ["monitor", "automatique"], light: ["sun", "clair"], dark: ["moon", "sombre"] };
+const currentTheme = () => document.documentElement.dataset.theme || "auto";
+function setTheme(t) {
+  if (t === "auto") delete document.documentElement.dataset.theme;
+  else document.documentElement.dataset.theme = t;
+  try { t === "auto" ? localStorage.removeItem("theme") : localStorage.setItem("theme", t); } catch (e) {}
+  paintThemeControls();
+}
+function cycleTheme(say) {
+  const order = ["auto", "light", "dark"];
+  const next = order[(order.indexOf(currentTheme()) + 1) % 3];
+  setTheme(next);
+  if (say) toast(`Thème ${THEMES[next][1]}.`);
+}
+// The sidebar button shows the current theme's icon; the settings switch its choice.
+function paintThemeControls() {
+  const t = currentTheme();
+  document.querySelectorAll(".theme-btn").forEach(b => {
+    b.setAttribute("aria-label", `Thème : ${THEMES[t][1]}`);
+    b.title = `Thème : ${THEMES[t][1]} (cliquer pour changer)`;
+    const tpl = document.querySelector(`.theme-seg [data-theme-pick=${t}] svg`)?.outerHTML;
+    if (tpl) b.innerHTML = tpl;
+  });
+  document.querySelectorAll("[data-theme-pick]").forEach(b => {
+    const on = b.dataset.themePick === t;
+    b.setAttribute("aria-checked", on);
+    b.classList.toggle("on", on);
+  });
+}
+document.addEventListener("click", e => {
+  const b = e.target.closest("[data-theme-pick]");
+  if (b) setTheme(b.dataset.themePick);
+});
+paintThemeControls();
+
+function openHelp() {
+  const d = document.getElementById("help-dialog");
+  if (d && !d.open) d.showModal();
+}

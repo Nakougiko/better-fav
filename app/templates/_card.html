@@ -1,7 +1,7 @@
 {# One item as a mosaic tile (the list's "grid" layout, and the home panel). #}
 {% set thumb = it.thumbs[1] if it.thumbs|length > 1 else (it.thumbs[0] if it.thumbs else None) %}
 <a class="card-it{{ ' is-current' if current and current.id == it.id }}"{% if not home %} id="row-{{ it.id }}"{% endif %}
-   href="/f/{{ it.id }}" hx-get="/items/{{ it.id }}" hx-target="#detail" hx-push-url="/f/{{ it.id }}"
+   href="/f/{{ it.id }}" hx-get="/items/{{ it.id }}" hx-target="#detail" hx-push-url="/f/{{ it.id }}" hx-swap="innerHTML transition:true"
    {% if oob %}hx-swap-oob="outerHTML"{% endif %}>
   <span class="card-thumb">
     {% if thumb %}<img src="/media/{{ thumb }}" alt="" loading="lazy">{% endif %}
