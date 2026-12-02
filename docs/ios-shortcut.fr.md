@@ -15,10 +15,11 @@ Prérequis :
 ## Option rapide : installer le raccourci partagé
 
 1. Ouvre le lien iCloud du raccourci depuis l'iPhone, puis touche **Obtenir le raccourci**.
-2. Réponds aux deux questions :
-   - l'adresse du serveur ;
-   - le jeton.
-3. Va directement à [Vérifier](#vérifier).
+2. Dans l'app **Raccourcis**, touche **…** sur le raccourci pour l'ouvrir.
+3. Remplace le texte de la 1re action (`https://your-server.example`) par l'adresse de
+   ton serveur.
+4. Remplace le texte de la 2e action (`YOUR-TOKEN`) par ton jeton.
+5. Va directement à [Vérifier](#vérifier).
 
 ## Le créer soi-même (5 minutes)
 
@@ -48,9 +49,9 @@ Les libellés ci-dessous sont ceux d'iOS 17 et suivants, en français.
    nommée `Serveur`.
 8. Ajoute une deuxième action **Texte** avec ton jeton, et nomme son résultat **Jeton**.
 
-> Pourquoi deux actions Texte ? Ce sont les champs les plus fiables pour les **questions
-> d'importation** (étape 14). Quand tu partageras le raccourci, l'adresse et le jeton n'en
-> feront pas partie : iOS les demandera à la personne qui l'installe.
+> Pourquoi deux actions Texte ? Toute la configuration est au même endroit, en haut du
+> raccourci : c'est ce qu'on modifie après l'installation, et ce qu'on remplace avant
+> de partager.
 
 ### 3. L'envoi
 
@@ -80,25 +81,22 @@ Obtenir la valeur de « message » dans Contenu de l'URL
 Afficher une notification « Valeur du dictionnaire »
 ```
 
-### 4. Préparer le partage (facultatif)
+### 4. Partager le raccourci (facultatif)
 
-À faire seulement si tu veux donner le raccourci à d'autres. Le tien garde ses valeurs.
+Un lien iCloud de raccourci est **public** : n'importe qui peut lire son contenu, donc ton
+adresse et ton jeton. Partage toujours une **copie** sans tes valeurs :
 
-12. Ouvre le raccourci, touche l'icône de réglages, puis **Configuration** en haut.
-13. **Ajouter une nouvelle question**, puis touche le champ de la première action Texte.
-    - Texte de la question : `Adresse de ton serveur Better Fav`
-    - Réponse par défaut : `https://`
-14. Ajoute une seconde question sur la deuxième action Texte :
-    `Ton jeton Better Fav (Réglages de Better Fav)`.
-15. Touche **OK**, puis partage le raccourci et choisis **Copier le lien iCloud**.
+12. Sur le raccourci, appui long, puis **Dupliquer**.
+13. Dans la copie, remplace :
+    - le texte de la 1re action par `https://your-server.example` ;
+    - le texte de la 2e action par `YOUR-TOKEN`.
+14. Renomme la copie comme l'original, puis partage-la : **Copier le lien iCloud**, puis
+    **Copier le lien**. Tu peux ensuite supprimer la copie : le lien reste valable.
 
-> Un lien iCloud de raccourci est public : n'importe qui peut lire son contenu. Avec les
-> questions d'importation, l'adresse et le jeton ne sont **pas** inclus dans le partage.
-> Sans elles, ils le seraient. Ne partage donc jamais un raccourci qui contient ton jeton
-> sans questions.
->
-> Sur iOS 18.5, des utilisateurs signalent que les questions d'importation ne
-> s'enregistrent pas. Vérifie en rouvrant **Configuration** après avoir touché **OK**.
+> iOS propose aussi des **questions d'importation** (Configuration, **Ajouter une
+> nouvelle question**), qui demandent ces valeurs à l'installation. Elles ne
+> s'enregistrent pas sur plusieurs versions récentes d'iOS : la copie avec des valeurs
+> à remplacer marche partout.
 
 ## Vérifier
 

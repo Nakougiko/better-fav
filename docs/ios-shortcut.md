@@ -14,8 +14,11 @@ You need:
 ## Quick option: install the shared shortcut
 
 1. Open the shortcut's iCloud link on the iPhone, tap **Get Shortcut**.
-2. Answer the two questions: the server address, then the token.
-3. Go to [Check](#check).
+2. In the **Shortcuts** app, tap **…** on the shortcut to open it.
+3. Replace the text of the 1st action (`https://your-server.example`) with your server
+   address.
+4. Replace the text of the 2nd action (`YOUR-TOKEN`) with your token.
+5. Go to [Check](#check).
 
 ## Build it yourself (5 minutes)
 
@@ -44,9 +47,8 @@ Labels are those of iOS 17 and later.
    add a **Set Variable** action named `Server` instead.
 8. Add a second **Text** action with your token and name its output **Token**.
 
-> Why two Text actions? They are the most reliable fields for **import questions**
-> (step 13). When you share the shortcut, the address and the token are not part of it:
-> iOS asks the person installing it for theirs.
+> Why two Text actions? All the configuration sits in one place at the top of the shortcut:
+> that's what you edit after installing, and what you replace before sharing.
 
 ### 3. The request
 
@@ -75,24 +77,21 @@ Get Value for "message" in Contents of URL
 Show Notification "Dictionary Value"
 ```
 
-### 4. Prepare it for sharing (optional)
+### 4. Share the shortcut (optional)
 
-Only if you want to give the shortcut to others. Yours keeps its values.
+A shortcut's iCloud link is **public**: anyone can read its content, including your
+address and token. Always share a **copy** without your values:
 
-12. Open the shortcut, tap the settings icon, then **Setup** at the top.
-13. **Add New Question**, then tap the field of the first Text action.
-    - Question text: `Address of your Better Fav server`
-    - Default answer: `https://`
-14. Add a second question on the second Text action: `Your Better Fav token (Better Fav
-    Settings)`.
-15. Tap **Done**, then share the shortcut and choose **Copy iCloud Link**.
+12. Long-press the shortcut, then **Duplicate**.
+13. In the copy, replace:
+    - the 1st action's text with `https://your-server.example`;
+    - the 2nd action's text with `YOUR-TOKEN`.
+14. Give the copy the original name, then share it: **Copy iCloud Link**, then
+    **Copy Link**. You can delete the copy afterwards: the link stays valid.
 
-> A shortcut's iCloud link is public: anyone can read its content. With import questions,
-> the address and the token are **not** included in the share. Without them they would
-> be. So never share a shortcut that contains your token without questions.
->
-> On iOS 18.5, some users report that import questions don't save. Check by reopening
-> **Setup** after tapping **Done**.
+> iOS also offers **import questions** (Setup, **Add New Question**) that ask for these
+> values on install. They don't save on several recent iOS versions: a copy with values
+> to replace works everywhere.
 
 ## Check
 
