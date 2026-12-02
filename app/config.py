@@ -31,6 +31,15 @@ class Settings(BaseSettings):
     llm_price_in: float = 0.10
     llm_price_out: float = 0.50
 
+    # Semantic search: local embedding model (fastembed) and the cosine similarity under
+    # which a result is considered unrelated. The default is a static multilingual model:
+    # ~0.5 GB, embeds hundreds of items per second on a small CPU. Heavier and sometimes
+    # sharper: sentence-transformers/paraphrase-multilingual-mpnet-base-v2.
+    embed_model: str = "minishlab/potion-multilingual-128M"
+    semantic_min: float = 0.35
+    # Public address of this instance, for links in agent (MCP) answers. Optional.
+    public_url: str = ""
+
     timezone: str = "Europe/Paris"      # for the processing time window
     poll_seconds: float = 5.0
     workers: int = 3                      # videos in flight (Whisper itself runs one at a time)

@@ -74,6 +74,38 @@ and the server writes the summary (the LLM key stays on the server). `--once` st
 when the queue is empty; Ctrl+C finishes the current video (twice: gives it back to
 the queue). A job abandoned for 2 hours goes back to the queue.
 
+## Search
+
+The search box combines full-text search (exact words, with the matching passage
+highlighted, transcripts included) and semantic search (meaning: "make my site look
+premium" finds "typography and spacing tips"). Vectors are computed locally on the CPU
+with a small multilingual model (`BF_EMBED_MODEL`, downloaded on first start, ~0.5 GB)
+and kept up to date in the background when an item is added or edited.
+
+## Connect an AI assistant (MCP)
+
+Better Fav is an [MCP](https://modelcontextprotocol.io) server at `/mcp`, protected by
+`BF_API_TOKEN`. Tools: `search_favorites`, `get_favorite`, `list_themes`,
+`list_collections`, `recent_favorites` (read-only; archived items are hidden). Ask
+your assistant things like *"what were those landing page tips I saved?"*.
+
+Claude Code:
+
+```sh
+claude mcp add --transport http better-fav http://<server>:8000/mcp \n  --header "Authorization: Bearer <BF_API_TOKEN>"
+```
+
+Other clients (Claude Desktop, Cursor...): add an HTTP MCP server with that URL and
+header, or bridge it with [`mcp-remote`](https://www.npmjs.com/package/mcp-remote):
+
+```json
+{ "mcpServers": { "better-fav": { "command": "npx", "args": [
+  "mcp-remote", "http://<server>:8000/mcp", "--header", "Authorization: Bearer <BF_API_TOKEN>"
+] } } }
+```
+
+Set `BF_PUBLIC_URL` so answers link to the item pages.
+
 ## Configuration
 
 See [`.env.example`](.env.example). All variables use the `BF_` prefix.

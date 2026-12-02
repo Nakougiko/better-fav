@@ -19,8 +19,9 @@ from fastapi.staticfiles import StaticFiles
 from fastapi.templating import Jinja2Templates
 from markupsafe import Markup, escape
 from pydantic import BaseModel
+from starlette.routing import Route
 
-from . import db, pipeline, worker
+from . import db, mcp_server, pipeline, search, worker
 from .config import settings
 from .themes import normalize_themes
 
@@ -32,7 +33,8 @@ URL_RE = re.compile(r"https?://\S+")
 async def lifespan(app: FastAPI):
     db.init()
     stop = worker.start()
-    yield
+    async with mcp_server.mcp.session_manager.run():
+        yield
     stop.set()
 
 
@@ -43,16 +45,40 @@ app.mount("/static", StaticFiles(directory=Path(__file__).parent / "static"), na
 templates = Jinja2Templates(directory=Path(__file__).parent / "templates")
 
 
-def require_token(authorization: str = Header(default=""),
-                  x_api_key: str = Header(default="")) -> None:
+def token_ok(authorization: str, x_api_key: str) -> bool:
     """Accepts `Authorization: Bearer <t>`, `Authorization: <t>` or `X-API-Key: <t>`,
     case/whitespace tolerant (the iOS Shortcuts header editor makes typos easy)."""
     given = (x_api_key or authorization).strip()
     if given.lower().startswith("bearer "):
         given = given[7:].strip()
-    if not settings.api_token or not secrets.compare_digest(given.encode(),
-                                                             settings.api_token.encode()):
+    return bool(settings.api_token) and secrets.compare_digest(given.encode(),
+                                                               settings.api_token.encode())
+
+
+def require_token(authorization: str = Header(default=""),
+                  x_api_key: str = Header(default="")) -> None:
+    if not token_ok(authorization, x_api_key):
         raise HTTPException(401, "invalid or missing token")
+
+
+class TokenGuard:
+    """ASGI wrapper: the MCP endpoint takes the same token as the API."""
+
+    def __init__(self, app) -> None:
+        self.app = app
+
+    async def __call__(self, scope, receive, send) -> None:
+        h = {k.decode().lower(): v.decode() for k, v in scope.get("headers", [])}
+        if not token_ok(h.get("authorization", ""), h.get("x-api-key", "")):
+            await JSONResponse({"error": "invalid or missing token"}, status_code=401)(
+                scope, receive, send)
+            return
+        await self.app(scope, receive, send)
+
+
+# MCP server (AI assistants): /mcp, routed before the pages.
+_mcp_app = mcp_server.asgi_app()
+app.router.routes.append(Route("/mcp", endpoint=TokenGuard(_mcp_app.routes[0].app)))
 
 
 def queue_text(text: str, collection: str | None = None) -> list[dict]:
@@ -107,7 +133,7 @@ async def validation_error(request: Request, exc: RequestValidationError):
 
 @app.get("/api/items", dependencies=[Depends(require_token)])
 def api_list(q: str = "", theme: str = ""):
-    return db.search(q, theme)
+    return search.find(q, theme, limit=50)
 
 
 @app.get("/api/health")
@@ -159,7 +185,7 @@ def _filters(q: str = "", theme: str = "", collection: str = "", view: str = "al
 
 def _page(request: Request, f: Filters, current: dict | None = None):
     return templates.TemplateResponse(request, "index.html", {
-        "f": f, "items": db.search(f.q, f.theme, f.collection, f.view, PAGE),
+        "f": f, "items": search.find(f.q, f.theme, f.collection, f.view, PAGE),
         "offset": PAGE, "current": current, "themes": db.theme_counts(),
         "collections": db.collection_counts(), "views": db.view_counts(),
         "counts": db.status_counts(),
@@ -187,7 +213,7 @@ def item_page(request: Request, item_id: int, f: Filters = Depends(_filters)):
 @app.get("/items", response_class=HTMLResponse)
 def list_partial(request: Request, offset: int = 0, f: Filters = Depends(_filters)):
     return templates.TemplateResponse(request, "_list.html", {
-        "f": f, "items": db.search(f.q, f.theme, f.collection, f.view, PAGE, offset),
+        "f": f, "items": search.find(f.q, f.theme, f.collection, f.view, PAGE, offset),
         "offset": offset + PAGE})
 
 

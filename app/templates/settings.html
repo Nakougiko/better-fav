@@ -25,6 +25,14 @@
   </section>
 
   <section>
+    <h2>Connecter un assistant IA</h2>
+    <p>Better Fav est un serveur <a href="https://modelcontextprotocol.io" target="_blank" rel="noopener">MCP</a> : un assistant (Claude, Cursor…) peut y chercher tes fiches pour répondre à « rappelle-moi les conseils de design que j'ai gardés ». Les fiches archivées ne lui sont pas visibles.</p>
+    <p>Avec Claude Code :</p>
+    <pre class="cmd">claude mcp add --transport http better-fav {{ request.base_url|string|trim("/") }}/mcp --header "Authorization: Bearer &lt;BF_API_TOKEN&gt;"</pre>
+    <p class="note">Autres clients : ajouter un serveur MCP HTTP avec cette adresse et cet en-tête (détails dans le README).</p>
+  </section>
+
+  <section>
     <h2>Importer l'export TikTok</h2>
     <p>Dans TikTok : Profil, Paramètres, Compte, Télécharger tes données, format JSON. Tes favoris sont importés ; les collections n'y figurent pas.</p>
     <form hx-post="/import/tiktok" hx-encoding="multipart/form-data" hx-target="#tiktok-result" class="stack">

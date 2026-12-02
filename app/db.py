@@ -41,6 +41,8 @@ CREATE TABLE IF NOT EXISTS items (
 );
 CREATE INDEX IF NOT EXISTS items_status ON items(status);
 CREATE TABLE IF NOT EXISTS kv (key TEXT PRIMARY KEY, value TEXT NOT NULL);  -- runtime settings
+CREATE TABLE IF NOT EXISTS embeddings (           -- semantic search vectors (float32)
+    item_id INTEGER PRIMARY KEY, model TEXT NOT NULL, updated_at TEXT NOT NULL, vec BLOB NOT NULL);
 """
 
 # Columns searched by full-text search (indexed as their raw text / JSON text).
@@ -256,7 +258,7 @@ MARK_ON, MARK_OFF = "\x02", "\x03"
 
 
 def search(q: str = "", theme: str = "", collection: str = "", view: str = "all",
-           limit: int = 200, offset: int = 0) -> list[dict]:
+           limit: int = 200, offset: int = 0, ids: list[int] | None = None) -> list[dict]:
     """Items of a view, filtered. With a query: ranked by relevance (bm25), and each item
     carries `match`, the passage that matched with MARK_ON/MARK_OFF around the terms."""
     cols, sql, args = "items.*", "", []
@@ -270,6 +272,9 @@ def search(q: str = "", theme: str = "", collection: str = "", view: str = "all"
         if val:
             where.append(f"EXISTS (SELECT 1 FROM json_each(items.{col}) WHERE value = ?)")
             args.append(val)
+    if ids is not None:  # restrict to these items (semantic search candidates)
+        where.append(f"items.id IN ({','.join('?' * len(ids)) or 'NULL'})")
+        args += ids
     sql = f"SELECT {cols} FROM items{sql} WHERE " + " AND ".join(where)
     sql += " ORDER BY " + ("bm25(items_fts)" if q.strip() else "items.id DESC")
     sql += " LIMIT ? OFFSET ?"
@@ -281,6 +286,7 @@ def search(q: str = "", theme: str = "", collection: str = "", view: str = "all"
 def delete(item_id: int) -> None:
     with connect() as c:
         c.execute("DELETE FROM items WHERE id=?", (item_id,))
+        c.execute("DELETE FROM embeddings WHERE item_id=?", (item_id,))
 
 
 def toggle(item_id: int, flag: str) -> None:
@@ -336,3 +342,30 @@ def busy_workers() -> list[dict]:
         return [dict(r) for r in c.execute(
             "SELECT id, worker, COALESCE(title, url) AS label FROM items "
             "WHERE status='processing' ORDER BY updated_at")]
+
+
+def embedding_version() -> tuple:
+    """Changes whenever a vector is added, replaced or deleted (cache invalidation)."""
+    with connect() as c:
+        return tuple(c.execute("SELECT COUNT(*), MAX(updated_at) FROM embeddings").fetchone())
+
+
+def all_embeddings(model: str) -> list[tuple[int, bytes]]:
+    with connect() as c:
+        return [(r[0], r[1]) for r in c.execute(
+            "SELECT item_id, vec FROM embeddings WHERE model=? ORDER BY item_id", (model,))]
+
+
+def items_to_embed(model: str, limit: int) -> list[dict]:
+    """Analysed items with no vector yet, a vector from another model, or edited since."""
+    with connect() as c:
+        return [_row(r) for r in c.execute(
+            "SELECT items.* FROM items LEFT JOIN embeddings e ON e.item_id = items.id "
+            "WHERE items.status = 'done' AND (e.item_id IS NULL OR e.model != ? "
+            "OR e.updated_at < items.updated_at) ORDER BY items.id LIMIT ?", (model, limit))]
+
+
+def save_embeddings(model: str, rows: list[tuple[int, bytes]]) -> None:
+    with connect() as c:
+        c.executemany("INSERT OR REPLACE INTO embeddings(item_id, model, updated_at, vec) "
+                      "VALUES (?, ?, ?, ?)", [(i, model, now(), v) for i, v in rows])
