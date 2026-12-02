@@ -1,4 +1,5 @@
 # Better Fav
+n[![CI](https://github.com/Nakougiko/better-fav/actions/workflows/ci.yml/badge.svg)](https://github.com/Nakougiko/better-fav/actions/workflows/ci.yml)
 
 **Your saved TikToks, finally useful.** Share a video from your phone; Better Fav downloads it,
 transcribes it locally with Whisper, writes a concrete summary, sorts it into themes, and gives
