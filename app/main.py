@@ -37,6 +37,7 @@ from . import (
     worker,
 )
 from .config import settings
+from .feedback import toast
 from .themes import normalize_themes
 
 logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s: %(message)s")
@@ -337,7 +338,8 @@ def queue_partial(request: Request, open: int = 0):
 @app.post("/reglages/lancer-file", response_class=HTMLResponse)
 def run_now_from_queue(request: Request):
     db.set_setting("run_now", "1")
-    return templates.TemplateResponse(request, "_queue.html", {"open": 1})
+    return toast(templates.TemplateResponse(request, "_queue.html", {"open": 1}),
+                 "Analyse lancée : les liens en attente passent maintenant.")
 
 
 @app.post("/items", response_class=HTMLResponse)
@@ -355,13 +357,14 @@ def _detail(request: Request, item_id: int, row: bool = True):
 @app.post("/items/{item_id}/retry", response_class=HTMLResponse)
 def retry(request: Request, item_id: int):
     db.requeue(item_id)
-    return _detail(request, item_id)
+    return toast(_detail(request, item_id), "Analyse relancée.")
 
 
 @app.post("/items/{item_id}/star", response_class=HTMLResponse)
 def star(request: Request, item_id: int):
     db.toggle(item_id, "starred")
-    return _detail(request, item_id)
+    msg = "Ajoutée aux favoris." if db.get(item_id)["starred"] else "Retirée des favoris."
+    return toast(_detail(request, item_id), msg)
 
 
 @app.post("/items/{item_id}/archive", response_class=HTMLResponse)
@@ -374,7 +377,7 @@ def archive(request: Request, item_id: int):
             db.update(x["id"], archived=it["archived"])
         if it["archived"] and x["video_path"]:
             storage.remove_video(db.get(x["id"]), "archive")  # archived: its video goes
-    return _detail(request, item_id)
+    return toast(_detail(request, item_id), "Archivée." if it["archived"] else "Désarchivée.")
 
 
 @app.post("/items/{item_id}/video", response_class=HTMLResponse)
@@ -383,12 +386,14 @@ def recover_video(request: Request, item_id: int):
     _item_or_404(item_id)
     try:
         storage.recover(item_id)
-        flash = "Vidéo récupérée."
+        flash, kind = "Vidéo récupérée.", "ok"
     except Exception as e:  # deleted by its author, private, network...
         log.warning("video recovery failed for #%s: %s", item_id, e)
         flash = "Impossible de récupérer la vidéo : l'original n'est peut-être plus en ligne."
-    return templates.TemplateResponse(request, "_detail.html",
-                                      {"it": db.get(item_id), "oob_row": True, "flash": flash})
+        kind = "error"
+    return toast(templates.TemplateResponse(
+        request, "_detail.html", {"it": db.get(item_id), "oob_row": True, "flash": flash}),
+        flash, kind)
 
 
 # ---------- Video storage (settings page) ----------
@@ -443,9 +448,9 @@ def delete_item(item_id: int):
     duplicates.release_group(item_id)  # its duplicates become standalone items again
     db.delete(item_id)
     pipeline.delete_media(item_id)
-    return HTMLResponse(
+    return toast(HTMLResponse(
         f'<div class="empty"><p>Fiche supprimée.</p></div>'
-        f'<a id="row-{item_id}" hx-swap-oob="delete"></a>')
+        f'<a id="row-{item_id}" hx-swap-oob="delete"></a>'), "Fiche supprimée.")
 
 
 @app.get("/reglages", response_class=HTMLResponse)

@@ -59,3 +59,45 @@ document.addEventListener("keydown", e => {
     closeDetail();
   }
 });
+
+// ---------- Feedback: progress bar, busy buttons, toasts ----------
+
+// A thin bar at the top while anything is loading; shown only past 150 ms so quick
+// clicks don't flicker. Busy buttons get their spinner from CSS (.htmx-request).
+let pending = 0, barTimer;
+document.addEventListener("htmx:beforeRequest", e => {
+  if (quiet(e)) return;
+  if (pending++ === 0) barTimer = setTimeout(() => document.body.classList.add("is-loading"), 150);
+});
+document.addEventListener("htmx:afterRequest", e => {
+  if (quiet(e)) return;
+  if (--pending > 0) return;
+  pending = 0;
+  clearTimeout(barTimer);
+  document.body.classList.remove("is-loading");
+});
+
+function toast(text, kind = "ok") {
+  const box = document.querySelector(".toasts");
+  if (!box) return;
+  const t = document.createElement("div");
+  t.className = "toast toast-" + kind;
+  t.textContent = text;
+  box.append(t);
+  setTimeout(() => t.classList.add("is-leaving"), kind === "error" ? 6000 : 3000);
+  setTimeout(() => t.remove(), kind === "error" ? 6400 : 3400);
+}
+
+// Sent by the server in HX-Trigger: {"toast": {"text": ..., "kind": ...}}.
+document.addEventListener("toast", e => toast(e.detail.text, e.detail.kind));
+
+// Polling (status line, queue) fails quietly; an action the user clicked never does.
+const quiet = e => !!e.detail.elt?.matches?.("[hx-trigger*=every]");
+document.addEventListener("htmx:responseError", e => {
+  if (quiet(e)) return;
+  const s = e.detail.xhr.status;
+  toast(s === 404 ? "Cette fiche n'existe plus." : `Ça n'a pas marché (erreur ${s}).`, "error");
+});
+document.addEventListener("htmx:sendError", e => {
+  if (!quiet(e)) toast("Le serveur ne répond pas : vérifie ta connexion.", "error");
+});

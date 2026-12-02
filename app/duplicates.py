@@ -16,6 +16,7 @@ from fastapi.responses import HTMLResponse
 
 from . import db, embeddings, summarizer
 from .config import settings
+from .feedback import toast
 
 log = logging.getLogger(__name__)
 router = APIRouter()
@@ -184,17 +185,19 @@ def confirm(request: Request, a: int = Form(...), b: int = Form(...)):
         principal = group(a, b)
     except Exception:  # the AI call failed: nothing changed
         log.exception("grouping %s and %s failed", a, b)
-        return suggestions_partial(request, {"error": True})
+        return toast(suggestions_partial(request, {"error": True}),
+                     "Le regroupement a échoué : l'IA n'a pas répondu.", "error")
     other = db.get(b if principal == a else a)
     head = db.get(principal)
     head["group_size"] = db.group_sizes().get(principal, 0)
-    return suggestions_partial(request, {"principal": head, "other": other})
+    return toast(suggestions_partial(request, {"principal": head, "other": other}),
+                 f"Regroupé : dit dans {head['group_size'] + 1} vidéos.")
 
 
 @router.post("/doublons/ignorer", response_class=HTMLResponse)
 def dismiss(request: Request, a: int = Form(...), b: int = Form(...)):
     db.dismiss_pair(a, b)
-    return suggestions_partial(request)
+    return toast(suggestions_partial(request), "Noté : ce ne sont pas des doublons.")
 
 
 def _detail(request: Request, item_id: int) -> HTMLResponse:
@@ -203,13 +206,13 @@ def _detail(request: Request, item_id: int) -> HTMLResponse:
 
 @router.post("/groupes/{item_id}/detacher", response_class=HTMLResponse)
 def detach_route(request: Request, item_id: int):
-    return _detail(request, detach(item_id) or item_id)
+    return toast(_detail(request, detach(item_id) or item_id), "Détachée du groupe.")
 
 
 @router.post("/groupes/{item_id}/principale", response_class=HTMLResponse)
 def principal_route(request: Request, item_id: int):
     make_principal(item_id)
-    return _detail(request, item_id)
+    return toast(_detail(request, item_id), "C'est maintenant la fiche principale.")
 
 
 @router.post("/groupes/{principal_id}/archiver-inutiles", response_class=HTMLResponse)
@@ -221,4 +224,4 @@ def archive_useless(request: Request, principal_id: int):
             db.toggle(m["id"], "archived")
             if m["video_path"]:
                 storage.remove_video(db.get(m["id"]), "archive")
-    return _detail(request, principal_id)
+    return toast(_detail(request, principal_id), "Vidéos sans apport archivées.")

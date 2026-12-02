@@ -29,9 +29,9 @@
         {% endfor %}
       </div>
       <div class="actions">
-        <button class="primary" hx-post="/doublons/regrouper" hx-vals='{"a": {{ p.a }}, "b": {{ p.b }}}'
+        <button class="primary is-long" hx-post="/doublons/regrouper" hx-vals='{"a": {{ p.a }}, "b": {{ p.b }}}'
                 hx-target="#dups" hx-swap="outerHTML" hx-disabled-elt="this, next button"
-                hx-on::before-request="this.closest('.dup').classList.add('is-busy'); this.textContent = 'Regroupement… (l'IA compare les points)'">
+                hx-on::before-request="this.closest('.dup').classList.add('is-busy'); this.textContent = 'L’IA compare les points…'">
           {% if p.principal %}Rattacher au groupe{% else %}Regrouper{% endif %}</button>
         <button hx-post="/doublons/ignorer" hx-vals='{"a": {{ p.a }}, "b": {{ p.b }}}'
                 hx-target="#dups" hx-swap="outerHTML" hx-disabled-elt="this, previous button">Pas des doublons</button>

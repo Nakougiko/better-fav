@@ -91,3 +91,17 @@ def test_new_links_wait_in_the_queue_not_in_the_list(client):
         assert item_id in [it["id"] for it in db.search(limit=500)]
     finally:
         db.delete(item_id)
+
+
+def test_actions_answer_with_a_toast(client):
+    import json
+
+    from app import db
+    item_id, _ = db.add_url("https://www.tiktok.com/@toast/video/7772", "tiktok")
+    try:
+        r = client.post(f"http://testserver/items/{item_id}/star")
+        assert json.loads(r.headers["HX-Trigger"])["toast"]["text"] == "Ajoutée aux favoris."
+        r = client.post(f"http://testserver/items/{item_id}/archive")
+        assert json.loads(r.headers["HX-Trigger"])["toast"]["text"] == "Archivée."
+    finally:
+        db.delete(item_id)

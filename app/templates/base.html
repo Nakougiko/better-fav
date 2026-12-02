@@ -13,6 +13,8 @@
 <script src="/static/app.js?v={{ asset_v }}" defer></script>
 </head>
 <body class="{% block body_class %}{% endblock %}">
+<div class="progress" aria-hidden="true"></div>
 {% block body %}{% endblock %}
+<div class="toasts" role="status" aria-live="polite"></div>
 </body>
 </html>
