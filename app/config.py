@@ -59,6 +59,12 @@ class Settings(BaseSettings):
     # sharper: sentence-transformers/paraphrase-multilingual-mpnet-base-v2.
     embed_model: str = "minishlab/potion-multilingual-128M"
     semantic_min: float = 0.35
+    # Item-to-item similarity (same model). Measured on a real library (250 items): from
+    # ~0.70 the same topic, below ~0.65 loose ("similar items" use 0.70); >= 0.85 often the
+    # same content ("possible duplicates", always suggested, never merged without
+    # confirmation: a series' "part 1 / part 2" also lands there).
+    similar_min: float = 0.70
+    duplicate_min: float = 0.85
     # Public address of this instance, for links in agent (MCP) answers. Optional.
     public_url: str = ""
 

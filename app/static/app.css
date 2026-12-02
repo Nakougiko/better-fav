@@ -335,3 +335,25 @@ a.button { display: inline-block; text-align: center; text-decoration: none; col
   padding: 6px 12px; font-size: 14px; font-weight: 500; }
 a.button:hover { background: var(--hover); }
 @media (max-width: 759px) { .exports { grid-template-columns: 1fr; } .exports .note { margin-bottom: 6px; } }
+
+/* ---------- Similar items, duplicate groups ---------- */
+
+.similar ul, .group { list-style: none; margin: 0; padding: 0; }
+.similar li a { display: flex; gap: 10px; align-items: center; padding: 6px 0; text-decoration: none; color: var(--ink); }
+.similar li a:hover .row-title { color: var(--accent); }
+.similar .thumb { width: 32px; }
+.similar .row-title { -webkit-line-clamp: 1; font-size: 14px; }
+.group-badge { font-size: 12px; font-weight: 500; color: var(--accent); background: var(--accent-soft);
+  border-radius: 4px; padding: 0 6px; }
+.group > li { border-left: 3px solid var(--accent-soft); padding: 4px 0 8px 12px; margin-bottom: 10px; }
+.group > li > a:first-child { font-weight: 500; }
+.group .points { margin-top: 4px; font-size: 14px; }
+.actions.small button { font-size: 12px; padding: 3px 8px; }
+.dups { padding: 14px 16px; border-bottom: 1px solid var(--line); background: var(--accent-soft); }
+.dups h2 { font-size: 14px; margin: 0 0 4px; }
+.dups .hint { margin: 0 0 10px; }
+.dup { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius-s); padding: 10px; margin-bottom: 8px; }
+.dup-items { display: flex; flex-direction: column; gap: 4px; margin-bottom: 8px; font-size: 14px; }
+.dup-items a { color: var(--ink); text-decoration: none; }
+.dup-items a:hover { color: var(--accent); }
+.dup .note { font-size: 12px; }

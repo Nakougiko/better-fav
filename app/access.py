@@ -222,6 +222,7 @@ def check_updates(request: Request):
 def save_advanced(request: Request, public_url: str = Form(""), timezone: str = Form(""),
                   workers: int = Form(2), whisper_model: str = Form("small"),
                   frames: int = Form(6), semantic_min: float = Form(0.35),
+                  similar_min: float = Form(0.70), duplicate_min: float = Form(0.85),
                   auto_update: bool = Form(False)):
     from zoneinfo import ZoneInfo
     error = None
@@ -236,5 +237,7 @@ def save_advanced(request: Request, public_url: str = Form(""), timezone: str = 
         runtime.set_value("whisper_model", whisper_model)
     runtime.set_value("frames_per_video", min(max(frames, 1), 10))
     runtime.set_value("semantic_min", min(max(semantic_min, 0.0), 0.9))
+    runtime.set_value("similar_min", min(max(similar_min, 0.5), 0.95))
+    runtime.set_value("duplicate_min", min(max(duplicate_min, 0.7), 0.99))
     db.set_setting("auto_update", "1" if auto_update else "0")
     return _render(request, "_set_advanced.html", {"saved": not error, "error": error})

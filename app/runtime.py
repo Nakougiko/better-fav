@@ -22,7 +22,8 @@ EDITABLE = {
     "llm_price_in": float, "llm_price_out": float,
     "language": str, "summary_language": str, "frames_per_video": int,
     "whisper_model": str, "workers": int, "timezone": str,
-    "semantic_min": float, "public_url": str, "api_token": str,
+    "semantic_min": float, "similar_min": float, "duplicate_min": float,
+    "public_url": str, "api_token": str,
 }
 _defaults = {name: getattr(settings, name) for name in EDITABLE}  # environment values
 

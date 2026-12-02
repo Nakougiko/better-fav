@@ -6,7 +6,7 @@ from datetime import UTC, datetime, timedelta
 
 from .config import settings
 
-SCHEMA_VERSION = 6
+SCHEMA_VERSION = 7
 JSON_LISTS = ("themes", "thumbs", "keywords", "key_points", "collections")
 
 TABLE = """
@@ -31,6 +31,8 @@ CREATE TABLE IF NOT EXISTS items (
     video_path  TEXT,                              -- relative to media_dir
     video_at    TEXT,                              -- when the video was stored (quota order)
     video_removed TEXT,                            -- why it was removed: archive/quota/...
+    group_id    INTEGER,                           -- duplicate of this item (its "principal")
+    key_points_orig TEXT,                          -- JSON, own key points before grouping
     thumbs      TEXT NOT NULL DEFAULT '[]',        -- JSON list, relative to media_dir
     notes       TEXT,                              -- free text written by the user
     starred     INTEGER NOT NULL DEFAULT 0,        -- "favori" flag
@@ -43,6 +45,8 @@ CREATE TABLE IF NOT EXISTS items (
 );
 CREATE INDEX IF NOT EXISTS items_status ON items(status);
 CREATE TABLE IF NOT EXISTS kv (key TEXT PRIMARY KEY, value TEXT NOT NULL);  -- runtime settings
+CREATE TABLE IF NOT EXISTS dup_dismissed (        -- "not duplicates", don't suggest again
+    a INTEGER NOT NULL, b INTEGER NOT NULL, PRIMARY KEY (a, b));
 CREATE TABLE IF NOT EXISTS embeddings (           -- semantic search vectors (float32)
     item_id INTEGER PRIMARY KEY, model TEXT NOT NULL, updated_at TEXT NOT NULL, vec BLOB NOT NULL);
 """
@@ -107,8 +111,10 @@ def init() -> None:
                 if col not in have:
                     c.execute(f"ALTER TABLE items ADD COLUMN {col} INTEGER NOT NULL DEFAULT 0")
             # v5: worker, llm_in, llm_out. v6: video_at, video_removed.
+            # v7: group_id, key_points_orig (duplicate groups).
             for col, typ in (("worker", "TEXT"), ("llm_in", "INTEGER"), ("llm_out", "INTEGER"),
-                             ("video_at", "TEXT"), ("video_removed", "TEXT")):
+                             ("video_at", "TEXT"), ("video_removed", "TEXT"),
+                             ("group_id", "INTEGER"), ("key_points_orig", "TEXT")):
                 if col not in have:
                     c.execute(f"ALTER TABLE items ADD COLUMN {col} {typ}")
             c.execute("UPDATE items SET video_at = created_at "
@@ -255,9 +261,10 @@ def _fts_query(q: str) -> str:
 
 # Sidebar views. Archived items only ever show up in "archived" (and never reach the agent).
 VIEWS = {
-    "all": "items.archived = 0",
-    "starred": "items.archived = 0 AND items.starred = 1",
-    "triage": "items.archived = 0 AND (items.status != 'done' OR items.themes = '[]')",
+    "all": "items.archived = 0 AND items.group_id IS NULL",
+    "starred": "items.archived = 0 AND items.group_id IS NULL AND items.starred = 1",
+    "triage": "items.archived = 0 AND items.group_id IS NULL "
+              "AND (items.status != 'done' OR items.themes = '[]')",
     "archived": "items.archived = 1",
 }
 # snippet() markers: control characters, so the HTML escaping in the template can't clash.
@@ -265,11 +272,16 @@ MARK_ON, MARK_OFF = "\x02", "\x03"
 
 
 def search(q: str = "", theme: str = "", collection: str = "", view: str = "all",
-           limit: int = 200, offset: int = 0, ids: list[int] | None = None) -> list[dict]:
+           limit: int = 200, offset: int = 0, ids: list[int] | None = None,
+           grouped: bool = False) -> list[dict]:
     """Items of a view, filtered. With a query: ranked by relevance (bm25), and each item
     carries `match`, the passage that matched with MARK_ON/MARK_OFF around the terms."""
-    cols, sql, args = "items.*", "", []
+    # group_size: how many duplicates are folded under this item.
+    cols = "items.*, (SELECT COUNT(*) FROM items g WHERE g.group_id = items.id) AS group_size"
+    sql, args = "", []
     where = [VIEWS.get(view, VIEWS["all"])]
+    if grouped:  # include folded duplicates (the caller maps them to their principal)
+        where[0] = where[0].replace("items.group_id IS NULL", "1")
     if q.strip():
         cols += (f", snippet(items_fts, -1, '{MARK_ON}', '{MARK_OFF}', '…', 14) AS match")
         sql += " JOIN items_fts ON items_fts.rowid = items.id"
@@ -307,7 +319,8 @@ def _counts(col: str) -> list[tuple[str, int]]:
     with connect() as c:
         rows = c.execute(
             f"SELECT value AS v, COUNT(*) AS n FROM items, json_each(items.{col}) "
-            "WHERE items.archived = 0 GROUP BY value ORDER BY n DESC, value"
+            "WHERE items.archived = 0 AND items.group_id IS NULL "
+            "GROUP BY value ORDER BY n DESC, value"
         )
         return [(r["v"], r["n"]) for r in rows]
 
@@ -389,3 +402,28 @@ def media_items() -> list[dict]:
 def delete_setting(key: str) -> None:
     with connect() as c:
         c.execute("DELETE FROM kv WHERE key=?", (key,))
+
+
+# ---------- Duplicate groups ----------
+
+def group_members(principal_id: int) -> list[dict]:
+    with connect() as c:
+        return [_row(r) for r in c.execute(
+            "SELECT * FROM items WHERE group_id = ? ORDER BY id", (principal_id,))]
+
+
+def group_sizes() -> dict[int, int]:
+    """principal id -> number of folded duplicates."""
+    with connect() as c:
+        return {r[0]: r[1] for r in c.execute(
+            "SELECT group_id, COUNT(*) FROM items WHERE group_id IS NOT NULL GROUP BY group_id")}
+
+
+def dismiss_pair(a: int, b: int) -> None:
+    with connect() as c:
+        c.execute("INSERT OR IGNORE INTO dup_dismissed(a, b) VALUES (?, ?)", (min(a, b), max(a, b)))
+
+
+def dismissed_pairs() -> set[tuple[int, int]]:
+    with connect() as c:
+        return {(r[0], r[1]) for r in c.execute("SELECT a, b FROM dup_dismissed")}

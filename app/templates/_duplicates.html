@@ -1,0 +1,28 @@
+<div id="dups">
+{% if pairs %}
+  <div class="dups">
+    <h2>Doublons possibles ({{ pairs|length }})</h2>
+    <p class="hint">Ces fiches semblent dire la même chose. En les regroupant, la plus complète reste visible ; l'autre ne garde que ce qu'elle ajoute (l'IA compare les points clés). Rien n'est supprimé, et tout se défait.</p>
+    {% for p in pairs %}{% set a, b = items[p.a], items[p.b] %}
+    <div class="dup">
+      <div class="dup-items">
+        {% for it in (a, b) %}
+        <a href="/f/{{ it.id }}" hx-get="/items/{{ it.id }}" hx-target="#detail" hx-push-url="/f/{{ it.id }}">
+          {{ it.title or it.url }}
+          {% if sizes.get(it.id) %}<span class="group-badge">groupe de {{ sizes[it.id] + 1 }}</span>{% endif %}
+        </a>
+        {% endfor %}
+      </div>
+      <div class="actions">
+        <button class="primary" hx-post="/doublons/regrouper" hx-vals='{"a": {{ p.a }}, "b": {{ p.b }}}'
+                hx-target="#dups" hx-swap="outerHTML" hx-disabled-elt="this">
+          {% if p.principal %}Rattacher au groupe{% else %}Regrouper{% endif %}</button>
+        <button hx-post="/doublons/ignorer" hx-vals='{"a": {{ p.a }}, "b": {{ p.b }}}'
+                hx-target="#dups" hx-swap="outerHTML">Pas des doublons</button>
+        <span class="note">{{ (p.similarity * 100)|round|int }} % de ressemblance</span>
+      </div>
+    </div>
+    {% endfor %}
+  </div>
+{% endif %}
+</div>

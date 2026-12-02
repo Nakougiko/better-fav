@@ -155,3 +155,47 @@ def get_summarizer() -> Summarizer:
         "openai": OpenAICompatSummarizer,
         "none": NoSummarizer,
     }[settings.llm_provider]()
+
+
+# ---------- Duplicates: what a video adds to what is already known ----------
+
+class NewPoints(BaseModel):
+    new_points: list[str] = Field(
+        description="The candidate points that add information, copied verbatim; empty if none")
+
+
+DEDUPE_SYSTEM = """Several saved videos say much the same thing. You get the key points already
+known (from the main video and others) and the key points of one more video. Return ONLY the
+candidate points that add something not already covered: another fact, number, tool, step,
+example or caveat. A point that rephrases a known one is not new. Copy kept points verbatim;
+do not merge, reword or invent. If the video adds nothing, return an empty list."""
+
+
+def new_points(known: list[str], candidate: list[str]) -> list[str]:
+    """The candidate key points that are not already in `known` (LLM; exact-match fallback
+    when no LLM is configured)."""
+    if not candidate:
+        return []
+    if not known:
+        return list(candidate)
+    text = ("Known points:\n" + "\n".join(f"- {p}" for p in known)
+            + "\n\nCandidate points:\n" + "\n".join(f"- {p}" for p in candidate))
+    if settings.llm_provider == "anthropic":
+        resp = anthropic.Anthropic(api_key=settings.anthropic_api_key or None).messages.parse(
+            model=settings.llm_model, max_tokens=2000, system=DEDUPE_SYSTEM,
+            messages=[{"role": "user", "content": text}], output_format=NewPoints)
+        if resp.stop_reason != "refusal" and resp.parsed_output:
+            return [p for p in resp.parsed_output.new_points if p.strip()]
+    elif settings.llm_provider == "openai":
+        r = httpx.post(
+            f"{settings.openai_base_url.rstrip('/')}/chat/completions", timeout=300,
+            headers={"Authorization": f"Bearer {settings.openai_api_key or 'none'}"},
+            json={"model": settings.llm_model, "response_format": {"type": "json_object"},
+                  "messages": [{"role": "system", "content": DEDUPE_SYSTEM
+                                + "\nAnswer with JSON: {\"new_points\": [...]}"},
+                               {"role": "user", "content": text}]})
+        r.raise_for_status()
+        content = r.json()["choices"][0]["message"]["content"]
+        return [p for p in NewPoints.model_validate_json(content).new_points if p.strip()]
+    seen = {" ".join(p.lower().split()) for p in known}
+    return [p for p in candidate if " ".join(p.lower().split()) not in seen]

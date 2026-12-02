@@ -1,3 +1,4 @@
+{% set members = group_members(it.id) %}
 <article class="item" data-id="{{ it.id }}">
   <a class="back" href="/" onclick="return closeDetail()">Retour à la liste</a>
 
@@ -8,6 +9,7 @@
       <span>{{ SOURCES.get(it.source, it.source) }}</span>
       <span>ajouté le {{ it.created_at|date }}</span>
       <a href="{{ it.url }}" target="_blank" rel="noopener">Voir l'original</a>
+      {% if members %}<span class="group-badge">Dit dans {{ members|length + 1 }} vidéos</span>{% endif %}
     </p>
     <div class="actions">
       <button hx-post="/items/{{ it.id }}/star" hx-target="#detail" aria-pressed="{{ 'true' if it.starred else 'false' }}"
@@ -23,6 +25,11 @@
     {% if it.video_removed and not it.video_path %}
     <p class="notice">Vidéo retirée {{ storage_status().reasons.get(it.video_removed, "") }} : la fiche garde tout le reste.
       <button hx-post="/items/{{ it.id }}/video" hx-target="#detail" hx-disabled-elt="this">Récupérer la vidéo</button></p>
+    {% endif %}
+    {% if it.group_id %}
+    <div class="notice">Doublon de <a href="/f/{{ it.group_id }}" hx-get="/items/{{ it.group_id }}" hx-target="#detail" hx-push-url="/f/{{ it.group_id }}">cette fiche</a> : ne sont gardés ici que les points qu'elle ajoute.
+      <div class="actions"><button hx-post="/groupes/{{ it.id }}/principale" hx-target="#detail" hx-disabled-elt="this">En faire la fiche principale</button>
+        <button hx-post="/groupes/{{ it.id }}/detacher" hx-target="#detail">Ce n'est pas un doublon</button></div></div>
     {% endif %}
     {% if it.archived %}<p class="notice">Archivée : elle n'apparaît plus dans la liste ni dans les réponses de l'agent.</p>{% endif %}
     {% if it.status == "error" %}{% set e = (it.error or "").split("\n", 1) %}
@@ -54,6 +61,30 @@
       <ul class="points">{% for p in it.key_points %}<li>{{ p }}</li>{% endfor %}</ul>
       {% endif %}
 
+      {% if members %}
+      <h2>Aussi dans {{ members|length }} autre{{ "s" if members|length > 1 }} vidéo{{ "s" if members|length > 1 }}</h2>
+      <ul class="group">
+        {% for m in members %}
+        <li>
+          <a href="/f/{{ m.id }}" hx-get="/items/{{ m.id }}" hx-target="#detail" hx-push-url="/f/{{ m.id }}">{{ m.author or m.title or m.url }}</a>
+          <a class="note" href="{{ m.url }}" target="_blank" rel="noopener">original</a>
+          {% if m.archived %}<span class="note">archivée</span>{% endif %}
+          {% if m.key_points %}<ul class="points">{% for p in m.key_points %}<li>{{ p }}</li>{% endfor %}</ul>
+          {% else %}<p class="note">N'apporte rien de nouveau.</p>{% endif %}
+          <div class="actions small">
+            <button hx-post="/groupes/{{ m.id }}/principale" hx-target="#detail" hx-disabled-elt="this">En faire la principale</button>
+            <button hx-post="/groupes/{{ m.id }}/detacher" hx-target="#detail">Détacher</button>
+          </div>
+        </li>
+        {% endfor %}
+      </ul>
+      {% set useless = members|rejectattr("key_points")|rejectattr("archived")|list %}
+      {% if useless %}
+      <button hx-post="/groupes/{{ it.id }}/archiver-inutiles" hx-target="#detail"
+              hx-confirm="Archiver {{ useless|length }} vidéo{{ 's' if useless|length > 1 }} qui n'apporte{{ 'nt' if useless|length > 1 }} rien ? Leur vidéo sera retirée.">Archiver {{ useless|length }} vidéo{{ "s" if useless|length > 1 }} qui n'apporte{{ "nt" if useless|length > 1 }} rien</button>
+      {% endif %}
+      {% endif %}
+
       <h2><label for="notes-{{ it.id }}">Mes notes</label></h2>
       <form class="notes" hx-post="/items/{{ it.id }}/notes" hx-trigger="input changed delay:800ms from:textarea, focusout"
             hx-target="find .saved" hx-swap="innerHTML">
@@ -72,6 +103,8 @@
       <h2>Collections</h2>
       <p class="collections">{% for c in it.collections %}<a href="/?collection={{ c|urlencode }}">{{ c }}</a>{% endfor %}</p>
       {% endif %}
+
+      {% if it.status == "done" %}<div hx-get="/items/{{ it.id }}/similar" hx-trigger="load" hx-swap="outerHTML"></div>{% endif %}
 
       {% if it.screen_text %}
       <details><summary>Texte à l'écran</summary><div class="longtext">{{ it.screen_text }}</div></details>

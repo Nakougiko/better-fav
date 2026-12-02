@@ -100,3 +100,39 @@ def loop(stop: threading.Event) -> None:
             log.exception("embedding failed")
             stop.wait(300)
         stop.wait(settings.poll_seconds)
+
+
+def _row_of(item_id: int) -> tuple[numpy.ndarray, numpy.ndarray, numpy.ndarray | None]:
+    ids, matrix = _matrix()
+    where = numpy.nonzero(ids == item_id)[0]
+    return ids, matrix, (matrix[where[0]] if len(where) and matrix is not None else None)
+
+
+def neighbours(item_id: int, minimum: float, k: int = 20) -> list[tuple[int, float]]:
+    """Items whose meaning is closest to this one (itself excluded), above `minimum`."""
+    ids, matrix, vec = _row_of(item_id)
+    if vec is None:
+        return []
+    scores = matrix @ vec
+    best = numpy.argsort(-scores)[:k + 1]
+    return [(int(ids[i]), float(scores[i])) for i in best
+            if ids[i] != item_id and scores[i] >= minimum]
+
+
+def close_pairs(candidates: set[int], minimum: float) -> list[tuple[float, int, int]]:
+    """All pairs among `candidates` at or above `minimum`, most similar first. Computed
+    block by block: memory stays small even for a large library."""
+    ids, matrix = _matrix()
+    if matrix is None:
+        return []
+    keep = numpy.array([i in candidates for i in ids])
+    sub_ids, sub = ids[keep], matrix[keep]
+    pairs = []
+    for start in range(0, len(sub_ids), 512):
+        scores = sub[start:start + 512] @ sub.T
+        rows, cols = numpy.nonzero(scores >= minimum)
+        for r, c in zip(rows, cols, strict=True):
+            a, b = int(sub_ids[start + r]), int(sub_ids[c])
+            if a < b:
+                pairs.append((float(scores[r, c]), a, b))
+    return sorted(pairs, reverse=True)

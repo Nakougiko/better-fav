@@ -7,7 +7,7 @@ from mcp.server.mcpserver import MCPServer
 from mcp.server.transport_security import TransportSecuritySettings
 from pydantic import Field
 
-from . import db, search
+from . import db, duplicates, search
 from .config import settings
 
 mcp = MCPServer(
@@ -18,7 +18,9 @@ mcp = MCPServer(
         "whenever the user asks to recall advice, tips, ideas, tools or resources they saved "
         "(\"what were those design tips I saved?\"). Search with natural-language queries "
         "or keywords; results are ranked by meaning and exact words. Base your answer on the "
-        "key points and summaries, and give the original link of the posts you rely on."
+        "key points and summaries, and give the original link of the posts you rely on. "
+        "A post 'said_in_videos' N times is advice repeated by several creators: worth "
+        "saying. 'related' lists other posts on the same topic: mention them when useful."
     ),
 )
 
@@ -27,7 +29,7 @@ def _page(item_id: int) -> str | None:
     return f"{settings.public_url.rstrip('/')}/f/{item_id}" if settings.public_url else None
 
 
-def _brief(it: dict) -> dict:
+def _brief(it: dict, related: int = 3) -> dict:
     out = {
         "id": it["id"], "title": it["title"], "author": it["author"], "source": it["source"],
         "url": it["url"], "themes": it["themes"], "keywords": it["keywords"],
@@ -39,6 +41,14 @@ def _brief(it: dict) -> dict:
         out["my_notes"] = it["notes"]
     if page := _page(it["id"]):
         out["page"] = page
+    # Duplicates folded under this post: how many videos say it, and what each adds.
+    if members := [m for m in db.group_members(it["id"]) if not m["archived"]]:
+        out["said_in_videos"] = len(members) + 1
+        out["also_in"] = [{"url": m["url"], "author": m["author"],
+                           "adds": m["key_points"]} for m in members]
+    # Closest other posts by meaning (strict threshold: only clearly related ones).
+    if related and (close := duplicates.similar(it["id"], k=related)):
+        out["related"] = [{"id": s["id"], "title": s["title"]} for s in close]
     return out
 
 
@@ -65,8 +75,19 @@ def get_favorite(item_id: Annotated[int, Field(description="id from search_favor
     it = db.get(item_id)
     if it is None or it["archived"]:
         raise ValueError(f"No saved post with id {item_id}")
-    return {**_brief(it), "caption": it["description"], "screen_text": it["screen_text"],
+    return {**_brief(it, related=5), "caption": it["description"],
+            "screen_text": it["screen_text"],
             "transcript": it["transcript"], "duration_seconds": it["duration"]}
+
+
+@mcp.tool(annotations={"readOnlyHint": True}, structured_output=False)
+def similar_favorites(
+    item_id: Annotated[int, Field(description="id from search_favorites")],
+    limit: Annotated[int, Field(ge=1, le=10)] = 5,
+) -> list[dict]:
+    """Other saved posts on the same topic as this one (by meaning, strict threshold):
+    to gather everything the user kept about a subject."""
+    return [_brief(s, related=0) for s in duplicates.similar(item_id, k=limit)]
 
 
 @mcp.tool(annotations={"readOnlyHint": True}, structured_output=False)

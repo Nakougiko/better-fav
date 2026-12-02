@@ -25,6 +25,7 @@ from . import (
     access,
     auth,
     db,
+    duplicates,
     export,
     mcp_server,
     pipeline,
@@ -83,6 +84,7 @@ templates = Jinja2Templates(directory=Path(__file__).parent / "templates")
 app.state.templates = templates
 app.include_router(access.router)
 app.include_router(export.router)
+app.include_router(duplicates.router)
 
 
 def token_ok(authorization: str, x_api_key: str) -> bool:
@@ -264,9 +266,19 @@ def _page(request: Request, f: Filters, current: dict | None = None):
     return templates.TemplateResponse(request, "index.html", {
         "f": f, "items": search.find(f.q, f.theme, f.collection, f.view, PAGE),
         "offset": PAGE, "current": current, "themes": db.theme_counts(),
-        "collections": db.collection_counts(), "views": db.view_counts(),
+        "collections": db.collection_counts(), "views": _view_counts(),
         "counts": db.status_counts(),
     })
+
+
+def _view_counts() -> dict[str, int]:
+    """Sidebar counts; "À trier" includes the duplicate suggestions to confirm."""
+    counts = db.view_counts()
+    try:
+        counts["triage"] += duplicates.suggestion_count()
+    except Exception:  # vectors not ready yet...
+        log.exception("duplicate suggestions unavailable")
+    return counts
 
 
 def _item_or_404(item_id: int) -> dict:
@@ -332,8 +344,12 @@ def star(request: Request, item_id: int):
 def archive(request: Request, item_id: int):
     db.toggle(item_id, "archived")
     it = db.get(item_id)
-    if it and it["archived"] and it["video_path"]:
-        storage.remove_video(it, "archive")  # archived = out of the way: its video goes
+    # A group's principal carries its duplicates along (they say the same thing).
+    for x in [it] + db.group_members(item_id):
+        if x["archived"] != it["archived"]:
+            db.update(x["id"], archived=it["archived"])
+        if it["archived"] and x["video_path"]:
+            storage.remove_video(db.get(x["id"]), "archive")  # archived: its video goes
     return _detail(request, item_id)
 
 
@@ -400,6 +416,7 @@ def edit_tags(request: Request, item_id: int, field: str,
 @app.delete("/items/{item_id}", response_class=HTMLResponse)
 def delete_item(item_id: int):
     _item_or_404(item_id)
+    duplicates.release_group(item_id)  # its duplicates become standalone items again
     db.delete(item_id)
     pipeline.delete_media(item_id)
     return HTMLResponse(
@@ -633,6 +650,7 @@ def downloader_status() -> dict:
             "trouble": updater.downloader_trouble()}
 
 
+templates.env.globals.update(group_members=db.group_members)
 templates.env.globals.update(downloader_status=downloader_status,
                              backup_status=export.backup_status)
 templates.env.globals.update(queue_status=queue_status, config=settings,
