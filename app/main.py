@@ -804,8 +804,8 @@ MONTHS_SHORT = ["janv.", "févr.", "mars", "avr.", "mai", "juin", "juil.", "aoû
 def _money(dollars: float) -> str:
     if dollars == 0:
         return "0 $"
-    if dollars < 0.01:
-        return "< 0,01 $"
+    if dollars < 0.01:  # per-item costs: show the useful digits (0,0012 $)
+        return f"{dollars:.4f} $".replace(".", ",")
     return f"{dollars:.2f} $".replace(".", ",")
 
 
@@ -818,9 +818,20 @@ def usage_status() -> dict:
     stats = db.usage_stats(weeks[0].isoformat())
     price = lambda r: ((r["i"] or 0) * settings.llm_price_in  # noqa: E731
                        + (r["o"] or 0) * settings.llm_price_out) / 1e6
-    months = [{"label": f"{MONTHS_SHORT[int(r['m'][5:7]) - 1]} {r['m'][:4]}", "key": r["m"],
-               "cost": price(r), "n": r["n"]} for r in stats["months"]]
+    measured = {r["m"]: {"cost": price(r), "n": r["n"]} for r in stats["months"]}
+    n_measured = sum(m["n"] for m in measured.values())
+    # Summaries made before tokens were recorded: the measured average per item stands in.
+    avg = sum(m["cost"] for m in measured.values()) / n_measured if n_measured else 0.001
+    untracked = db.untracked_by_month()
+    months = []
+    for key in sorted(set(measured) | set(untracked)):
+        m, u = measured.get(key, {"cost": 0, "n": 0}), untracked.get(key, 0)
+        months.append({"label": f"{MONTHS_SHORT[int(key[5:7]) - 1]} {key[:4]}", "key": key,
+                       "cost": m["cost"] + u * avg, "n": m["n"] + u, "estimated": u})
     this_month = next((m for m in months if m["key"] == today.isoformat()[:7]), None)
+    ledger = db.spend_by_month()
+    exact = sum(price(v) for v in ledger.values())
+    since = db.get_setting("spend_since")
     counts = [0] * len(weeks)
     for created in stats["added"]:
         d = datetime.fromisoformat(created).astimezone(ZoneInfo(settings.timezone)).date()
@@ -831,11 +842,13 @@ def usage_status() -> dict:
     week_rows = [{"label": f"{w.day} {MONTHS_SHORT[w.month - 1]}", "n": n}
                  for w, n in zip(weeks, counts, strict=True)]
     total = sum(m["cost"] for m in months)
-    n_summaries = sum(m["n"] for m in months)
     return {
-        "month_cost": _money(this_month["cost"] if this_month else 0),
-        "total_cost": _money(total),
-        "per_item": _money(total / n_summaries) if n_summaries else "0 $",
+        "month_cost": ("≈ " if this_month and this_month["estimated"] else "")
+                      + _money(this_month["cost"] if this_month else 0),
+        "total_cost": ("≈ " if untracked else "") + _money(total),
+        "per_item": _money(avg) if n_measured else "–",
+        "estimated": sum(untracked.values()), "measured": n_measured,
+        "exact": _money(exact), "exact_since": _date(since[:10]) if since else "",
         "months": months[-6:], "max_cost": max([m["cost"] for m in months[-6:]] or [0]) or 1,
         "money": _money,
         "weeks": week_rows, "max_week": max(counts) or 1, "week_total": sum(counts),

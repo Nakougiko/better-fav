@@ -194,3 +194,11 @@ def test_usage_tab_guide_and_account_menu(client):
     client.post("http://testserver/accueil/masquer-guide")
     assert "Bien démarrer" not in client.get("http://testserver/").text
     db.delete_setting("guide_hidden")
+
+
+def test_every_ai_call_is_counted():
+    from app import db
+    before = db.spend_by_month().get(db.now()[:7], {"i": 0, "o": 0, "n": 0})
+    db.add_spend(1000, 200)
+    after = db.spend_by_month()[db.now()[:7]]
+    assert (after["i"] - before["i"], after["o"] - before["o"], after["n"] - before["n"]) == (1000, 200, 1)

@@ -11,6 +11,7 @@ import anthropic
 import httpx
 from pydantic import BaseModel, Field
 
+from . import db
 from .config import settings
 
 log = logging.getLogger(__name__)
@@ -105,6 +106,7 @@ class AnthropicSummarizer:
             output_format=Summary,
         )
         usage = (resp.usage.input_tokens, resp.usage.output_tokens)
+        db.add_spend(*usage)
         if resp.stop_reason == "refusal":
             log.warning("summary refused (request %s)", resp._request_id)
             return None, usage
@@ -141,6 +143,7 @@ class OpenAICompatSummarizer:
         body = r.json()
         u = body.get("usage") or {}
         usage = (u.get("prompt_tokens", 0), u.get("completion_tokens", 0))
+        db.add_spend(*usage)
         return Summary.model_validate_json(body["choices"][0]["message"]["content"]), usage
 
 
@@ -184,6 +187,7 @@ def new_points(known: list[str], candidate: list[str]) -> list[str]:
         resp = anthropic.Anthropic(api_key=settings.anthropic_api_key or None).messages.parse(
             model=settings.llm_model, max_tokens=2000, system=DEDUPE_SYSTEM,
             messages=[{"role": "user", "content": text}], output_format=NewPoints)
+        db.add_spend(resp.usage.input_tokens, resp.usage.output_tokens)
         if resp.stop_reason != "refusal" and resp.parsed_output:
             return [p for p in resp.parsed_output.new_points if p.strip()]
     elif settings.llm_provider == "openai":
@@ -195,6 +199,8 @@ def new_points(known: list[str], candidate: list[str]) -> list[str]:
                                 + "\nAnswer with JSON: {\"new_points\": [...]}"},
                                {"role": "user", "content": text}]})
         r.raise_for_status()
+        u = r.json().get("usage") or {}
+        db.add_spend(u.get("prompt_tokens", 0), u.get("completion_tokens", 0))
         content = r.json()["choices"][0]["message"]["content"]
         return [p for p in NewPoints.model_validate_json(content).new_points if p.strip()]
     seen = {" ".join(p.lower().split()) for p in known}

@@ -974,7 +974,7 @@ button.copied, button.copied:hover { color: #1f7a50; border-color: color-mix(in 
 .set-card:has(.vbars) { padding-bottom: 34px; }
 
 .hbars { display: flex; flex-direction: column; gap: 8px; margin-top: 10px; }
-.hbar { display: grid; grid-template-columns: 84px minmax(0, 1fr) 72px; gap: 10px; align-items: center; font-size: 13px; }
+.hbar { display: grid; grid-template-columns: 84px minmax(0, 1fr) 90px; gap: 10px; align-items: center; font-size: 13px; }
 .hbar-label { color: var(--muted); }
 .hbar-track { height: 10px; }
 .hbar-fill { display: block; height: 100%; min-width: 2px; background: var(--accent); border-radius: 0 4px 4px 0; }

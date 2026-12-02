@@ -3,7 +3,7 @@
   <div class="tiles">
     <div class="tile"><span class="tile-label">Fiches prêtes</span><span class="tile-value">{{ c.get("done", 0) }}</span></div>
     <div class="tile"><span class="tile-label">Coût de l'IA ce mois-ci</span><span class="tile-value">{{ u.month_cost }}</span><span class="tile-sub">estimé</span></div>
-    <div class="tile"><span class="tile-label">Coût moyen par fiche</span><span class="tile-value">{{ u.per_item }}</span></div>
+    <div class="tile"><span class="tile-label">Coût de l'IA, au total</span><span class="tile-value">{{ u.total_cost }}</span><span class="tile-sub">{{ u.per_item }} par fiche en moyenne</span></div>
     <div class="tile"><span class="tile-label">Espace des vidéos</span><span class="tile-value">{{ st.usage.videos|size }}</span>
       <span class="tile-sub">{% if st.quota %}sur {{ st.usage.quota|size }}{% else %}sans limite{% endif %}</span></div>
   </div>
@@ -17,18 +17,20 @@
   <section class="set-card">
     <h3>Coût des résumés, par mois d'ajout</h3>
     {% if u.months %}
-    <p class="note">{{ u.total_cost }} au total. Estimé d'après la longueur des textes envoyés à l'IA et le prix du modèle (onglet Résumés, « Prix du modèle »). Refaire un résumé remplace son coût.</p>
+    <p class="note">{{ u.total_cost }} au total, d'après ce que l'IA a lu et écrit pour chaque fiche et le prix du modèle (onglet Résumés, « Prix du modèle »).
+      {% if u.estimated %}{{ u.estimated }} fiches résumées avant que Better Fav compte cela sont estimées d'après la moyenne des {{ u.measured }} autres (≈).{% endif %}</p>
     <div class="hbars" role="table" aria-label="Coût des résumés par mois">
       {% for m in u.months %}
       <div class="hbar" role="row">
         <span class="hbar-label" role="rowheader">{{ m.label }}</span>
         <span class="hbar-track" role="cell" title="{{ m.label }} : {{ u.money(m.cost) }} pour {{ m.n }} fiche{{ 's' if m.n > 1 }}">
           <span class="hbar-fill" style="width: {{ (100 * m.cost / u.max_cost)|round(1) }}%"></span></span>
-        <span class="hbar-value" role="cell">{{ u.money(m.cost) }}</span>
+        <span class="hbar-value" role="cell">{{ "≈ " if m.estimated }}{{ u.money(m.cost) }}</span>
       </div>
       {% endfor %}
     </div>
     {% else %}<p class="note">Aucun résumé pour l'instant.</p>{% endif %}
+    {% if u.exact_since %}<p class="note">Depuis le {{ u.exact_since }}, chaque appel à l'IA est compté exactement (résumés, doublons, nouveaux résumés) : {{ u.exact }}. La facture de ton fournisseur reste la référence.</p>{% endif %}
   </section>
 
   <section class="set-card">

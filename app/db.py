@@ -508,3 +508,32 @@ def usage_stats(since: str) -> dict:
         added = [r[0] for r in c.execute(
             "SELECT created_at FROM items WHERE created_at >= ? AND deleted_at IS NULL", (since,))]
     return {"months": months, "added": added}
+
+
+# ---------- AI spending ledger: every call, by month (exact, from the API's own counts) ----------
+
+def add_spend(tokens_in: int, tokens_out: int) -> None:
+    key = "spend:" + now()[:7]
+    with connect() as c:
+        row = c.execute("SELECT value FROM kv WHERE key=?", (key,)).fetchone()
+        cur = json.loads(row["value"]) if row else {"i": 0, "o": 0, "n": 0}
+        cur = {"i": cur["i"] + (tokens_in or 0), "o": cur["o"] + (tokens_out or 0),
+               "n": cur["n"] + 1}
+        c.execute("INSERT INTO kv(key, value) VALUES (?, ?) "
+                  "ON CONFLICT(key) DO UPDATE SET value=excluded.value", (key, json.dumps(cur)))
+        if not c.execute("SELECT 1 FROM kv WHERE key='spend_since'").fetchone():
+            c.execute("INSERT INTO kv(key, value) VALUES ('spend_since', ?)", (now(),))
+
+
+def spend_by_month() -> dict[str, dict]:
+    with connect() as c:
+        return {r["key"][6:]: json.loads(r["value"])
+                for r in c.execute("SELECT key, value FROM kv WHERE key LIKE 'spend:%'")}
+
+
+def untracked_by_month() -> dict[str, int]:
+    """Summarized items whose tokens were never recorded (made before tracking), by month."""
+    with connect() as c:
+        return {r["m"]: r["n"] for r in c.execute(
+            "SELECT substr(created_at, 1, 7) AS m, COUNT(*) AS n FROM items WHERE status='done' "
+            "AND llm_in IS NULL AND summary IS NOT NULL AND deleted_at IS NULL GROUP BY m")}
