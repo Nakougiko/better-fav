@@ -89,7 +89,16 @@ function toast(text, kind = "ok", undo = "") {
   if (undo) {  // a toggle: "Annuler" sends it again and shows the restored detail
     const b = document.createElement("button");
     b.textContent = "Annuler";
-    b.onclick = () => { t.remove(); htmx.ajax("POST", undo, { target: "#detail", swap: "innerHTML" }); };
+    b.onclick = () => {
+      t.remove();
+      // From the item: show it restored. From the list (a swipe): put the row back.
+      if (document.body.classList.contains("show-detail") || !isPhone()) {
+        htmx.ajax("POST", undo, { target: "#detail", swap: "innerHTML" });
+      } else {
+        htmx.ajax("POST", undo, { swap: "none" })
+          .then(() => htmx.ajax("GET", "/items" + location.search, { target: "#list" }));
+      }
+    };
     t.append(b);
   }
   box.append(t);
@@ -252,4 +261,57 @@ document.addEventListener("click", e => {
 });
 document.addEventListener("htmx:afterSwap", e => {
   if (e.detail.target.id === "pal-results") palOptions()[0]?.classList.add("is-active");
+});
+
+// ---------- Lot 3: phone ----------
+
+// The compact media card opens the player (or the photos) in place.
+function openMedia(btn) {
+  const fig = btn.closest(".media");
+  fig.classList.add("is-open");
+  fig.querySelector("video")?.play().catch(() => {});
+}
+
+function focusNotes(id) {
+  const box = document.getElementById("notes-" + id);
+  box?.scrollIntoView({ block: "center", behavior: "smooth" });
+  box?.focus({ preventScroll: true });
+}
+
+// The active filter chip is in view when the page opens.
+if (isPhone()) document.querySelector(".chips [aria-current]")?.scrollIntoView({ inline: "center", block: "nearest" });
+
+// Swipe a row to the left to archive it (phone; "Annuler" in the toast puts it back).
+let swipe = null;
+const SWIPE_AT = 96;
+document.addEventListener("touchstart", e => {
+  const row = e.target.closest("#list .row");
+  if (!row || !isPhone() || document.querySelector(".search input[name=view]")?.value === "archived") return;
+  swipe = { row, x: e.touches[0].clientX, y: e.touches[0].clientY, dx: 0, axis: null };
+}, { passive: true });
+document.addEventListener("touchmove", e => {
+  if (!swipe) return;
+  const dx = e.touches[0].clientX - swipe.x, dy = e.touches[0].clientY - swipe.y;
+  if (!swipe.axis && Math.hypot(dx, dy) > 10) swipe.axis = Math.abs(dx) > Math.abs(dy) ? "x" : "y";
+  if (swipe.axis !== "x") return;
+  swipe.dx = Math.min(0, dx);
+  swipe.row.style.transform = `translateX(${swipe.dx}px)`;
+  swipe.row.classList.toggle("swipe-armed", swipe.dx < -SWIPE_AT);
+}, { passive: true });
+document.addEventListener("touchend", () => {
+  if (!swipe) return;
+  const { row, dx, axis } = swipe;
+  swipe = null;
+  if (axis !== "x") return;
+  row.style.transition = "transform .2s ease";
+  if (dx < -SWIPE_AT) {
+    row.style.transform = "translateX(-105%)";
+    const id = row.id.replace("row-", "");
+    htmx.ajax("POST", `/items/${id}/archive`, { swap: "none" })
+      .then(() => setTimeout(() => document.getElementById(row.id)?.remove(), 120));
+  } else {
+    row.style.transform = "";
+    row.classList.remove("swipe-armed");
+    setTimeout(() => { row.style.transition = ""; }, 220);
+  }
 });

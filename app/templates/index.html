@@ -30,6 +30,22 @@
       <input type="hidden" name="sort" value="{{ f.sort }}">
     </form>
 
+    {# Phone: the filters as a row of chips that scrolls sideways. #}
+    <nav class="chips" aria-label="Filtres rapides" hx-boost="true">
+      {% for v, label in [("all", "Tout"), ("starred", "Favoris"), ("triage", "À trier"), ("archived", "Archives")] %}
+      <a href="/?{{ f.query(view=v, theme='', collection='', q='') }}"
+         {% if f.view == v and not f.theme and not f.collection %}aria-current="page"{% endif %}>
+        {%- if v == "starred" %}{{ icon("star", 15) }}{% endif %}{{ label }}
+        {%- if v == "triage" and views.triage %}<b class="chip-n">{{ views.triage }}</b>{% endif %}</a>
+      {% endfor %}
+      {% for t, n in themes %}
+      <a href="/?{{ f.query(theme='' if t == f.theme else t, q='') }}" {% if t == f.theme %}aria-current="true"{% endif %}><span class="dot" style="background: {{ t|theme_color }}"></span>{{ t }}</a>
+      {% endfor %}
+      {% for c, n in collections %}
+      <a href="/?{{ f.query(collection='' if c == f.collection else c, q='') }}" {% if c == f.collection %}aria-current="true"{% endif %}>{{ icon("folder", 15) }}{{ c }}</a>
+      {% endfor %}
+    </nav>
+
     <nav class="filters" id="filters" hx-boost="true">
       <ul class="views">
         {% for v, label, ico in [("all", "Bibliothèque", "library"), ("starred", "Favoris", "star"), ("triage", "À trier", "inbox"), ("archived", "Archives", "archive")] %}
@@ -83,6 +99,15 @@
 
   <div class="scrim" onclick="closeDetail()"></div>
 </div>
+
+<nav class="tabbar" aria-label="Navigation">
+  <a href="/" {% if f.view == "all" and not f.theme and not f.collection and not f.q %}aria-current="page"{% endif %}>{{ icon("library", 22) }}<span>Bibliothèque</span></a>
+  <button type="button" onclick="openPalette()">{{ icon("search", 22) }}<span>Chercher</span></button>
+  <button type="button" class="tab-add" onclick="openAdd()" aria-label="Ajouter un lien"><span class="plus">{{ icon("plus", 24) }}</span></button>
+  <a href="/?view=triage" {% if f.view == "triage" %}aria-current="page"{% endif %}>{{ icon("inbox", 22) }}<span>À trier</span>
+    {%- if views.triage %}<b class="tab-badge">{{ views.triage }}</b>{% endif %}</a>
+  <a href="/reglages">{{ icon("settings", 22) }}<span>Réglages</span></a>
+</nav>
 
 <dialog class="dialog add-dialog" id="add-dialog" aria-labelledby="add-title">
   <form hx-post="/items" hx-target="#add-result" hx-on::after-swap="addDone(this)">

@@ -3,11 +3,11 @@
   <div class="item-bar">
     <a class="icon back" href="/" onclick="return closeDetail()" aria-label="Retour à la liste">{{ icon("chevron-left", 22) }}</a>
     <span class="crumb">{{ it.themes|join(", ") }}</span>
-    <button class="icon{{ ' on' if it.starred }}" hx-post="/items/{{ it.id }}/star" hx-target="#detail"
+    <button class="icon wide-only{{ ' on' if it.starred }}" hx-post="/items/{{ it.id }}/star" hx-target="#detail"
             aria-pressed="{{ 'true' if it.starred else 'false' }}" aria-label="Favori" title="Favori">{{ icon("star") }}</button>
-    <button class="icon" hx-post="/items/{{ it.id }}/archive" hx-target="#detail"
+    <button class="icon wide-only" hx-post="/items/{{ it.id }}/archive" hx-target="#detail"
             aria-label="{{ 'Désarchiver' if it.archived else 'Archiver' }}" title="{{ 'Désarchiver' if it.archived else 'Archiver' }}">{{ icon("unarchive" if it.archived else "archive") }}</button>
-    <a class="icon" href="{{ it.url }}" target="_blank" rel="noopener" aria-label="Ouvrir l'original" title="Ouvrir l'original">{{ icon("external") }}</a>
+    <a class="icon wide-only" href="{{ it.url }}" target="_blank" rel="noopener" aria-label="Ouvrir l'original" title="Ouvrir l'original">{{ icon("external") }}</a>
     <button class="icon" popovertarget="menu-{{ it.id }}" aria-label="Plus d'actions" title="Plus d'actions">{{ icon("more") }}</button>
     <div class="menu" popover id="menu-{{ it.id }}">
       {% if it.status == "error" %}
@@ -47,6 +47,13 @@
   <div class="item-body">
     {% if it.video_path or it.thumbs %}
     <figure class="media">
+      {# Phone: a compact card first; the player (or the photos) opens on a tap. #}
+      {% set cover = it.thumbs[1] if it.thumbs|length > 1 else (it.thumbs[0] if it.thumbs else None) %}
+      <button type="button" class="media-card" onclick="openMedia(this)">
+        <span class="media-card-thumb">{% if cover %}<img src="/media/{{ cover }}" alt="" loading="lazy">{% endif %}{{ icon("play" if it.video_path else "image", 20) }}</span>
+        <span class="media-card-text"><strong>{{ "Regarder la vidéo" if it.video_path else ("Voir les " ~ it.thumbs|length ~ " photos" if it.thumbs|length > 1 else "Voir la photo") }}</strong>
+          <span class="note">{{ SOURCES.get(it.source, it.source) }}</span></span>
+      </button>
       {% if it.video_path %}
         <video src="/media/{{ it.video_path }}" controls preload="metadata" playsinline
                {% if it.thumbs %}poster="/media/{{ it.thumbs[1] if it.thumbs|length > 1 else it.thumbs[0] }}"{% endif %}></video>
@@ -124,6 +131,14 @@
      </div>
     </div>
   </div>
+
+  <nav class="item-dock" aria-label="Actions sur la fiche">
+    <button class="{{ 'on' if it.starred }}" hx-post="/items/{{ it.id }}/star" hx-target="#detail"
+            aria-pressed="{{ 'true' if it.starred else 'false' }}">{{ icon("star", 22) }}<span>Favori</span></button>
+    <button type="button" onclick="focusNotes({{ it.id }})">{{ icon("pencil", 22) }}<span>Note</span></button>
+    <button hx-post="/items/{{ it.id }}/archive" hx-target="#detail">{{ icon("unarchive" if it.archived else "archive", 22) }}<span>{{ "Désarchiver" if it.archived else "Archiver" }}</span></button>
+    <a href="{{ it.url }}" target="_blank" rel="noopener">{{ icon("external", 22) }}<span>Original</span></a>
+  </nav>
 
   <datalist id="known-themes">{% for t in known_themes() %}<option value="{{ t }}">{% endfor %}</datalist>
 </article>
