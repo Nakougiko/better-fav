@@ -332,12 +332,14 @@ def tiktok_export_links(data) -> dict[str, list[str]]:
     def walk(node, path: str):
         if isinstance(node, dict):
             for k, v in node.items():
+                # Only posts: the export also lists favorite sounds, hashtags and effects.
                 if (k.lower() in ("link", "videolink", "url") and isinstance(v, str)
-                        and "tiktok" in v):
-                    # Likes live under "Like List" -> "ItemFavoriteList" (sic): test it first.
-                    if "like list" in path or "/likes" in path:
+                        and pipeline.TIKTOK_ID_RE.search(v)):
+                    # By section name. Not "likes" alone: the top level is "Likes and
+                    # Favorites". Likes are under "Like List" -> "ItemFavoriteList" (sic).
+                    if "/like list" in path:
                         found["likes"].append(v)
-                    elif "favorite" in path:
+                    elif "/favorite videos" in path:
                         found["favorites"].append(v)
                 else:
                     walk(v, f"{path}/{k.lower()}")

@@ -34,7 +34,7 @@ def canonical_url(url: str) -> str:
                                 headers={"User-Agent": "Mozilla/5.0"}).url)
         except httpx.HTTPError:
             return url
-    if "tiktok.com/" in url or "instagram.com/" in url:
+    if re.search(r"tiktokv?\.com/|instagram\.com/", url):
         url = url.split("?")[0].rstrip("/")
     return url
 
