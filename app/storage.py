@@ -4,6 +4,7 @@ Everything needed to find an idea again (summary, key points, transcript, on-scr
 frames) weighs ~50x less than the video, so videos are the only thing ever removed. An
 item whose video was removed keeps everything else and can get its video back while the
 original is still online."""
+import json
 import logging
 import shutil
 import threading
@@ -179,3 +180,98 @@ def recover(item_id: int) -> None:
         shutil.rmtree(tmp, ignore_errors=True)
     db.update(item_id, video_path=str(Path(str(item_id)) / "video.mp4").replace("\\", "/"),
               video_removed=None, video_at=db.now())
+
+
+# ---------- Lightening the videos already kept ----------
+# Each video is downloaded again in its lightest version and replaces the old one only if
+# it is clearly smaller. One at a time, during the hours allowed for analysis, with a pause
+# in between: no load spike, no burst of requests to the platforms.
+
+LIGHTEN = "lighten"            # progress of the current run (JSON)
+LIGHTENED = "lightened_ids"    # items already handled by a previous run (JSON list)
+LIGHTEN_PAUSE = 20             # seconds between two videos
+MIN_GAIN = 0.10                # keep the new file only if at least 10 % smaller
+
+
+def _ids(key: str) -> list[int]:
+    return json.loads(db.get_setting(key) or "[]")
+
+
+def lighten_candidates() -> list[int]:
+    done = set(_ids(LIGHTENED))
+    return [it["id"] for it in db.media_items() if it["video_path"] and it["id"] not in done]
+
+
+def lighten_state() -> dict | None:
+    raw = db.get_setting(LIGHTEN)
+    return json.loads(raw) if raw else None
+
+
+def lighten_start() -> int:
+    ids = lighten_candidates()
+    if ids:
+        db.set_setting(LIGHTEN, json.dumps({"queue": ids, "total": len(ids), "done": 0,
+                                            "saved": 0, "failed": 0, "started": db.now()}))
+    return len(ids)
+
+
+def lighten_stop() -> None:
+    db.set_setting(LIGHTEN, "")
+
+
+def lighten_one(item_id: int) -> int:
+    """Bytes saved on this item's video (0: kept as it was)."""
+    from . import pipeline  # late import: pipeline imports this module
+    it = db.get(item_id)
+    if not it or not it["video_path"]:
+        return 0
+    current = settings.media_dir / it["video_path"]
+    before = _size(it["video_path"])
+    tmp = settings.media_dir / str(item_id) / "lighten"
+    shutil.rmtree(tmp, ignore_errors=True)
+    try:
+        _, video = pipeline.download(it["url"], tmp, "light")
+        if video is None or not before:
+            return 0
+        after = video.stat().st_size
+        if after > before * (1 - MIN_GAIN):
+            return 0
+        video.replace(current)
+        return before - after
+    finally:
+        shutil.rmtree(tmp, ignore_errors=True)
+
+
+def lighten_step() -> bool:
+    """Handle the next video of the run. False when there is nothing to do."""
+    state = lighten_state()
+    if not state or not state["queue"]:
+        return False
+    item_id = state["queue"].pop(0)
+    try:
+        state["saved"] += lighten_one(item_id)
+    except Exception as e:  # gone from the platform, private...: it keeps its video
+        log.info("lightening #%s failed: %s", item_id, e)
+        state["failed"] += 1
+    state["done"] += 1
+    db.set_setting(LIGHTENED, json.dumps(_ids(LIGHTENED) + [item_id]))
+    if state["queue"]:
+        db.set_setting(LIGHTEN, json.dumps(state))
+    else:
+        db.set_setting(LIGHTEN, "")
+        db.set_setting("lighten_last", json.dumps({**state, "ended": db.now()}))
+        log.info("lightening done: %d videos, %.0f MB saved", state["done"], state["saved"] / 1e6)
+    return True
+
+
+def lighten_loop(stop: threading.Event) -> None:
+    """Background thread: works through a run, only when analysis is allowed."""
+    from . import worker
+    while not stop.is_set():
+        try:
+            if lighten_state() and worker.heavy_allowed() and lighten_step():
+                stop.wait(LIGHTEN_PAUSE)
+                continue
+        except Exception:
+            log.exception("lightening failed")
+        stop.wait(60)

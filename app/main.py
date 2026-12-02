@@ -555,6 +555,36 @@ def edit_tags(request: Request, item_id: int, field: str,
                                       {"it": db.get(item_id), "field": field})
 
 
+# ---------- Lightening the videos already kept (settings → Vidéos) ----------
+
+def _lighten_panel(request: Request, message: str = ""):
+    last = db.get_setting("lighten_last")
+    resp = templates.TemplateResponse(request, "_lighten.html", {
+        "state": storage.lighten_state(), "candidates": len(storage.lighten_candidates()),
+        "mode": storage.storage_mode(), "usage": storage.usage(),
+        "last": json.loads(last) if last else None, "allowed": worker.heavy_allowed()})
+    return toast(resp, message) if message else resp
+
+
+@app.get("/reglages/videos/alleger", response_class=HTMLResponse)
+def lighten_panel(request: Request):
+    return _lighten_panel(request)
+
+
+@app.post("/reglages/videos/alleger", response_class=HTMLResponse)
+def lighten_start(request: Request):
+    n = storage.lighten_start()
+    message = (f"Allègement lancé : {n} vidéo{'s' if n > 1 else ''} à reprendre." if n
+               else "Toutes les vidéos ont déjà été allégées.")
+    return _lighten_panel(request, message)
+
+
+@app.post("/reglages/videos/alleger/arreter", response_class=HTMLResponse)
+def lighten_stop(request: Request):
+    storage.lighten_stop()
+    return _lighten_panel(request, "Allègement arrêté. Les vidéos déjà traitées restent allégées.")
+
+
 # ---------- Several fiches at once (selection mode) ----------
 
 # action → (message, opposite action for "Annuler")

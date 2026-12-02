@@ -52,6 +52,7 @@
         <h2>Vidéos</h2>
         <p>Ce qui sert à retrouver une idée (résumé, transcription, images) pèse environ 50 fois moins que la vidéo : c'est la seule chose que ces réglages retirent. Les changements s'enregistrent tout seuls.</p>
         <div class="set-card">{% include "_storage.html" %}</div>
+        <div hx-get="/reglages/videos/alleger" hx-trigger="load" hx-swap="outerHTML"></div>
       </section>
 
       <section id="analyse" class="set-panel" role="tabpanel" aria-labelledby="tab-analyse">

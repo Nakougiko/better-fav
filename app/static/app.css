@@ -1097,3 +1097,9 @@ button.foot-status:has(+ :popover-open) > .ico { transform: rotate(180deg); }
   .bulk-bar button { padding: 8px; }
   .bulk-n { padding: 0 6px; }
 }
+
+.lighten-facts { margin: 8px 0 12px; padding-left: 18px; display: grid; gap: 4px; }
+.theme-admin select { height: 34px; max-width: 180px; padding: 0 8px; border: 1px solid var(--line);
+  border-radius: var(--radius-s); background: var(--surface); color: var(--ink); font: inherit; font-size: 13px; }
+.theme-rename button { visibility: hidden; }
+.theme-rename:focus-within button { visibility: visible; }

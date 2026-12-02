@@ -197,6 +197,7 @@ def start() -> threading.Event:
     # Background upkeep: search vectors, video storage rules, downloader updates.
     from . import embeddings, export, storage, updater
     for name, target in (("embeddings", embeddings.loop), ("storage", storage.loop),
+                         ("lighten", storage.lighten_loop),
                          ("updater", updater.loop), ("backups", export.loop)):
         threading.Thread(target=target, args=(stop,), name=name, daemon=True).start()
     return stop

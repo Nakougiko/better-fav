@@ -1,0 +1,31 @@
+{# Settings → Vidéos: re-download the videos already kept in their lightest version.
+   Says plainly that it downloads again; progress refreshes while a run is going. #}
+<div class="set-card" id="lighten"
+     {% if state %}hx-get="/reglages/videos/alleger" hx-trigger="every 10s" hx-swap="outerHTML"{% endif %}>
+  <h3>Alléger les vidéos déjà gardées</h3>
+  {% if state %}
+  {% set pct = (100 * state.done / state.total)|round|int if state.total else 0 %}
+  <p><strong>{{ state.done }} / {{ state.total }}</strong> vidéos reprises, {{ state.saved|size }} gagnés{% if state.failed %}, {{ state.failed }} plus en ligne (gardées telles quelles){% endif %}.</p>
+  <div class="guide-bar" aria-hidden="true"><span style="width: {{ pct }}%"></span></div>
+  <p class="note">{% if allowed %}En cours : une vidéo toutes les 20 secondes environ.{% else %}En pause jusqu'à la prochaine plage d'analyse (onglet Analyse).{% endif %}</p>
+  <button class="ghost small" hx-post="/reglages/videos/alleger/arreter" hx-target="#lighten" hx-swap="outerHTML">Arrêter</button>
+  {% else %}
+  <p>Better Fav <strong>retélécharge</strong> chaque vidéo gardée dans sa version la plus légère, puis remplace l'ancienne si la nouvelle est nettement plus petite. Les vidéos que tu as déjà prennent aujourd'hui {{ usage.videos|size }}.</p>
+  <ul class="note lighten-facts">
+    <li>Une requête à la plateforme par vidéo, une vidéo à la fois, seulement pendant les heures d'analyse (onglet Analyse).</li>
+    <li>Une vidéo qui n'est plus en ligne garde sa version actuelle : rien n'est perdu.</li>
+  </ul>
+  {% if last %}<p class="note">Dernier allègement : {{ last.done }} vidéo{{ "s" if last.done > 1 }}, {{ last.saved|size }} gagnés.</p>{% endif %}
+  {% if mode == "none" %}
+  <p class="note">Les vidéos ne sont pas gardées (réglage ci-dessus) : rien à alléger.</p>
+  {% elif not usage.count %}
+  <p class="note">Aucune vidéo gardée pour l'instant : rien à alléger.</p>
+  {% elif candidates %}
+  <button hx-post="/reglages/videos/alleger" hx-target="#lighten" hx-swap="outerHTML"
+          hx-confirm="Retélécharger {{ candidates }} vidéo{{ 's' if candidates > 1 }} dans leur version la plus légère ? Une requête par vidéo, pendant les heures d'analyse ; l'ancienne version n'est remplacée que si la nouvelle est plus petite."
+          data-confirm-label="Alléger">Alléger {{ candidates }} vidéo{{ "s" if candidates > 1 }}</button>
+  {% else %}
+  <p class="note">Toutes tes vidéos ont déjà été allégées.</p>
+  {% endif %}
+  {% endif %}
+</div>

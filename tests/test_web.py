@@ -355,3 +355,42 @@ def test_instagram_saved_posts_are_read_then_added_by_choice(client):
         for it in urls.values():
             if "IGa1" in it["url"]:
                 db.delete(it["id"])
+
+
+def test_lightening_redownloads_and_keeps_only_smaller_videos(client, monkeypatch):
+    from app import db, pipeline, storage
+    from app.config import settings
+    ids = [db.add_url(f"https://www.tiktok.com/@light/video/44{i}", "tiktok")[0] for i in range(3)]
+    sizes = {ids[0]: 400, ids[1]: 990, ids[2]: None}  # smaller / barely smaller / gone
+
+    def fake_download(url, dest, mode):
+        assert mode == "light"
+        item_id = next(i for i in ids if url.endswith(f"44{ids.index(i)}"))
+        if sizes[item_id] is None:
+            raise RuntimeError("Video unavailable")
+        dest.mkdir(parents=True, exist_ok=True)
+        (dest / "video.mp4").write_bytes(b"n" * sizes[item_id])
+        return {}, dest / "video.mp4"
+
+    monkeypatch.setattr(pipeline, "download", fake_download)
+    try:
+        for i in ids:
+            (settings.media_dir / str(i)).mkdir(parents=True, exist_ok=True)
+            (settings.media_dir / str(i) / "video.mp4").write_bytes(b"o" * 1000)
+            db.update(i, status="done", video_path=f"{i}/video.mp4")
+        db.set_setting(storage.LIGHTENED, "")
+        assert "retélécharge" in client.get("/reglages/videos/alleger").text
+        client.post("/reglages/videos/alleger")
+        assert storage.lighten_state()["total"] >= 3
+        while storage.lighten_step():
+            pass
+        sizes_now = {i: (settings.media_dir / str(i) / "video.mp4").stat().st_size for i in ids}
+        assert sizes_now == {ids[0]: 400, ids[1]: 1000, ids[2]: 1000}
+        last = __import__("json").loads(db.get_setting("lighten_last"))
+        assert last["saved"] >= 600 and last["failed"] >= 1
+        assert not set(ids) & set(storage.lighten_candidates())  # not offered again
+    finally:
+        for i in ids:
+            db.delete(i)
+        db.set_setting(storage.LIGHTEN, "")
+        db.set_setting(storage.LIGHTENED, "")
