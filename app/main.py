@@ -696,12 +696,9 @@ async def bulk_action(request: Request):
 # ---------- Managing themes (settings tab) ----------
 
 def _themes_context() -> dict:
-    from . import embeddings
     counts = db.theme_usage()
     ignored = set(filter(None, db.get_setting("themes_kept_apart").split("\n")))
-    pairs = theme_policy.similar_pairs(
-        counts, ignored, embeddings.label_vectors([t for t, _ in counts]))
-    return {"counts": counts, "pairs": pairs}
+    return {"counts": counts, "pairs": theme_policy.similar_pairs(counts, ignored)}
 
 
 def _themes_panel(request: Request, message: str = ""):

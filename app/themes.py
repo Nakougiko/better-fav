@@ -51,10 +51,11 @@ def tidy_label(label: str) -> str:
 
 
 def similar_pairs(counts: list[tuple[str, int]], ignored: set[str],
-                  vectors=None, min_sim: float = 0.8, limit: int = 8) -> list[dict]:
-    """Themes that probably mean the same thing, smaller one first (the one to merge away).
-    Same word give or take a plural or an accent; or, with `vectors` (one normalized row
-    per theme, in `counts` order), the same meaning."""
+                  limit: int = 8) -> list[dict]:
+    """Themes that are the same word give or take a plural, an accent or the case, smaller
+    one first (the one to merge away). Matching by meaning was measured on a real library
+    and left out: one-word labels and averaged item vectors both make every theme look
+    close to every other, so it would only suggest noise."""
     n = dict(counts)
     names = [t for t, _ in counts]
     pairs: list[dict] = []
@@ -63,12 +64,9 @@ def similar_pairs(counts: list[tuple[str, int]], ignored: set[str],
             b = names[j]
             if pair_key(a, b) in ignored:
                 continue
-            if _stem(a) == _stem(b):
-                why = N_("même mot")
-            elif vectors is not None and float(vectors[i] @ vectors[j]) >= min_sim:
-                why = N_("même sens")
-            else:
+            if _stem(a) != _stem(b):
                 continue
+            why = N_("même mot")
             small, big = (a, b) if n[a] <= n[b] else (b, a)
             pairs.append({"source": small, "target": big, "why": why,
                           "n_source": n[small], "n_target": n[big]})

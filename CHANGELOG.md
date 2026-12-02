@@ -8,8 +8,8 @@ and the project uses [Semantic Versioning](https://semver.org/).
 ### Added
 - English interface: from the browser's language, or Settings → Advanced. French stays the
   source; translations live in `app/locales/`.
-- Settings → Themes: rename, merge and remove themes, with suggestions for themes that look
-  alike (same word, or same meaning).
+- Settings → Themes: rename, merge and remove themes, with suggestions for themes that are
+  the same word (plural, accent or case aside).
 - Selection mode: favourite, archive, file under a theme or collection, or trash several
   items at once, with Undo.
 - Import of Instagram saved posts from the data export (.zip, JSON or HTML), choosing which
