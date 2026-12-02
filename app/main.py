@@ -755,6 +755,46 @@ async def import_tiktok(request: Request, file: UploadFile, likes: bool = Form(F
     return HTMLResponse(f"<p>{msg}</p>")
 
 
+# Instagram "Download your information": read first, then add only what the user ticks.
+IG_PENDING = "instagram_import"
+IG_NONE = "__none__"
+
+
+@app.post("/import/instagram", response_class=HTMLResponse)
+async def import_instagram(request: Request, file: UploadFile):
+    from . import imports
+    found = imports.instagram_saved(file.filename or "", await file.read())
+    if not found:
+        return HTMLResponse("<p>Aucune publication enregistrée trouvée dans ce fichier. Vérifie "
+                            "que l'export contient bien « Enregistrés ».</p>")
+    db.set_setting(IG_PENDING, json.dumps(found, ensure_ascii=False))
+    return templates.TemplateResponse(request, "_ig_import.html", {
+        "groups": [(IG_NONE if k == imports.NO_COLLECTION else k, k, len(v))
+                   for k, v in sorted(found.items(), key=lambda kv: (kv[0] != "", kv[0].lower()))],
+        "total": len({u for v in found.values() for u in v})})
+
+
+@app.post("/import/instagram/ajouter", response_class=HTMLResponse)
+def import_instagram_confirm(groups: list[str] = Form(default=[])):
+    pending = json.loads(db.get_setting(IG_PENDING) or "{}")
+    if not pending:
+        return HTMLResponse("<p>Rien à ajouter : renvoie le fichier.</p>")
+    seen, added = set(), 0
+    for g in groups:
+        name = "" if g == IG_NONE else g
+        for url in pending.get(name, []):
+            created = queue_text(url, name or None)[0]["created"]
+            added += created
+            seen.add(url)
+    db.set_setting(IG_PENDING, "")
+    n = len(seen)
+    def pl(k: int) -> str:
+        return "s" if k > 1 else ""
+    resp = HTMLResponse(f"<p>{n} publication{pl(n)} choisie{pl(n)}, {added} nouvelle{pl(added)} "
+                        "(les autres étaient déjà là).</p>")
+    return toast(resp, f"{added} publication{pl(added)} Instagram ajoutée{pl(added)} à la file.")
+
+
 def _import_collection(url: str) -> dict:
     try:
         name, urls = pipeline.list_collection(url.strip())

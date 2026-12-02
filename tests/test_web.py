@@ -315,3 +315,43 @@ def test_several_fiches_at_once_and_undo(client):
     finally:
         for i in ids:
             db.delete(i)
+
+
+def test_instagram_saved_posts_are_read_then_added_by_choice(client):
+    import io
+    import json
+    import zipfile
+
+    from app import db
+    posts = {"saved_saved_media": [
+        {"title": "chef", "string_map_data": {"Saved on": {
+            "href": "https://www.instagram.com/reel/IGa1/?igsh=x", "timestamp": 1}}},
+        {"title": "atelier", "string_map_data": {"Saved on": {
+            "href": "https://www.instagram.com/p/IGb2/", "timestamp": 2}}}]}
+    collections = {"saved_saved_collections": [
+        {"title": "Collection", "string_map_data": {"Name": {"value": "Recettes"},
+                                                     "Creation Time": {"timestamp": 1}}},
+        {"string_map_data": {"Name": {"href": "https://www.instagram.com/reel/IGa1/",
+                                      "value": "chef"}, "Added Time": {"timestamp": 3}}}]}
+    buf = io.BytesIO()
+    with zipfile.ZipFile(buf, "w") as z:
+        z.writestr("your_instagram_activity/saved/saved_posts.json", json.dumps(posts))
+        z.writestr("your_instagram_activity/saved/saved_collections.json", json.dumps(collections))
+        z.writestr("your_instagram_activity/likes/liked_posts.json",
+                   json.dumps({"x": "https://www.instagram.com/p/NOTME/"}))
+    r = client.post("/import/instagram", files={"file": ("export.zip", buf.getvalue())})
+    assert "2 publications" in r.text and "Recettes" in r.text and "NOTME" not in r.text
+    assert not any("instagram.com" in it["url"] for it in db.new_items())  # nothing added yet
+    # Only the collection is ticked: the other saved post is not added.
+    r = client.post("/import/instagram/ajouter", data={"groups": ["Recettes"]})
+    urls = {it["url"]: it for it in db.new_items()}
+    try:
+        assert "https://www.instagram.com/reel/IGa1" in urls
+        assert urls["https://www.instagram.com/reel/IGa1"]["collections"] == ["Recettes"]
+        assert "https://www.instagram.com/p/IGb2" not in urls
+        assert "Rien à ajouter" in client.post("/import/instagram/ajouter",
+                                               data={"groups": ["Recettes"]}).text
+    finally:
+        for it in urls.values():
+            if "IGa1" in it["url"]:
+                db.delete(it["id"])

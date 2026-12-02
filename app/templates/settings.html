@@ -98,6 +98,15 @@
           <div id="tiktok-result" class="result" aria-live="polite"></div>
         </div>
         <div class="set-card">
+          <h3>Les « Enregistrés » Instagram</h3>
+          <p>Dans Instagram : Paramètres, Espace Comptes, Tes informations et autorisations, Télécharger tes informations. Choisis au moins « Enregistrés », au format JSON. Envoie ici le fichier .zip reçu (ou seulement le fichier des enregistrements) : tu choisiras ensuite quelles collections ajouter.</p>
+          <form hx-post="/import/instagram" hx-encoding="multipart/form-data" hx-target="#instagram-result" class="stack">
+            <input type="file" name="file" accept=".zip,.json,.html,application/zip,application/json,text/html" required>
+            <button>Lire le fichier</button>
+          </form>
+          <div id="instagram-result" class="result" aria-live="polite"></div>
+        </div>
+        <div class="set-card">
           <h3>Une collection TikTok</h3>
           <p>La collection doit être publique le temps de l'import. Ses vidéos reçoivent son nom comme étiquette.</p>
           <form hx-post="/import/collection" hx-target="#collection-result" class="inline">
