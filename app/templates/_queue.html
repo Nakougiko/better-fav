@@ -1,0 +1,33 @@
+{# Links waiting for their first analysis: a quiet strip above the list, refreshed while
+   anything is waiting. Empty queue: an empty placeholder that keeps polling. #}
+{% set q = new_items() %}{% set s = queue_status() %}
+<div class="queue" id="queue" hx-get="/file" hx-trigger="every 15s" hx-swap="outerHTML"
+     hx-vals='js:{open: document.querySelector("#queue details")?.open ? 1 : 0}'>
+{% if q %}
+  <details{% if open %} open{% endif %}>
+    <summary>
+      <span class="queue-n">{{ q|length }} lien{{ "s" if q|length > 1 }} en attente d'analyse</span>
+      <span class="queue-when">
+      {%- if q|selectattr("status", "equalto", "processing")|list %}analyse en cours
+      {%- elif s.heavy_now %}analyse imminente
+      {%- elif s.m.mode == "window" %}prévue entre {{ s.m.start }} et {{ s.m.end }}
+      {%- else %}en attente d'un lancement{% endif %}</span>
+    </summary>
+    <ul>
+      {% for it in q %}
+      {% set handle = it.author or (it.url.split("/@")[1].split("/")[0] if "/@" in it.url else "") %}
+      <li>
+        <a href="/f/{{ it.id }}" hx-get="/items/{{ it.id }}" hx-target="#detail" hx-push-url="/f/{{ it.id }}">
+          <span class="queue-who">{{ ("@" ~ handle) if handle else it.url.split("//")[-1].split("/")[0] }}</span>
+          <span class="queue-src">{{ SOURCES.get(it.source, it.source) }}</span>
+          {% if it.status == "processing" %}<span class="state">{{ "sur " ~ it.worker if it.worker and it.worker != "serveur" else "en cours" }}</span>{% endif %}
+        </a>
+      </li>
+      {% endfor %}
+    </ul>
+    {% if not s.heavy_now and not q|selectattr("status", "equalto", "processing")|list %}
+    <button class="queue-run" hx-post="/reglages/lancer-file" hx-target="#queue" hx-swap="outerHTML">Analyser maintenant</button>
+    {% endif %}
+  </details>
+{% endif %}
+</div>

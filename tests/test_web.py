@@ -76,3 +76,18 @@ def test_mcp_server_needs_the_token_and_lists_its_tools(client):
     r = client.post("/mcp", json=body, headers={**headers, **TOKEN})
     tools = {t["name"] for t in r.json()["result"]["tools"]}
     assert {"search_favorites", "get_favorite", "list_themes"} <= tools
+
+
+def test_new_links_wait_in_the_queue_not_in_the_list(client):
+    from app import db
+    item_id, _ = db.add_url("https://www.tiktok.com/@queued.one/video/7771", "tiktok")
+    try:
+        assert item_id not in [it["id"] for it in db.search(limit=500)]
+        assert item_id not in [it["id"] for it in db.search(view="triage", limit=500)]
+        assert item_id in [it["id"] for it in db.new_items()]
+        assert "@queued.one" in client.get("http://testserver/file").text
+        # Re-summarizing an analysed item keeps it in the list.
+        db.update(item_id, status="queued", transcript="déjà transcrit", title="Déjà vu")
+        assert item_id in [it["id"] for it in db.search(limit=500)]
+    finally:
+        db.delete(item_id)

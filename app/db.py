@@ -192,6 +192,14 @@ def claim_next(kind: str = "any", worker: str | None = None) -> dict | None:
         return d
 
 
+def new_items(limit: int = 50) -> list[dict]:
+    """Links waiting for their first analysis, the one being analysed first."""
+    with connect() as c:
+        return [_row(r) for r in c.execute(
+            f"SELECT * FROM items WHERE archived = 0 AND {NEW} "
+            "ORDER BY status = 'processing' DESC, id LIMIT ?", (limit,))]
+
+
 def pending_counts() -> dict[str, int]:
     """Queued jobs split by kind, for the status line and the settings page."""
     with connect() as c:
@@ -260,11 +268,15 @@ def _fts_query(q: str) -> str:
 
 
 # Sidebar views. Archived items only ever show up in "archived" (and never reach the agent).
+# Links waiting for their first analysis: nothing to show yet but a URL, so they live in
+# the queue strip above the list, not in it (a re-summarized item keeps its place).
+NEW = "items.status IN ('queued', 'processing') AND items.transcript IS NULL"
 VIEWS = {
-    "all": "items.archived = 0 AND items.group_id IS NULL",
-    "starred": "items.archived = 0 AND items.group_id IS NULL AND items.starred = 1",
-    "triage": "items.archived = 0 AND items.group_id IS NULL "
-              "AND (items.status != 'done' OR items.themes = '[]')",
+    "all": f"items.archived = 0 AND items.group_id IS NULL AND NOT ({NEW})",
+    "starred": f"items.archived = 0 AND items.group_id IS NULL AND items.starred = 1 "
+               f"AND NOT ({NEW})",
+    "triage": f"items.archived = 0 AND items.group_id IS NULL AND NOT ({NEW}) "
+              "AND (items.status = 'error' OR items.themes = '[]')",
     "archived": "items.archived = 1",
 }
 # snippet() markers: control characters, so the HTML escaping in the template can't clash.

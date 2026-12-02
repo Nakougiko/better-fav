@@ -3,7 +3,7 @@
 <div class="empty list-empty">
   {% if f.q %}<p>Rien ne correspond à « {{ f.q }} ».</p><p class="hint">Essaie un mot plus court ou un synonyme, la recherche lit aussi les transcriptions.</p>
   {% elif f.view == "starred" %}<p>Aucun favori.</p><p class="hint">Marque une fiche avec « Favori » pour la retrouver ici.</p>
-  {% elif f.view == "triage" %}<p>Rien à trier.</p><p class="hint">Les fiches en cours d'analyse, en erreur ou sans thème apparaissent ici.</p>
+  {% elif f.view == "triage" %}<p>Rien à trier.</p><p class="hint">Les fiches en erreur ou sans thème apparaissent ici.</p>
   {% elif f.view == "archived" %}<p>Aucune archive.</p><p class="hint">Une fiche archivée reste ici mais sort de la liste et des réponses de l'agent.</p>
   {% else %}<p>Ta bibliothèque est vide.</p><p class="hint">Partage un TikTok avec le raccourci, ou colle un lien en bas à gauche.</p>{% endif %}
 </div>

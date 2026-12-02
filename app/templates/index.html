@@ -73,6 +73,7 @@
       <a href="/?{{ f.query(theme='', collection='') }}">Retirer le filtre</a>
     </div>
     {% endif %}
+    {% include "_queue.html" %}
     {% if f.view == "triage" %}<div hx-get="/doublons" hx-trigger="load" hx-swap="outerHTML"></div>{% endif %}
     <div id="list">{% include "_list.html" %}</div>
   </section>

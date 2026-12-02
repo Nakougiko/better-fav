@@ -54,6 +54,7 @@
     {% endif %}
 
     <div class="content">
+     <div class="content-main">
       {% if it.summary %}<p class="summary">{{ it.summary }}</p>{% endif %}
 
       {% if it.key_points %}
@@ -85,6 +86,17 @@
       {% endif %}
       {% endif %}
 
+      {% if it.status == "done" %}<div hx-get="/items/{{ it.id }}/similar" hx-trigger="load" hx-swap="outerHTML"></div>{% endif %}
+
+      {% if it.screen_text %}
+      <details><summary>Texte à l'écran</summary><div class="longtext">{{ it.screen_text }}</div></details>
+      {% endif %}
+      {% if it.transcript %}
+      <details><summary>Transcription</summary><div class="longtext">{{ it.transcript }}</div></details>
+      {% endif %}
+     </div>
+
+     <div class="content-side">
       <h2><label for="notes-{{ it.id }}">Mes notes</label></h2>
       <form class="notes" hx-post="/items/{{ it.id }}/notes" hx-trigger="input changed delay:800ms from:textarea, focusout"
             hx-target="find .saved" hx-swap="innerHTML">
@@ -103,15 +115,7 @@
       <h2>Collections</h2>
       <p class="collections">{% for c in it.collections %}<a href="/?collection={{ c|urlencode }}">{{ c }}</a>{% endfor %}</p>
       {% endif %}
-
-      {% if it.status == "done" %}<div hx-get="/items/{{ it.id }}/similar" hx-trigger="load" hx-swap="outerHTML"></div>{% endif %}
-
-      {% if it.screen_text %}
-      <details><summary>Texte à l'écran</summary><div class="longtext">{{ it.screen_text }}</div></details>
-      {% endif %}
-      {% if it.transcript %}
-      <details><summary>Transcription</summary><div class="longtext">{{ it.transcript }}</div></details>
-      {% endif %}
+     </div>
     </div>
   </div>
 

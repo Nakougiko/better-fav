@@ -1,4 +1,5 @@
 """HTTP: JSON API for the phone + HTMX pages for the browser."""
+import hashlib
 import json
 import logging
 import re
@@ -81,6 +82,18 @@ runtime.apply()
 app.mount("/media", StaticFiles(directory=settings.media_dir), name="media")
 app.mount("/static", StaticFiles(directory=Path(__file__).parent / "static"), name="static")
 templates = Jinja2Templates(directory=Path(__file__).parent / "templates")
+
+
+def _asset_version() -> str:
+    """Changes with the CSS/JS, so browsers drop their cached copy after an update."""
+    static = Path(__file__).parent / "static"
+    digest = hashlib.sha256()
+    for name in ("app.css", "app.js"):
+        digest.update((static / name).read_bytes())
+    return digest.hexdigest()[:10]
+
+
+ASSET_V = _asset_version()
 app.state.templates = templates
 app.include_router(access.router)
 app.include_router(export.router)
@@ -314,6 +327,17 @@ def detail_partial(request: Request, item_id: int):
 @app.get("/status", response_class=HTMLResponse)
 def status_partial(request: Request):
     return templates.TemplateResponse(request, "_status.html", {})
+
+
+@app.get("/file", response_class=HTMLResponse)
+def queue_partial(request: Request, open: int = 0):
+    return templates.TemplateResponse(request, "_queue.html", {"open": open})
+
+
+@app.post("/reglages/lancer-file", response_class=HTMLResponse)
+def run_now_from_queue(request: Request):
+    db.set_setting("run_now", "1")
+    return templates.TemplateResponse(request, "_queue.html", {"open": 1})
 
 
 @app.post("/items", response_class=HTMLResponse)
@@ -653,7 +677,8 @@ def downloader_status() -> dict:
 templates.env.globals.update(group_members=db.group_members)
 templates.env.globals.update(downloader_status=downloader_status,
                              backup_status=export.backup_status)
-templates.env.globals.update(queue_status=queue_status, config=settings,
+templates.env.globals.update(asset_v=ASSET_V, queue_status=queue_status, new_items=db.new_items,
+                             config=settings,
                              storage_status=storage_status, auth_mode=auth.mode,
                              has_password=auth.has_password, runtime=runtime,
                              onboarded=access.onboarded, worker_modes=worker.MODES)
