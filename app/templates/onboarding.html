@@ -4,7 +4,7 @@
 {% set titles = {"securite": "Protéger l'accès", "ia": "Choisir l'IA des résumés", "videos": "Vidéos et analyse", "appareils": "Connecter tes appareils"} %}
 {% set i = steps.index(step) %}
 <main class="page">
-  <h1 class="brand-title">Better Fav</h1>
+  <h1 class="brand-title"><svg viewBox="0 0 32 32" width="28" height="28" aria-hidden="true"><rect x="9" y="2" width="14" height="28" rx="3" fill="var(--accent)"/><rect x="12" y="13" width="8" height="4" fill="var(--marker)"/></svg>Better Fav</h1>
   <ol class="progress" aria-label="Étapes">
     {% for s in steps %}<li {% if s == step %}aria-current="step"{% elif loop.index0 < i %}class="done"{% endif %}>{{ titles[s] }}</li>{% endfor %}
   </ol>

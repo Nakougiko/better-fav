@@ -1,6 +1,7 @@
 {% set s = queue_status() %}
 <div id="processing">
-  <form hx-post="/reglages/traitement" hx-target="#processing" hx-swap="outerHTML" class="stack">
+  <form hx-post="/reglages/traitement" hx-target="#processing" hx-swap="outerHTML" class="stack"
+        data-autosave hx-trigger="change delay:300ms, submit">
     <fieldset class="modes">
       <legend class="sr-only">Quand analyser les vidéos</legend>
       <label class="mode"><input type="radio" name="mode" value="immediate" {{ "checked" if s.m.mode == "immediate" }}>
@@ -11,8 +12,7 @@
       <label class="mode"><input type="radio" name="mode" value="manual" {{ "checked" if s.m.mode == "manual" }}>
         <span><strong>Seulement quand je le demande</strong><br>Le serveur n'analyse rien seul : tu lances la file à la main, ou un autre ordinateur s'en charge (voir plus bas).</span></label>
     </fieldset>
-    <button>Enregistrer</button>
-    {% if saved %}<span class="flash">Réglage enregistré.</span>{% endif %}
+    <noscript><button>Enregistrer</button></noscript>
   </form>
   <p class="note">Les résumés eux-mêmes (un appel à l'API, sans calcul local) partent toujours tout de suite.</p>
 

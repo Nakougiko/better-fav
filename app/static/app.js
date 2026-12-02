@@ -315,3 +315,54 @@ document.addEventListener("touchend", () => {
     setTimeout(() => { row.style.transition = ""; }, 220);
   }
 });
+
+// ---------- Lot 4: settings tabs, auto-save ----------
+
+(function settingsTabs() {
+  const list = document.querySelector(".set-tabs");
+  if (!list) return;
+  const tabs = [...list.querySelectorAll("[role=tab]")];
+  document.body.classList.add("tabs-ready");
+  const show = (id, focus) => {
+    if (!document.getElementById(id)?.classList.contains("set-panel")) id = tabs[0].getAttribute("aria-controls");
+    for (const t of tabs) {
+      const on = t.getAttribute("aria-controls") === id;
+      t.setAttribute("aria-selected", on);
+      t.tabIndex = on ? 0 : -1;
+      if (on && focus) t.focus();
+      if (on && isPhone()) t.scrollIntoView({ inline: "center", block: "nearest" });
+    }
+    document.querySelectorAll(".set-panel").forEach(p => { p.hidden = p.id !== id; });
+  };
+  tabs.forEach(t => t.addEventListener("click", e => {
+    e.preventDefault();
+    const id = t.getAttribute("aria-controls");
+    history.replaceState(null, "", "#" + id);
+    show(id);
+    window.scrollTo(0, 0);
+  }));
+  // Arrow keys move between tabs (the ARIA tabs pattern).
+  list.addEventListener("keydown", e => {
+    const i = tabs.indexOf(document.activeElement);
+    const step = { ArrowDown: 1, ArrowRight: 1, ArrowUp: -1, ArrowLeft: -1 }[e.key];
+    if (i < 0 || !step) return;
+    e.preventDefault();
+    const t = tabs[(i + step + tabs.length) % tabs.length];
+    history.replaceState(null, "", "#" + t.getAttribute("aria-controls"));
+    show(t.getAttribute("aria-controls"), true);
+  });
+  window.addEventListener("hashchange", () => show(location.hash.slice(1)));
+  show(location.hash.slice(1));
+  // #avance in the URL picks the tab: the page itself stays at the top.
+  window.addEventListener("load", () => window.scrollTo(0, 0));
+})();
+
+// Forms that save themselves on change: a toast says it worked (or points at the error).
+// (beforeSwap, not afterRequest: the answer replaces the form, which then no longer
+// sends its events up to the document.)
+document.addEventListener("htmx:beforeSwap", e => {
+  const form = e.detail.requestConfig?.elt;
+  if (!form?.matches?.("form[data-autosave]") || !e.detail.xhr || e.detail.xhr.status >= 400) return;
+  if (e.detail.xhr.responseText.includes("flash error")) toast("Pas enregistré : voir le message dans le formulaire.", "error");
+  else toast("Enregistré.");
+});

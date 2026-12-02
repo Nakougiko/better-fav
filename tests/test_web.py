@@ -132,3 +132,11 @@ def test_palette_finds_actions_and_items(client):
     page = client.get("http://testserver/palette?q=reglages").text
     assert "Ouvrir les réglages" in page  # accents and case don't matter
     assert "Ajouter un lien" in client.get("http://testserver/palette").text
+
+
+def test_settings_are_tabs_and_simple_sections_save_themselves(client):
+    page = client.get("http://testserver/reglages").text
+    assert 'role="tablist"' in page
+    for tab in ("acces", "ia", "videos", "analyse", "appareils", "import", "export", "avance"):
+        assert f'id="{tab}" class="set-panel"' in page  # old links (#acces, #avance) still land
+    assert page.count("data-autosave") == 3  # videos, analysis, advanced

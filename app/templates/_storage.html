@@ -10,7 +10,8 @@
     {% endif %}
   </div>
 
-  <form hx-post="/reglages/stockage" hx-target="#storage" hx-swap="outerHTML" class="stack">
+  <form hx-post="/reglages/stockage" hx-target="#storage" hx-swap="outerHTML" class="stack"
+        data-autosave hx-trigger="change delay:300ms, submit">
     <fieldset class="modes">
       <legend class="sr-only">Qualité des vidéos gardées</legend>
       {% for value, title, text in [
@@ -38,8 +39,7 @@
         Ne jamais retirer la vidéo des fiches ★ favorites</label>
     </div>
     <p class="note">Retirer une vidéo ne touche pas à la fiche : résumé, points clés, transcription, images et lien restent. Archiver une fiche retire sa vidéo.</p>
-    <button>Enregistrer</button>
-    {% if saved %}<span class="flash">Réglages enregistrés.</span>{% endif %}
+    <noscript><button>Enregistrer</button></noscript>
   </form>
 
   {% if cleaned %}

@@ -1,4 +1,5 @@
-<form id="set-advanced" hx-post="/reglages/avance" hx-target="#set-advanced" hx-swap="outerHTML" class="stack">
+<form id="set-advanced" hx-post="/reglages/avance" hx-target="#set-advanced" hx-swap="outerHTML" class="stack"
+      data-autosave hx-trigger="change delay:300ms, submit">
   <div class="fields">
     <label>Adresse publique de Better Fav
       <input name="public_url" value="{{ config.public_url }}" placeholder="https://fav.exemple.com">
@@ -42,7 +43,7 @@
     {% else %}<p class="flash ok">Déjà à jour.</p>{% endif %}
   {% endif %}
   {% if error %}<p class="flash error">{{ error }}</p>{% endif %}
-  <div class="actions"><button>Enregistrer</button>
+  <div class="actions"><noscript><button>Enregistrer</button></noscript>
     <button type="button" hx-post="/reglages/maj" hx-target="#set-advanced" hx-swap="outerHTML" hx-disabled-elt="this">Vérifier les mises à jour</button>
-    {% if saved %}<span class="flash ok">Enregistré.</span>{% endif %}</div>
+    </div>
 </form>
