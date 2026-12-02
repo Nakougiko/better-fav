@@ -258,3 +258,32 @@ def test_a_refused_ai_key_pauses_summaries_instead_of_failing_links(client, monk
     finally:
         db.set_setting("ai_paused", "")
         db.delete(item_id)
+
+
+def test_themes_can_be_renamed_merged_and_removed(client):
+    from app import db
+    ids = [db.add_url(f"https://www.tiktok.com/@th/video/66{i}", "tiktok")[0] for i in range(3)]
+    try:
+        db.update(ids[0], status="done", themes=["Recette"])
+        db.update(ids[1], status="done", themes=["Recettes", "Cuisine"])
+        db.update(ids[2], status="done", themes=["Cuisine"])
+        db.set_setting("themes_kept_apart", "")
+        page = client.get("/reglages/themes").text
+        assert "Thèmes qui se ressemblent" in page and "même mot" in page
+        # Renaming onto an existing name (other case) merges, the fiche keeps its other theme.
+        r = client.post("/reglages/themes/renommer", data={"old": "Recettes", "new": "recette"})
+        import json
+        assert "fusionné dans « Recette »" in json.loads(r.headers["HX-Trigger"])["toast"]["text"]
+        assert db.get(ids[1])["themes"] == ["Recette", "Cuisine"]
+        # "Garder les deux" hides a pair for good.
+        db.update(ids[2], themes=["Cuisines"])
+        assert "Cuisines" in client.get("/reglages/themes").text
+        client.post("/reglages/themes/garder", data={"a": "Cuisine", "b": "Cuisines"})
+        assert "même mot" not in client.get("/reglages/themes").text
+        # Removing keeps the fiche.
+        client.post("/reglages/themes/retirer", data={"name": "Cuisine"})
+        assert db.get(ids[1])["themes"] == ["Recette"] and db.get(ids[1])["status"] == "done"
+    finally:
+        for i in ids:
+            db.delete(i)
+        db.set_setting("themes_kept_apart", "")

@@ -136,3 +136,11 @@ def close_pairs(candidates: set[int], minimum: float) -> list[tuple[float, int, 
             if a < b:
                 pairs.append((float(scores[r, c]), a, b))
     return sorted(pairs, reverse=True)
+
+
+def label_vectors(labels: list[str]) -> numpy.ndarray | None:
+    """Normalized vectors for short labels (theme names), or None while the model isn't
+    loaded: a settings page never waits for a download."""
+    if not _ready.is_set() or not labels:
+        return None
+    return _embed(labels)

@@ -1051,3 +1051,22 @@ button.foot-status:has(+ :popover-open) > .ico { transform: rotate(180deg); }
 .alert { margin: 0; padding: 10px 12px; border-radius: var(--radius-s); font-size: 13px;
   background: color-mix(in oklab, var(--danger) 10%, var(--surface)); color: var(--ink);
   border: 1px solid color-mix(in oklab, var(--danger) 35%, var(--line)); }
+
+/* ---------- Settings → Thèmes ---------- */
+.theme-pairs, .theme-admin { list-style: none; margin: 8px 0 0; padding: 0; display: grid; gap: 8px; }
+.theme-pairs li { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px;
+  padding: 10px 12px; border: 1px solid var(--line); border-radius: var(--radius-s); }
+.theme-pair-names { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; font-size: 14px; }
+.theme-name { display: inline-flex; align-items: center; gap: 6px; font-weight: 500; }
+.theme-name .n, .theme-count { font-size: 12px; color: var(--muted); font-weight: 400; }
+.theme-pair-actions { display: flex; flex-wrap: wrap; gap: 6px; }
+.theme-admin li { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; padding: 6px 0; border-bottom: 1px solid var(--line); }
+.theme-admin li:last-child { border-bottom: 0; }
+.theme-rename { display: flex; align-items: center; gap: 6px; flex: 1 1 220px; min-width: 0; }
+.theme-rename input { flex: 1; min-width: 0; height: 34px; }
+.theme-count { min-width: 64px; text-decoration: none; }
+.theme-count:hover { color: var(--accent); }
+.theme-admin select { height: 34px; max-width: 180px; }
+.danger-text { color: var(--danger); }
+.side-manage { display: block; margin: 4px 10px 0; font-size: 12px; color: var(--muted); text-decoration: none; }
+.side-manage:hover { color: var(--accent); }

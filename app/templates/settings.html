@@ -15,7 +15,7 @@
   <div class="set-layout">
     <nav class="set-tabs" role="tablist" aria-label="Sections des réglages">
       {% for id, label, ico in [("acces", "Accès", "lock"), ("ia", "Résumés", "sparkles"), ("videos", "Vidéos", "video"),
-                                ("analyse", "Analyse", "clock"), ("appareils", "Connexions", "smartphone"),
+                                ("analyse", "Analyse", "clock"), ("themes", "Thèmes", "layers"), ("appareils", "Connexions", "smartphone"),
                                 ("assistant", "Assistant IA", "bot"), ("import", "Import", "download"),
                                 ("export", "Export", "upload"), ("utilisation", "Utilisation", "chart"),
                                 ("avance", "Avancé", "settings")] %}
@@ -67,6 +67,12 @@
           {% set s = queue_status() %}
           {% if s.workers %}<ul class="workers">{% for name, seen in s.workers.items() %}<li><strong>{{ name }}</strong> : vu le {{ seen }}</li>{% endfor %}</ul>{% endif %}
         </details>
+      </section>
+
+      <section id="themes" class="set-panel" role="tabpanel" aria-labelledby="tab-themes">
+        <h2>Thèmes</h2>
+        <p>Les thèmes rangent tes fiches et servent de filtres. Garde-les peu nombreux et clairs.</p>
+        <div hx-get="/reglages/themes" hx-trigger="load" hx-swap="outerHTML"><p class="note">Chargement…</p></div>
       </section>
 
       <section id="appareils" class="set-panel" role="tabpanel" aria-labelledby="tab-appareils">

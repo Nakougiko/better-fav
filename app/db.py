@@ -584,3 +584,39 @@ def resurface(others: bool = False) -> list[dict]:
         shown.update({str(i): today for i in picks})
         set_setting("resurface", json.dumps({"day": today, "ids": picks, "shown": shown}))
     return [it for it in (get(i) for i in picks) if it]
+
+
+# ---------- Managing themes: rename, merge, remove ----------
+
+def theme_usage() -> list[tuple[str, int]]:
+    """Every theme in use, archives included (renaming must reach them too), most used first."""
+    with connect() as c:
+        return [(r["v"], r["n"]) for r in c.execute(
+            "SELECT value AS v, COUNT(*) AS n FROM items, json_each(items.themes) "
+            "WHERE items.deleted_at IS NULL GROUP BY value ORDER BY n DESC, value")]
+
+
+def _retheme(old: str, new: str | None) -> int:
+    """Replace theme `old` by `new` (None: remove it) on every item that has it, trash
+    included. Returns how many items changed."""
+    with connect() as c:
+        rows = c.execute(
+            "SELECT id, themes FROM items WHERE EXISTS "
+            "(SELECT 1 FROM json_each(items.themes) WHERE value = ?)", (old,)).fetchall()
+        for r in rows:
+            themes = []
+            for t in json.loads(r["themes"]):
+                t = new if t == old else t
+                if t and t not in themes:
+                    themes.append(t)
+            c.execute("UPDATE items SET themes=?, updated_at=? WHERE id=?",
+                      (json.dumps(themes, ensure_ascii=False), now(), r["id"]))
+        return len(rows)
+
+
+def rename_theme(old: str, new: str) -> int:
+    return _retheme(old, new)
+
+
+def remove_theme(name: str) -> int:
+    return _retheme(name, None)

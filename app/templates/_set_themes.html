@@ -1,0 +1,61 @@
+{# Settings → Thèmes: themes that look alike first, then every theme with its actions.
+   Rename onto an existing name merges; removing a theme keeps the fiches. #}
+<div id="set-themes">
+  {% if pairs %}
+  <div class="set-card">
+    <h3>Thèmes qui se ressemblent</h3>
+    <p class="note">Les fusionner garde tes filtres courts. La fiche garde son autre thème s'il en a un.</p>
+    <ul class="theme-pairs">
+      {% for p in pairs %}
+      <li>
+        <span class="theme-pair-names">
+          <span class="theme-name"><span class="dot" style="background: {{ p.source|theme_color }}"></span>{{ p.source }} <span class="n">{{ p.n_source }}</span></span>
+          <span class="note">et</span>
+          <span class="theme-name"><span class="dot" style="background: {{ p.target|theme_color }}"></span>{{ p.target }} <span class="n">{{ p.n_target }}</span></span>
+          <span class="pill">{{ p.why }}</span>
+        </span>
+        <span class="theme-pair-actions">
+          <button class="small" hx-post="/reglages/themes/fusionner" hx-target="#set-themes" hx-swap="outerHTML"
+                  hx-vals='{{ {"source": p.source, "target": p.target}|tojson }}'>Fusionner dans « {{ p.target }} »</button>
+          <button class="ghost small" hx-post="/reglages/themes/garder" hx-target="#set-themes" hx-swap="outerHTML"
+                  hx-vals='{{ {"a": p.source, "b": p.target}|tojson }}'>Garder les deux</button>
+        </span>
+      </li>
+      {% endfor %}
+    </ul>
+  </div>
+  {% endif %}
+
+  <div class="set-card">
+    <h3>Tous les thèmes <span class="note">({{ counts|length }})</span></h3>
+    {% if counts %}
+    <p class="note">Renommer vers un nom qui existe déjà fusionne les deux. Retirer un thème garde les fiches.</p>
+    <ul class="theme-admin">
+      {% for t, n in counts %}
+      <li>
+        <span class="dot" style="background: {{ t|theme_color }}"></span>
+        <form class="theme-rename" hx-post="/reglages/themes/renommer" hx-target="#set-themes" hx-swap="outerHTML">
+          <input type="hidden" name="old" value="{{ t }}">
+          <input type="text" name="new" value="{{ t }}" aria-label="Nom du thème {{ t }}" maxlength="40" required>
+          <button class="ghost small">Renommer</button>
+        </form>
+        <a class="theme-count" href="/?theme={{ t|urlencode }}">{{ n }} fiche{{ "s" if n > 1 }}</a>
+        {% if counts|length > 1 %}
+        <select name="target" aria-label="Fusionner « {{ t }} » dans un autre thème"
+                hx-post="/reglages/themes/fusionner" hx-target="#set-themes" hx-swap="outerHTML" hx-trigger="change"
+                hx-vals='{{ {"source": t}|tojson }}'>
+          <option value="">Fusionner dans…</option>
+          {% for o, _ in counts if o != t %}<option value="{{ o }}">{{ o }}</option>{% endfor %}
+        </select>
+        {% endif %}
+        <button class="icon danger-text" hx-post="/reglages/themes/retirer" hx-target="#set-themes" hx-swap="outerHTML"
+                hx-vals='{{ {"name": t}|tojson }}' hx-confirm="Retirer le thème « {{ t }} » de {{ n }} fiche{{ 's' if n > 1 }} ? Les fiches restent."
+                data-confirm-label="Retirer" aria-label="Retirer le thème {{ t }}" title="Retirer">{{ icon("trash", 16) }}</button>
+      </li>
+      {% endfor %}
+    </ul>
+    {% else %}
+    <p class="note">Aucun thème pour l'instant : ils apparaissent avec les premiers résumés.</p>
+    {% endif %}
+  </div>
+</div>

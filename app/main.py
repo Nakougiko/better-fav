@@ -37,6 +37,7 @@ from . import (
     updater,
     worker,
 )
+from . import themes as theme_policy
 from .config import settings
 from .feedback import toast
 from .icons import icon
@@ -552,6 +553,67 @@ def edit_tags(request: Request, item_id: int, field: str,
     db.update(item_id, **{field: tags})
     return templates.TemplateResponse(request, "_tags.html",
                                       {"it": db.get(item_id), "field": field})
+
+
+# ---------- Managing themes (settings tab) ----------
+
+def _fiches(n: int) -> str:
+    return f"{n} fiche{'s' if n > 1 else ''}"
+
+
+def _themes_context() -> dict:
+    from . import embeddings
+    counts = db.theme_usage()
+    ignored = set(filter(None, db.get_setting("themes_kept_apart").split("\n")))
+    pairs = theme_policy.similar_pairs(
+        counts, ignored, embeddings.label_vectors([t for t, _ in counts]))
+    return {"counts": counts, "pairs": pairs}
+
+
+def _themes_panel(request: Request, message: str = ""):
+    resp = templates.TemplateResponse(request, "_set_themes.html", _themes_context())
+    return toast(resp, message) if message else resp
+
+
+@app.get("/reglages/themes", response_class=HTMLResponse)
+def themes_panel(request: Request):
+    return _themes_panel(request)
+
+
+@app.post("/reglages/themes/renommer", response_class=HTMLResponse)
+def rename_theme(request: Request, old: str = Form(...), new: str = Form(...)):
+    """Renaming onto an existing theme (any case or accents) merges into it."""
+    new = theme_policy.tidy_label(new)
+    if not new or new == old:
+        return _themes_panel(request)
+    others = [t for t, _ in db.theme_usage() if t != old]
+    target = next(iter(normalize_themes([new], others)), new)
+    n = db.rename_theme(old, target)
+    verb = "fusionné dans" if target in others else "renommé en"
+    return _themes_panel(request, f"« {old} » {verb} « {target} » ({_fiches(n)}).")
+
+
+@app.post("/reglages/themes/fusionner", response_class=HTMLResponse)
+def merge_theme(request: Request, source: str = Form(...), target: str = Form(...)):
+    if not target or target == source:
+        return _themes_panel(request)
+    n = db.rename_theme(source, target)
+    return _themes_panel(request, f"« {source} » fusionné dans « {target} » ({_fiches(n)}).")
+
+
+@app.post("/reglages/themes/retirer", response_class=HTMLResponse)
+def remove_theme(request: Request, name: str = Form(...)):
+    n = db.remove_theme(name)
+    return _themes_panel(request, f"Thème « {name} » retiré de {_fiches(n)}.")
+
+
+@app.post("/reglages/themes/garder", response_class=HTMLResponse)
+def keep_themes_apart(request: Request, a: str = Form(...), b: str = Form(...)):
+    """"Garder les deux": this pair is never suggested again."""
+    kept = set(filter(None, db.get_setting("themes_kept_apart").split("\n")))
+    kept.add(theme_policy.pair_key(a, b))
+    db.set_setting("themes_kept_apart", "\n".join(sorted(kept)))
+    return _themes_panel(request)
 
 
 @app.delete("/items/{item_id}", response_class=HTMLResponse)

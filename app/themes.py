@@ -35,3 +35,43 @@ def normalize_themes(proposed: list[str], known: list[str]) -> list[str]:
         if theme not in out:
             out.append(theme)
     return out[:MAX_THEMES]
+
+
+def _stem(label: str) -> str:
+    """"Recettes" and "Recette", "Jeux vidéo" and "Jeu vidéo": the same word."""
+    return " ".join(w.rstrip("sx") for w in _key(label).split())
+
+
+def tidy_label(label: str) -> str:
+    """A theme name as typed by the user: single spaces, capital first letter."""
+    label = " ".join(label.strip().split())
+    return label[:1].upper() + label[1:]
+
+
+def similar_pairs(counts: list[tuple[str, int]], ignored: set[str],
+                  vectors=None, min_sim: float = 0.8, limit: int = 8) -> list[dict]:
+    """Themes that probably mean the same thing, smaller one first (the one to merge away).
+    Same word give or take a plural or an accent; or, with `vectors` (one normalized row
+    per theme, in `counts` order), the same meaning."""
+    n = dict(counts)
+    names = [t for t, _ in counts]
+    pairs: list[dict] = []
+    for i, a in enumerate(names):
+        for j in range(i + 1, len(names)):
+            b = names[j]
+            if pair_key(a, b) in ignored:
+                continue
+            if _stem(a) == _stem(b):
+                why = "même mot"
+            elif vectors is not None and float(vectors[i] @ vectors[j]) >= min_sim:
+                why = "même sens"
+            else:
+                continue
+            small, big = (a, b) if n[a] <= n[b] else (b, a)
+            pairs.append({"source": small, "target": big, "why": why,
+                          "n_source": n[small], "n_target": n[big]})
+    return pairs[:limit]
+
+
+def pair_key(a: str, b: str) -> str:
+    return " | ".join(sorted((a, b)))
