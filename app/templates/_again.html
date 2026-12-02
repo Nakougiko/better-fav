@@ -1,0 +1,10 @@
+{# "À ressortir": favourites to look at again (never opened first). "D'autres" draws a new set. #}
+{% if again %}
+<section id="again" aria-labelledby="again-title">
+  <div class="home-h">
+    <h2 id="again-title">À ressortir</h2>
+    <button type="button" class="link-btn" hx-get="/accueil/ressortir" hx-target="#again" hx-swap="outerHTML">{{ icon("refresh", 14) }}D'autres</button>
+  </div>
+  <div class="home-recent">{% for it in again %}{% with home = True, caption = ("Ouverte " ~ it.opened_at|ago) if it.opened_at else "Jamais ouverte" %}{% include "_card.html" %}{% endwith %}{% endfor %}</div>
+</section>
+{% endif %}

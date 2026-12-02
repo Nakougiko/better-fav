@@ -8,7 +8,7 @@ import shutil
 import threading
 import unicodedata
 from contextlib import asynccontextmanager
-from datetime import datetime
+from datetime import UTC, datetime
 from pathlib import Path
 from urllib.parse import urlencode, urlparse
 from zoneinfo import ZoneInfo
@@ -367,7 +367,9 @@ def index(request: Request, f: Filters = Depends(_filters)):
 @app.get("/f/{item_id}", response_class=HTMLResponse)
 def item_page(request: Request, item_id: int, f: Filters = Depends(_filters)):
     """Deep link to one item (also the phone's full-screen view)."""
-    return _page(request, f, _item_or_404(item_id))
+    it = _item_or_404(item_id)
+    db.mark_opened(item_id)
+    return _page(request, f, it)
 
 
 @app.get("/items", response_class=HTMLResponse)
@@ -380,6 +382,13 @@ def list_partial(request: Request, offset: int = 0, f: Filters = Depends(_filter
 def _fold(s: str) -> str:
     return "".join(c for c in unicodedata.normalize("NFD", s.casefold())
                    if unicodedata.category(c) != "Mn")
+
+
+@app.get("/accueil/ressortir", response_class=HTMLResponse)
+def resurface_others(request: Request):
+    """"D'autres": a new set of favourites to look at again."""
+    return templates.TemplateResponse(request, "_again.html",
+                                      {"again": db.resurface(others=True)})
 
 
 @app.post("/accueil/masquer-guide", response_class=HTMLResponse)
@@ -414,7 +423,9 @@ def palette(request: Request, q: str = ""):
 
 @app.get("/items/{item_id}", response_class=HTMLResponse)
 def detail_partial(request: Request, item_id: int):
-    return templates.TemplateResponse(request, "_detail.html", {"it": _item_or_404(item_id)})
+    it = _item_or_404(item_id)
+    db.mark_opened(item_id)
+    return templates.TemplateResponse(request, "_detail.html", {"it": it})
 
 
 @app.get("/status", response_class=HTMLResponse)
@@ -790,6 +801,22 @@ def queue_status() -> dict:
             "busy": db.busy_workers()}
 
 
+def _ago(iso: str | None) -> str:
+    """"il y a 3 semaines": how long since a date, in round words."""
+    if not iso:
+        return ""
+    days = (datetime.now(UTC) - datetime.fromisoformat(iso)).days
+    if days < 1:
+        return "aujourd'hui"
+    if days < 14:
+        return "hier" if days == 1 else f"il y a {days} jours"
+    if days < 60:
+        return f"il y a {days // 7} semaines"
+    if days < 365:
+        return f"il y a {days // 30} mois"
+    return f"il y a {days // 365} an{'s' if days >= 730 else ''}"
+
+
 def _date_time(iso: str) -> str:
     if not iso:
         return ""
@@ -867,8 +894,10 @@ templates.env.globals.update(downloader_status=downloader_status,
                              backup_status=export.backup_status)
 templates.env.filters["theme_color"] = theme_color
 templates.env.globals.update(layout_of=layout_of, VIEW_LABELS=VIEW_LABELS,
-                             get_setting=db.get_setting)
+                             get_setting=db.get_setting,
+                             resurface=db.resurface)
 templates.env.filters["datetime"] = _date_time
+templates.env.filters["ago"] = _ago
 templates.env.globals.update(usage_status=usage_status, app_version=_app_version())
 templates.env.globals.update(asset_v=ASSET_V, icon=icon, queue_status=queue_status,
                              new_items=db.new_items,

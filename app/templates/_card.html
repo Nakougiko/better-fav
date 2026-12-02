@@ -10,5 +10,6 @@
     {% if it.starred %}<span class="card-star">{{ icon("star", 14, "Favori") }}</span>{% endif %}
   </span>
   <span class="card-title">{{ it.title or it.url }}</span>
+  {% if caption %}<span class="card-caption">{{ caption }}</span>{% endif %}
   {% if it.match %}<span class="row-match">{{ it.match|marked }}</span>{% endif %}
 </a>

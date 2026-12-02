@@ -201,4 +201,29 @@ def test_every_ai_call_is_counted():
     before = db.spend_by_month().get(db.now()[:7], {"i": 0, "o": 0, "n": 0})
     db.add_spend(1000, 200)
     after = db.spend_by_month()[db.now()[:7]]
-    assert (after["i"] - before["i"], after["o"] - before["o"], after["n"] - before["n"]) == (1000, 200, 1)
+    assert (after["i"] - before["i"], after["o"] - before["o"],
+            after["n"] - before["n"]) == (1000, 200, 1)
+
+
+def test_home_brings_back_favourites_never_opened(client):
+    from app import db
+    ids = [db.add_url(f"https://www.tiktok.com/@again/video/88{i}", "tiktok")[0]
+           for i in range(10)]
+    try:
+        for i in ids:
+            db.update(i, status="done", title=f"Vieille fiche {i}", done_at=db.now())
+        db.set_setting("resurface", "")
+        picks = [it["id"] for it in db.resurface()]
+        assert len(picks) == db.RESURFACE_N and len(set(picks)) == len(picks)
+        assert [it["id"] for it in db.resurface()] == picks  # the same all day
+        home = client.get("/").text
+        assert "À ressortir" in home and "Jamais ouverte" in home
+        # Opened: it rests, and "D'autres" draws a new set without it.
+        client.get(f"/items/{picks[0]}")
+        assert db.get(picks[0])["opened_at"]
+        r = client.get("/accueil/ressortir")
+        assert r.status_code == 200 and f'href="/f/{picks[0]}"' not in r.text
+    finally:
+        for i in ids:
+            db.delete(i)
+        db.set_setting("resurface", "")

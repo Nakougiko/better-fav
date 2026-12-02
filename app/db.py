@@ -6,7 +6,7 @@ from datetime import UTC, datetime, timedelta
 
 from .config import settings
 
-SCHEMA_VERSION = 8
+SCHEMA_VERSION = 9
 JSON_LISTS = ("themes", "thumbs", "keywords", "key_points", "collections")
 
 TABLE = """
@@ -43,6 +43,7 @@ CREATE TABLE IF NOT EXISTS items (
     stage       TEXT,                              -- analysis step: download/transcribe/summarize
     done_at     TEXT,                              -- when it last became ready ("since last visit")
     deleted_at  TEXT,                              -- in the trash since (purged after 30 days)
+    opened_at   TEXT,                              -- last opened by the user ("À ressortir")
     created_at  TEXT NOT NULL,
     updated_at  TEXT NOT NULL
 );
@@ -116,10 +117,12 @@ def init() -> None:
             # v5: worker, llm_in, llm_out. v6: video_at, video_removed.
             # v7: group_id, key_points_orig (duplicate groups).
             # v8: stage, done_at, deleted_at (live progress, "since last visit", trash).
+            # v9: opened_at (old favourites brought back on the home panel).
             for col, typ in (("worker", "TEXT"), ("llm_in", "INTEGER"), ("llm_out", "INTEGER"),
                              ("video_at", "TEXT"), ("video_removed", "TEXT"),
                              ("group_id", "INTEGER"), ("key_points_orig", "TEXT"),
-                             ("stage", "TEXT"), ("done_at", "TEXT"), ("deleted_at", "TEXT")):
+                             ("stage", "TEXT"), ("done_at", "TEXT"), ("deleted_at", "TEXT"),
+                             ("opened_at", "TEXT")):
                 if col not in have:
                     c.execute(f"ALTER TABLE items ADD COLUMN {col} {typ}")
             c.execute("UPDATE items SET video_at = created_at "
@@ -537,3 +540,47 @@ def untracked_by_month() -> dict[str, int]:
         return {r["m"]: r["n"] for r in c.execute(
             "SELECT substr(created_at, 1, 7) AS m, COUNT(*) AS n FROM items WHERE status='done' "
             "AND llm_in IS NULL AND summary IS NOT NULL AND deleted_at IS NULL GROUP BY m")}
+
+
+# ---------- "À ressortir": favourites to look at again ----------
+
+RESURFACE_N = 4
+RESURFACE_REST = 14  # days: an item just opened, or just suggested, isn't suggested again
+
+
+def mark_opened(item_id: int) -> None:
+    """The user opened it (not an edit: updated_at stays)."""
+    with connect() as c:
+        c.execute("UPDATE items SET opened_at=? WHERE id=?", (now(), item_id))
+
+
+def resurface(others: bool = False) -> list[dict]:
+    """A few ready items to look at again, never opened first, then opened longest ago.
+    The same picks all day (stored), unless `others` asks for a new set; what was suggested
+    or opened in the last RESURFACE_REST days waits its turn. The newest items are left out:
+    the home panel already shows them."""
+    import random
+    today = now()[:10]
+    state = json.loads(get_setting("resurface") or "{}")
+    rest = (datetime.now(UTC) - timedelta(days=RESURFACE_REST)).isoformat(timespec="seconds")
+    shown = {k: d for k, d in state.get("shown", {}).items() if d >= rest[:10]}
+    with connect() as c:
+        rows = c.execute(
+            f"SELECT id, opened_at, starred FROM items WHERE {VIEWS['all']} "
+            "AND items.status = 'done' AND (items.opened_at IS NULL OR items.opened_at < ?) "
+            "ORDER BY items.created_at DESC, items.id DESC", (rest,)).fetchall()[RESURFACE_N:]
+    ids = {r["id"] for r in rows}
+    kept = state.get("ids") or []
+    if state.get("day") == today and not others and kept and all(i in ids for i in kept):
+        picks = kept
+    else:
+        pool = [r for r in rows if str(r["id"]) not in shown] or rows
+        weight = {r["id"]: (3 if r["opened_at"] is None else 1) + 2 * r["starred"] for r in pool}
+        picks, left = [], list(weight)
+        while left and len(picks) < RESURFACE_N:  # weighted draw without replacement
+            pick = random.choices(left, [weight[i] for i in left])[0]
+            picks.append(pick)
+            left.remove(pick)
+        shown.update({str(i): today for i in picks})
+        set_setting("resurface", json.dumps({"day": today, "ids": picks, "shown": shown}))
+    return [it for it in (get(i) for i in picks) if it]

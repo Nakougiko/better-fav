@@ -36,6 +36,7 @@
     <div class="home-recent">{% for it in recent %}{% with home = True %}{% include "_card.html" %}{% endwith %}{% endfor %}</div>
   </section>
   {% endif %}
+  {% with again = resurface() %}{% include "_again.html" %}{% endwith %}
   {% if themes %}
   <section>
     <h2>Thèmes</h2>
