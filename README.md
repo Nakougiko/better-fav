@@ -1,36 +1,40 @@
 # Better Fav
 
 [![CI](https://github.com/Nakougiko/better-fav/actions/workflows/ci.yml/badge.svg)](https://github.com/Nakougiko/better-fav/actions/workflows/ci.yml)
-[![License: AGPL-3.0](https://img.shields.io/badge/license-AGPL--3.0-blue.svg)](LICENSE)
+[![Licence : AGPL-3.0](https://img.shields.io/badge/licence-AGPL--3.0-blue.svg)](LICENSE)
 
-**Your saved TikToks, finally useful.** Share a video from your phone: Better Fav downloads it,
-transcribes it on your own machine, writes a concrete summary with its key points, sorts it
-into themes, and lets you find it again with your own words. Self-hosted, one container.
+**Français** · [English](README.en.md)
 
-> The interface is in French for now. Summaries can be written in French or English.
+**Tes TikToks enregistrés, enfin utiles.** Partage une vidéo depuis ton téléphone : Better Fav
+la télécharge, la transcrit sur ta propre machine, en écrit un résumé concret avec ses points
+clés, la range par thèmes et te permet de la retrouver avec tes propres mots. Auto-hébergé,
+un seul conteneur.
 
-![The library, with recent and forgotten favourites](docs/screenshots/library.png)
+![La bibliothèque, avec les fiches récentes et celles à ressortir](docs/screenshots/library.png)
 
-## What it does
+## Ce que ça fait
 
-- **Share, and that's it.** From the iPhone share sheet, the web page, or your TikTok data
-  export. Each link is downloaded, transcribed with Whisper (on your CPU) and summarized.
-- **A real page for every video:** title, summary, key points, themes, your notes, the
-  transcript, and the video itself if you keep it.
-- **Search with your own words.** Full-text search across everything (transcripts included)
-  combined with semantic search: *"make my site look premium"* finds *"typography and
-  spacing tips"*.
-- **Bring back what you forgot.** The home page resurfaces favourites you never opened.
-- **Duplicates grouped.** The same tip saved from three creators becomes one page.
-- **Ask your AI assistant.** Better Fav is an MCP server: Claude, Cursor or VS Code can
-  search your favourites.
-- **Your data stays yours.** SQLite on your disk, Markdown/JSON export, daily backup.
+- **Un partage, et c'est tout.** Depuis la feuille de partage de l'iPhone, depuis la page, ou
+  en important l'export de tes données TikTok. Chaque lien est téléchargé, transcrit avec
+  Whisper (sur ton processeur) et résumé.
+- **Une vraie fiche par vidéo :** titre, résumé, points clés, thèmes, tes notes, la
+  transcription, et la vidéo elle-même si tu la gardes.
+- **Retrouve avec tes mots.** La recherche porte sur tout le texte (transcriptions comprises)
+  et sur le sens : « rendre mon site plus premium » trouve « conseils de typographie et
+  d'espacement ».
+- **Ce que tu avais oublié revient.** L'accueil fait ressortir les fiches jamais ouvertes.
+- **Les doublons regroupés.** Le même conseil enregistré chez trois créateurs devient une
+  seule fiche.
+- **Interroge-la depuis ton assistant IA.** Better Fav est un serveur MCP : Claude, Cursor ou
+  VS Code peuvent chercher dans tes favoris.
+- **Tes données restent chez toi.** SQLite sur ton disque, export Markdown et JSON,
+  sauvegarde quotidienne.
 
-| An item | On a phone |
+| Une fiche | Sur téléphone |
 | --- | --- |
-| ![An item page](docs/screenshots/item.png) | ![The same item on a phone](docs/screenshots/phone.png) |
+| ![Une fiche](docs/screenshots/item.png) | ![La même fiche sur téléphone](docs/screenshots/phone.png) |
 
-## Run
+## Installer
 
 ```sh
 mkdir better-fav && cd better-fav
@@ -38,88 +42,95 @@ curl -O https://raw.githubusercontent.com/Nakougiko/better-fav/main/compose.yaml
 docker compose up -d
 ```
 
-Open http://localhost:8000: a setup assistant asks how to protect the pages (a password, or
-your own authenticating proxy), which AI writes the summaries, and when videos are
-processed. Everything can be changed later in **Réglages** (settings).
+Ouvre http://localhost:8000 : un assistant de démarrage te demande comment protéger les pages
+(un mot de passe, ou ton propre proxy d'authentification), quelle IA écrit les résumés et
+quand les vidéos sont analysées. Tout se change ensuite dans **Réglages**.
 
-The first video downloads the Whisper model (about 500 MB for `small`); semantic search
-downloads its own model (about 0.5 GB) on first start.
+La première vidéo télécharge le modèle Whisper (environ 500 Mo pour `small`) ; la recherche
+par le sens télécharge son propre modèle (environ 0,5 Go) au premier démarrage.
 
-To pre-configure an instance instead (automated deployments, secrets), copy
-[`.env.example`](.env.example) to `.env`: every variable is optional and uses the `BF_` prefix.
+Pour préconfigurer une instance (déploiement automatisé, gestionnaire de secrets), copie
+[`.env.example`](.env.example) en `.env` : toutes les variables sont facultatives et
+commencent par `BF_`.
 
-## Summaries
+## Les résumés
 
-- **Claude** (default): an Anthropic API key. With Claude Haiku, a summary costs about a
-  tenth of a cent; the **Utilisation** tab shows what you actually spent.
-- **Any OpenAI-compatible server**: Ollama, LM Studio, Mistral...
-- **None**: transcription and search only.
+- **Claude** (par défaut) : une clé d'API Anthropic. Avec Claude Haiku, un résumé coûte
+  environ un dixième de centime ; l'onglet **Utilisation** montre ce que tu as vraiment
+  dépensé.
+- **N'importe quel serveur compatible OpenAI** : Ollama, LM Studio, Mistral…
+- **Aucune** : transcription et recherche seulement.
 
-If the provider refuses the key or the credit runs out, summaries pause instead of failing
-each link, and start again on their own once it is fixed.
+Si le fournisseur refuse la clé ou que le crédit est épuisé, les résumés se mettent en pause
+au lieu de faire échouer chaque lien, et reprennent seuls une fois le problème réglé.
 
-## When videos are processed
+## Quand les vidéos sont analysées
 
-Downloading and transcribing a video keeps the CPU busy for a minute or more. Choose in
-**Réglages → Analyse**: as soon as a link arrives, only during a time window (at night, in
-batch), or only on demand. Summaries (one API call) always run right away.
+Télécharger et transcrire une vidéo occupe le processeur une minute ou plus. Choisis dans
+**Réglages → Analyse** : dès qu'un lien arrive, seulement pendant une plage horaire (la nuit,
+par lots), ou seulement à la demande. Les résumés (un appel à l'IA) partent toujours tout de
+suite.
 
-### On another computer
+### Sur un autre ordinateur
 
-Any machine with [uv](https://docs.astral.sh/uv/) and ffmpeg can take the heavy part:
+N'importe quelle machine avec [uv](https://docs.astral.sh/uv/) et ffmpeg peut prendre la
+partie lourde :
 
 ```sh
 git clone https://github.com/Nakougiko/better-fav && cd better-fav
-uv run better-fav-worker --server http://<server>:8000 --token <BF_API_TOKEN> --name laptop
+uv run better-fav-worker --server http://<serveur>:8000 --token <BF_API_TOKEN> --name portable
 ```
 
-It downloads and transcribes queued videos, sends the result back, and the server writes
-the summary (the AI key never leaves the server). `--once` stops when the queue is empty.
+Il télécharge et transcrit les vidéos en attente, renvoie le résultat, et le serveur écrit le
+résumé (la clé de l'IA ne quitte jamais le serveur). `--once` s'arrête quand la file est vide.
 
-## iPhone shortcut
+## Raccourci iPhone
 
-Share a TikTok, Reel or YouTube video to Better Fav from the share sheet, with a
-notification telling whether it worked.
-[Get the shortcut](https://www.icloud.com/shortcuts/c4b4243f82914a649f6630be7b6aaec8), then
-set your server address and token in its first two actions. Full guide:
-[English](docs/ios-shortcut.md) · [Français](docs/ios-shortcut.fr.md).
+Partage une vidéo TikTok, un Reel ou une vidéo YouTube vers Better Fav depuis la feuille de
+partage, avec une notification qui dit si ça a marché.
+[Récupère le raccourci](https://www.icloud.com/shortcuts/c4b4243f82914a649f6630be7b6aaec8),
+puis indique l'adresse de ton serveur et ta clé dans ses deux premières actions. Guide
+complet : [français](docs/ios-shortcut.fr.md) · [English](docs/ios-shortcut.md).
 
-## AI assistants (MCP)
+## Assistants IA (MCP)
 
-Better Fav serves [MCP](https://modelcontextprotocol.io) at `/mcp`, protected by the API
-token. Tools: `search_favorites`, `get_favorite`, `list_themes`, `list_collections`,
-`recent_favorites` (read-only; archived and deleted items are hidden). **Réglages →
-Assistant IA** gives the ready-to-copy setup for each app. For Claude Code:
+Better Fav sert le protocole [MCP](https://modelcontextprotocol.io) sur `/mcp`, protégé par la
+clé d'API. Outils : `search_favorites`, `get_favorite`, `list_themes`, `list_collections`,
+`recent_favorites` (lecture seule ; les fiches archivées ou à la corbeille sont masquées).
+**Réglages → Assistant IA** donne la configuration prête à copier pour chaque application.
+Pour Claude Code :
 
 ```sh
-claude mcp add --transport http better-fav http://<server>:8000/mcp --header "Authorization: Bearer <BF_API_TOKEN>"
+claude mcp add --transport http better-fav http://<serveur>:8000/mcp --header "Authorization: Bearer <BF_API_TOKEN>"
 ```
 
-Set `BF_PUBLIC_URL` so answers link to the item pages.
+Renseigne `BF_PUBLIC_URL` pour que les réponses renvoient vers les fiches.
 
 ## Sources
 
-Anything [yt-dlp](https://github.com/yt-dlp/yt-dlp) supports; photo posts through
-gallery-dl. TikTok works without an account. Instagram usually needs a `cookies.txt`
-(`BF_COOKIES_FILE`). Both downloaders update themselves.
+Tout ce que [yt-dlp](https://github.com/yt-dlp/yt-dlp) prend en charge ; les posts photo
+passent par gallery-dl. TikTok marche sans compte. Instagram demande en général un fichier
+`cookies.txt` (`BF_COOKIES_FILE`). Les deux téléchargeurs se mettent à jour tout seuls.
 
-## Forgotten password
+## Mot de passe oublié
 
 ```sh
 docker compose exec better-fav python -m app.auth reset
 ```
 
-The pages are open again: set a new password in **Réglages → Accès**.
+Les pages sont de nouveau ouvertes : choisis un nouveau mot de passe dans
+**Réglages → Accès**.
 
-## Development
+## Développement
 
-See [CONTRIBUTING.md](CONTRIBUTING.md). Changes are listed in [CHANGELOG.md](CHANGELOG.md).
+Voir [CONTRIBUTING.md](CONTRIBUTING.md). Les changements sont listés dans
+[CHANGELOG.md](CHANGELOG.md).
 
-## Legal
+## Mentions légales
 
-Better Fav archives **your own** saved videos for personal use, on your own server. Respect
-the terms of the platforms and the rights of the creators.
+Better Fav sert à archiver **tes propres** vidéos enregistrées, pour un usage personnel, sur
+ton propre serveur. Respecte les conditions des plateformes et les droits des créateurs.
 
-## License
+## Licence
 
-[AGPL-3.0](LICENSE). Inspired by [reels-vault](https://github.com/sosoj92/reels-vault).
+[AGPL-3.0](LICENSE). Inspiré de [reels-vault](https://github.com/sosoj92/reels-vault).
