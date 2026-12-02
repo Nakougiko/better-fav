@@ -4,6 +4,7 @@
   "immediate" (as soon as it arrives), "window" (only between two hours, e.g. at night)
   or "manual" (only after "Lancer maintenant", or by a remote worker on another PC)."""
 import logging
+import re
 import threading
 import time
 from datetime import datetime
@@ -45,14 +46,43 @@ def heavy_allowed() -> bool:
     return False
 
 
-def finish(item: dict, error: Exception | str | None) -> None:
-    """Common ending for local and remote jobs: done, retried later, or error."""
+# Downloader errors -> (readable message, permanent?). Permanent ones are not retried:
+# waiting won't bring a deleted video back. Order matters: first match wins.
+KNOWN_ERRORS = [
+    (r"Unsupported URL", "Ce site n'est pas pris en charge.", True),
+    (r"IP address is blocked|not available in your country|geo.?restrict",
+     "Vidéo inaccessible depuis ce serveur : supprimée, privée ou bloquée dans ce pays.", True),
+    (r"Sign in to confirm your age|age.?restrict|[Ll]og ?in (?:for|to) access|login required",
+     "Contenu réservé aux comptes connectés (âge ou restriction) : inaccessible sans "
+     "cookies de connexion (BF_COOKIES_FILE).", True),
+    (r"unavailable|has been removed|no longer available|does not exist|HTTP Error 404|"
+     r"[Pp]rivate video|This video is private|status code 102\d\d",
+     "Vidéo introuvable : supprimée par son auteur ou devenue privée.", True),
+    (r"empty media response",
+     "Instagram n'a pas renvoyé la vidéo : post privé ou supprimé, ou trop de requêtes "
+     "(nouvel essai plus tard).", False),
+]
+
+
+def explain(error: str) -> tuple[str, bool]:
+    """A readable message for the item page (first line), the raw error kept below it."""
+    raw = re.sub(r"^.*?ERROR: (?:\[[^\]]+\] [^:]+: )?", "", error.strip(), count=1)
+    for pattern, message, permanent in KNOWN_ERRORS:
+        if re.search(pattern, error):
+            return f"{message}\n{raw[:300]}", permanent
+    return raw[:500], False
+
+
+def finish(item: dict, error: Exception | str | None) -> bool:
+    """Common ending for local and remote jobs: done, retried later, or error.
+    Returns True when the item will be retried."""
     if error is None:
         db.update(item["id"], status="done", error=None, worker=None)
-        return
-    retry = item["attempts"] + 1 < MAX_ATTEMPTS
-    db.update(item["id"], status="queued" if retry else "error", error=str(error)[:500],
-              worker=None)
+        return False
+    message, permanent = explain(str(error))
+    retry = not permanent and item["attempts"] + 1 < MAX_ATTEMPTS
+    db.update(item["id"], status="queued" if retry else "error", error=message, worker=None)
+    return retry
 
 
 def _loop(stop: threading.Event) -> None:
@@ -70,8 +100,7 @@ def _loop(stop: threading.Event) -> None:
             finish(item, None)
         except Exception as e:  # one bad video must not kill the worker
             log.exception("item #%s failed", item["id"])
-            finish(item, e)
-            if item["attempts"] + 1 < MAX_ATTEMPTS:
+            if finish(item, e):  # will be retried: give a transient problem time to pass
                 time.sleep(30)
 
 

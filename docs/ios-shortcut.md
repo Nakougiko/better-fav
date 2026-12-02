@@ -113,6 +113,7 @@ address and token. Always share a **copy** without your values:
 | Ajouté ✓ (N en attente) | The video is queued. It will be processed according to the mode chosen in Settings. | Nothing |
 | Déjà dans Better Fav | This link (or the same video under another link) is already saved. | Nothing |
 | Échec : Jeton refusé… | The token in the **Token** action doesn't match the server's. | Copy it again from Settings, with no spaces around it. |
+| Échec : Ce site n'est pas pris en charge (…) | The link is from a site Better Fav can't process (a web page, an iCloud link…). Nothing was added. | Share a video or a post (TikTok, Instagram, YouTube, X…). |
 | Échec : Aucun lien trouvé… | What was shared contains no link. | Share the video itself, not a screenshot. |
 | Échec : requête invalide… | The body is not JSON with a `url` field. | Check step 9: Request Body = JSON, key `url` in lowercase. |
 | iOS alert "Could not connect to the server" (no notification) | The server can't be reached: wrong address, off the network, VPN off. | Open the server address in Safari to check. |

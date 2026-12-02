@@ -118,6 +118,7 @@ adresse et ton jeton. Partage toujours une **copie** sans tes valeurs :
 | Ajouté ✓ (N en attente) | La vidéo est dans la file. Elle sera analysée selon le mode choisi dans les Réglages. | Rien |
 | Déjà dans Better Fav | Ce lien (ou la même vidéo sous un autre lien) est déjà enregistré. | Rien |
 | Échec : Jeton refusé… | Le jeton de l'action **Jeton** ne correspond pas à celui du serveur. | Recopie-le depuis les Réglages, sans espace autour. |
+| Échec : Ce site n'est pas pris en charge (…) | Le lien vient d'un site que Better Fav ne sait pas traiter (une page web, un lien iCloud…). Rien n'a été ajouté. | Partage une vidéo ou un post (TikTok, Instagram, YouTube, X…). |
 | Échec : Aucun lien trouvé… | Ce qui a été partagé ne contient pas de lien. | Partage la vidéo elle-même, pas une capture. |
 | Échec : requête invalide… | Le corps n'est pas du JSON avec un champ `url`. | Vérifie l'étape 9 : Corps = JSON, clé `url` en minuscules. |
 | Alerte iOS « Impossible de se connecter au serveur » (pas de notification) | Le serveur est injoignable : mauvaise adresse, hors du réseau, VPN coupé. | Ouvre l'adresse du serveur dans Safari pour vérifier. |

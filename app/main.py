@@ -4,10 +4,11 @@ import logging
 import re
 import secrets
 import shutil
+import threading
 from contextlib import asynccontextmanager
 from datetime import datetime
 from pathlib import Path
-from urllib.parse import urlencode
+from urllib.parse import urlencode, urlparse
 from zoneinfo import ZoneInfo
 
 from fastapi import Depends, FastAPI, File, Form, Header, HTTPException, Request, UploadFile
@@ -33,6 +34,8 @@ log = logging.getLogger(__name__)
 @asynccontextmanager
 async def lifespan(app: FastAPI):
     db.init()
+    # Compiles yt-dlp's 1700 URL patterns now, not on the first share (~1 s).
+    threading.Thread(target=pipeline.is_supported, args=('https://example.com',), daemon=True).start()
     stop = worker.start()
     async with mcp_server.mcp.session_manager.run():
         yield
@@ -101,14 +104,36 @@ app.router.routes.append(Route("/mcp", endpoint=TokenGuard(_mcp_app.routes[0].ap
 
 
 def queue_text(text: str, collection: str | None = None) -> list[dict]:
-    """Queue every URL found in text (the share sheet often adds a caption around the link)."""
+    """Queue every URL found in text (the share sheet often adds a caption around the link).
+    Links to sites that can't be processed are not queued: {"supported": False}."""
     out = []
     for url in dict.fromkeys(u.rstrip(").,") for u in URL_RE.findall(text)):
         url = pipeline.canonical_url(url)
+        if not pipeline.is_supported(url):
+            out.append({"id": None, "url": url, "created": False, "supported": False})
+            continue
         item_id, created = db.add_url(url, pipeline.detect_source(url), collection,
                                       same_as=pipeline.same_video_pattern(url))
-        out.append({"id": item_id, "url": url, "created": created})
+        out.append({"id": item_id, "url": url, "created": created, "supported": True})
     return out
+
+
+def share_result(results: list[dict]) -> tuple[bool, str]:
+    """(ok, message to show) for what queue_text did, worded for a phone notification."""
+    kept = [r for r in results if r["supported"]]
+    refused = sorted({urlparse(r["url"]).netloc.removeprefix("www.")
+                      for r in results if not r["supported"]})
+    if not results:
+        return False, "Aucun lien trouvé dans ce qui a été partagé"
+    if not kept:
+        return False, f"Ce site n'est pas pris en charge ({', '.join(refused)})"
+    if not any(r["created"] for r in kept):
+        message = "Déjà dans Better Fav"
+    else:
+        message = f"Ajouté ✓ ({db.status_counts().get('queued', 0)} en attente)"
+    if refused:
+        message += f", lien ignoré : {', '.join(refused)}"
+    return True, message
 
 
 # ---------- API (iOS Shortcut, scripts) ----------
@@ -119,14 +144,11 @@ class AddIn(BaseModel):
 
 @app.post("/api/items", dependencies=[Depends(require_token)])
 def api_add(body: AddIn):
-    added = queue_text(body.url)
-    if not added:
-        raise HTTPException(422, "Aucun lien trouvé dans ce qui a été partagé")
-    if all(not a["created"] for a in added):
-        message = "Déjà dans Better Fav"
-    else:
-        message = f"Ajouté ✓ ({db.status_counts().get('queued', 0)} en attente)"
-    return {"ok": True, "message": message, "items": added}
+    results = queue_text(body.url)
+    ok, message = share_result(results)
+    if not ok:
+        raise HTTPException(422, message)
+    return {"ok": True, "message": message, "items": results}
 
 
 @app.exception_handler(HTTPException)
@@ -263,9 +285,7 @@ def status_partial(request: Request):
 
 @app.post("/items", response_class=HTMLResponse)
 def add_from_ui(request: Request, url: str = Form(...)):
-    added = queue_text(url)
-    msg = ("Aucun lien reconnu" if not added else "Déjà dans Better Fav"
-           if not any(a["created"] for a in added) else "Ajouté, analyse en cours")
+    _, msg = share_result(queue_text(url))
     return HTMLResponse(f"<span class='flash'>{escape(msg)}</span>")
 
 

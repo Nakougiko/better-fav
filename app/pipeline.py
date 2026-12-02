@@ -52,6 +52,26 @@ def same_video_pattern(url: str) -> str | None:
     return f"%/{m[1]}" if m else None
 
 
+@lru_cache(maxsize=1)
+def _extractors() -> list:
+    """yt-dlp's site extractors, minus the generic one (it accepts any page)."""
+    from yt_dlp.extractor import gen_extractor_classes
+    return [c for c in gen_extractor_classes() if c.ie_key() != "Generic"]
+
+
+def is_supported(url: str) -> bool:
+    """Can this link be processed? Videos: yt-dlp knows the site (1700+). Photo posts:
+    gallery-dl does (TikTok /photo/ links are only known by gallery-dl). No network."""
+    import gallery_dl.extractor
+    if any(c.suitable(url) for c in _extractors()):
+        return True
+    with _gallery_lock:  # gallery-dl lists its sites lazily, not thread-safe on first use
+        return gallery_dl.extractor.find(url) is not None
+
+
+_gallery_lock = threading.Lock()
+
+
 def detect_source(url: str) -> str:
     host = urlparse(url).netloc.lower()
     for name in ("tiktok", "instagram", "youtube", "youtu.be", "x.com", "twitter", "facebook"):

@@ -25,7 +25,9 @@
       <button hx-post="/items/{{ it.id }}/video" hx-target="#detail" hx-disabled-elt="this">Récupérer la vidéo</button></p>
     {% endif %}
     {% if it.archived %}<p class="notice">Archivée : elle n'apparaît plus dans la liste ni dans les réponses de l'agent.</p>{% endif %}
-    {% if it.status == "error" %}<p class="notice notice-error">L'analyse a échoué : {{ it.error }}</p>
+    {% if it.status == "error" %}{% set e = (it.error or "").split("\n", 1) %}
+    <div class="notice notice-error"><p>L'analyse a échoué : {{ e[0] }}</p>
+      {% if e|length > 1 %}<details><summary>Détail technique</summary><div class="longtext">{{ e[1] }}</div></details>{% endif %}</div>
     {% elif it.status != "done" %}<p class="notice">{{ ("Analyse en cours sur " ~ it.worker ~ "…" if it.worker and it.worker != "serveur" else "Analyse en cours…") if it.status == "processing" else "En attente d'analyse." }} La fiche se complètera toute seule.</p>{% endif %}
   </header>
 
