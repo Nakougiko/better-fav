@@ -13,7 +13,7 @@ You need:
 
 ## Quick option: install the shared shortcut
 
-1. Open the shortcut's iCloud link on the iPhone, tap **Get Shortcut**.
+1. On the iPhone, open [the Better Fav shortcut](https://www.icloud.com/shortcuts/c4b4243f82914a649f6630be7b6aaec8) and tap **Get Shortcut**.
 2. In the **Shortcuts** app, tap **…** on the shortcut to open it.
 3. Replace the text of the 1st action (`https://your-server.example`) with your server
    address.

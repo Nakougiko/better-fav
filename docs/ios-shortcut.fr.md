@@ -14,7 +14,7 @@ Prérequis :
 
 ## Option rapide : installer le raccourci partagé
 
-1. Ouvre le lien iCloud du raccourci depuis l'iPhone, puis touche **Obtenir le raccourci**.
+1. Sur l'iPhone, ouvre [le raccourci Better Fav](https://www.icloud.com/shortcuts/c4b4243f82914a649f6630be7b6aaec8), puis touche **Obtenir le raccourci**.
 2. Dans l'app **Raccourcis**, touche **…** sur le raccourci pour l'ouvrir.
 3. Remplace le texte de la 1re action (`https://your-server.example`) par l'adresse de
    ton serveur.

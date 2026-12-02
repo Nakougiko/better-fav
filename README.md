@@ -42,7 +42,9 @@ Authelia, Tailscale...) or keep it on your LAN. The `/api/*` routes require the 
 
 Share a TikTok, Reel or YouTube video to Better Fav from the iPhone share sheet: a
 6-action shortcut, no conditions, with a notification telling whether it worked.
-Step-by-step guide: [English](docs/ios-shortcut.md) · [Français](docs/ios-shortcut.fr.md).
+[Get the shortcut](https://www.icloud.com/shortcuts/c4b4243f82914a649f6630be7b6aaec8), then replace the server address and the token in its first
+two actions. Full guide (install or build it yourself): [English](docs/ios-shortcut.md)
+· [Français](docs/ios-shortcut.fr.md).
 
 Behind Cloudflare Access, also send the `CF-Access-Client-Id` /
 `CF-Access-Client-Secret` headers of a service token.
