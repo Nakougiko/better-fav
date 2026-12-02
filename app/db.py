@@ -6,7 +6,7 @@ from datetime import UTC, datetime, timedelta
 
 from .config import settings
 
-SCHEMA_VERSION = 7
+SCHEMA_VERSION = 8
 JSON_LISTS = ("themes", "thumbs", "keywords", "key_points", "collections")
 
 TABLE = """
@@ -40,6 +40,9 @@ CREATE TABLE IF NOT EXISTS items (
     worker      TEXT,                              -- machine doing the heavy part (remote worker)
     llm_in      INTEGER,                           -- tokens of the last summary (cost estimates)
     llm_out     INTEGER,
+    stage       TEXT,                              -- analysis step: download/transcribe/summarize
+    done_at     TEXT,                              -- when it last became ready ("since last visit")
+    deleted_at  TEXT,                              -- in the trash since (purged after 30 days)
     created_at  TEXT NOT NULL,
     updated_at  TEXT NOT NULL
 );
@@ -112,13 +115,17 @@ def init() -> None:
                     c.execute(f"ALTER TABLE items ADD COLUMN {col} INTEGER NOT NULL DEFAULT 0")
             # v5: worker, llm_in, llm_out. v6: video_at, video_removed.
             # v7: group_id, key_points_orig (duplicate groups).
+            # v8: stage, done_at, deleted_at (live progress, "since last visit", trash).
             for col, typ in (("worker", "TEXT"), ("llm_in", "INTEGER"), ("llm_out", "INTEGER"),
                              ("video_at", "TEXT"), ("video_removed", "TEXT"),
-                             ("group_id", "INTEGER"), ("key_points_orig", "TEXT")):
+                             ("group_id", "INTEGER"), ("key_points_orig", "TEXT"),
+                             ("stage", "TEXT"), ("done_at", "TEXT"), ("deleted_at", "TEXT")):
                 if col not in have:
                     c.execute(f"ALTER TABLE items ADD COLUMN {col} {typ}")
             c.execute("UPDATE items SET video_at = created_at "
                       "WHERE video_path IS NOT NULL AND video_at IS NULL")
+            c.execute("UPDATE items SET done_at = updated_at "
+                      "WHERE status = 'done' AND done_at IS NULL")
             c.executescript(_fts_sql())
             c.execute(f"PRAGMA user_version = {SCHEMA_VERSION}")
         # Items left "processing" by a crash/restart go back in the queue.
@@ -196,7 +203,7 @@ def new_items(limit: int = 50) -> list[dict]:
     """Links waiting for their first analysis, the one being analysed first."""
     with connect() as c:
         return [_row(r) for r in c.execute(
-            f"SELECT * FROM items WHERE archived = 0 AND {NEW} "
+            f"SELECT * FROM items WHERE archived = 0 AND deleted_at IS NULL AND {NEW} "
             "ORDER BY status = 'processing' DESC, id LIMIT ?", (limit,))]
 
 
@@ -271,13 +278,15 @@ def _fts_query(q: str) -> str:
 # Links waiting for their first analysis: nothing to show yet but a URL, so they live in
 # the queue strip above the list, not in it (a re-summarized item keeps its place).
 NEW = "items.status IN ('queued', 'processing') AND items.transcript IS NULL"
+LIVE = "items.deleted_at IS NULL"  # not in the trash
 VIEWS = {
-    "all": f"items.archived = 0 AND items.group_id IS NULL AND NOT ({NEW})",
-    "starred": f"items.archived = 0 AND items.group_id IS NULL AND items.starred = 1 "
+    "all": f"{LIVE} AND items.archived = 0 AND items.group_id IS NULL AND NOT ({NEW})",
+    "starred": f"{LIVE} AND items.archived = 0 AND items.group_id IS NULL AND items.starred = 1 "
                f"AND NOT ({NEW})",
-    "triage": f"items.archived = 0 AND items.group_id IS NULL AND NOT ({NEW}) "
+    "triage": f"{LIVE} AND items.archived = 0 AND items.group_id IS NULL AND NOT ({NEW}) "
               "AND (items.status = 'error' OR items.themes = '[]')",
-    "archived": "items.archived = 1",
+    "archived": f"{LIVE} AND items.archived = 1",
+    "trash": "items.deleted_at IS NOT NULL",
 }
 # snippet() markers: control characters, so the HTML escaping in the template can't clash.
 MARK_ON, MARK_OFF = "\x02", "\x03"
@@ -336,7 +345,7 @@ def _counts(col: str) -> list[tuple[str, int]]:
     with connect() as c:
         rows = c.execute(
             f"SELECT value AS v, COUNT(*) AS n FROM items, json_each(items.{col}) "
-            "WHERE items.archived = 0 AND items.group_id IS NULL "
+            "WHERE items.archived = 0 AND items.group_id IS NULL AND items.deleted_at IS NULL "
             "GROUP BY value ORDER BY n DESC, value"
         )
         return [(r["v"], r["n"]) for r in rows]
@@ -398,7 +407,8 @@ def items_to_embed(model: str, limit: int) -> list[dict]:
     with connect() as c:
         return [_row(r) for r in c.execute(
             "SELECT items.* FROM items LEFT JOIN embeddings e ON e.item_id = items.id "
-            "WHERE items.status = 'done' AND (e.item_id IS NULL OR e.model != ? "
+            "WHERE items.status = 'done' AND items.deleted_at IS NULL "
+            "AND (e.item_id IS NULL OR e.model != ? "
             "OR e.updated_at < items.updated_at) ORDER BY items.id LIMIT ?", (model, limit))]
 
 
@@ -441,6 +451,46 @@ def dismiss_pair(a: int, b: int) -> None:
         c.execute("INSERT OR IGNORE INTO dup_dismissed(a, b) VALUES (?, ?)", (min(a, b), max(a, b)))
 
 
+def undismiss_pair(a: int, b: int) -> None:
+    with connect() as c:
+        c.execute("DELETE FROM dup_dismissed WHERE a=? AND b=?", (min(a, b), max(a, b)))
+
+
 def dismissed_pairs() -> set[tuple[int, int]]:
     with connect() as c:
         return {(r[0], r[1]) for r in c.execute("SELECT a, b FROM dup_dismissed")}
+
+
+# ---------- Trash ----------
+
+TRASH_DAYS = 30
+
+
+def trash(item_id: int) -> None:
+    """To the trash: out of every list and of the agent's reach; its vector goes (it comes
+    back on restore). Purged for good after TRASH_DAYS."""
+    with connect() as c:
+        c.execute("UPDATE items SET deleted_at=?, updated_at=? WHERE id=?", (now(), now(), item_id))
+        c.execute("DELETE FROM embeddings WHERE item_id=?", (item_id,))
+
+
+def restore(item_id: int) -> None:
+    with connect() as c:
+        c.execute("UPDATE items SET deleted_at=NULL, updated_at=? WHERE id=?", (now(), item_id))
+
+
+def expired_trash(days: int = TRASH_DAYS) -> list[int]:
+    cutoff = (datetime.now(UTC) - timedelta(days=days)).isoformat(timespec="seconds")
+    with connect() as c:
+        return [r[0] for r in c.execute(
+            "SELECT id FROM items WHERE deleted_at IS NOT NULL AND deleted_at < ?", (cutoff,))]
+
+
+# ---------- "Since your last visit" ----------
+
+def ready_since(since: str, limit: int = 12) -> list[dict]:
+    """Items that became ready after `since` (UTC ISO), newest first."""
+    with connect() as c:
+        return [_row(r) for r in c.execute(
+            f"SELECT * FROM items WHERE {VIEWS['all']} AND items.status = 'done' "
+            "AND items.done_at > ? ORDER BY items.done_at DESC LIMIT ?", (since, limit))]

@@ -78,11 +78,13 @@ def finish(item: dict, error: Exception | str | None) -> bool:
     """Common ending for local and remote jobs: done, retried later, or error.
     Returns True when the item will be retried."""
     if error is None:
-        db.update(item["id"], status="done", error=None, worker=None)
+        db.update(item["id"], status="done", error=None, worker=None, stage=None,
+                  done_at=db.now())
         return False
     message, permanent = explain(str(error))
     retry = not permanent and item["attempts"] + 1 < MAX_ATTEMPTS
-    db.update(item["id"], status="queued" if retry else "error", error=message, worker=None)
+    db.update(item["id"], status="queued" if retry else "error", error=message, worker=None,
+              stage=None)
     return retry
 
 

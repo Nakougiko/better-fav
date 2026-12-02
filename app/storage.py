@@ -136,11 +136,22 @@ def cleanup(dry_run: bool = False) -> dict:
     return {"count": len(plan), "bytes": freed}
 
 
+def purge_trash() -> int:
+    """Items in the trash for more than 30 days are deleted for good (with their media)."""
+    from . import pipeline  # late import: pipeline imports this module
+    ids = db.expired_trash()
+    for item_id in ids:
+        db.delete(item_id)
+        pipeline.delete_media(item_id)
+    return len(ids)
+
+
 def loop(stop: threading.Event) -> None:
-    """Background thread: applies the rules every 10 minutes."""
+    """Background thread: applies the rules every 10 minutes, empties the old trash."""
     while not stop.wait(600):
         try:
             cleanup()
+            purge_trash()
         except Exception:
             log.exception("storage clean-up failed")
 

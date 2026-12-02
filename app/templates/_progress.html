@@ -1,0 +1,25 @@
+{# Live analysis steps of an item that isn't ready yet. Polls itself; once the item is
+   ready (or failed), it reloads the whole detail panel. #}
+{% set steps = [("download", "Téléchargement"), ("transcribe", "Transcription"), ("summarize", "Résumé")] %}
+{% set names = steps|map(attribute=0)|list %}
+{% set cur = names.index(it.stage) if it.stage in names else -1 %}
+{% set s = queue_status() %}
+<div class="progress-card" id="progress-{{ it.id }}"
+     hx-get="/items/{{ it.id }}/progression" hx-trigger="every {{ 3 if it.status == 'processing' else 15 }}s" hx-swap="outerHTML">
+  {% if it.status not in ("queued", "processing") %}
+  <div hx-get="/items/{{ it.id }}" hx-trigger="load" hx-target="#detail"></div>
+  {% endif %}
+  <ol class="live-steps" aria-label="Étapes de l'analyse">
+    {% for key, label in steps %}
+    <li class="{{ 'done' if loop.index0 < cur else ('current' if loop.index0 == cur else '') }}">
+      <span class="step-dot">{% if loop.index0 < cur %}{{ icon("check", 12) }}{% endif %}</span>{{ label }}</li>
+    {% endfor %}
+  </ol>
+  <p class="note">
+    {% if it.status == "processing" %}
+      {% if it.worker and it.worker != "serveur" %}Analyse en cours sur {{ it.worker }}.{% else %}Analyse en cours : la fiche se remplit toute seule.{% endif %}
+    {% elif s.heavy_now or not it.transcript is none %}En attente : elle passe juste après les autres.
+    {% elif s.m.mode == "window" %}En attente : analyse prévue entre {{ s.m.start }} et {{ s.m.end }}.
+    {% else %}En attente d'un lancement (réglage « Seulement quand je le demande »).{% endif %}
+  </p>
+</div>

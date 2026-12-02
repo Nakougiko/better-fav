@@ -30,8 +30,8 @@ KEEP_BACKUPS = 7
 
 def library(include_archived: bool = True) -> list[dict]:
     with db.connect() as c:
-        rows = c.execute("SELECT * FROM items" + ("" if include_archived else
-                                                  " WHERE archived = 0") + " ORDER BY id")
+        rows = c.execute("SELECT * FROM items WHERE deleted_at IS NULL"
+                         + ("" if include_archived else " AND archived = 0") + " ORDER BY id")
         items = [db._row(r) for r in rows]
     return [{k: it[k] for k in FIELDS} | {"starred": bool(it["starred"]),
                                           "archived": bool(it["archived"])} for it in items]

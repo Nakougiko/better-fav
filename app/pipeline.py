@@ -253,11 +253,13 @@ class Fetched:
     images: list[Path]
 
 
-def fetch(url: str, dest: Path, mode: str = "light") -> Fetched:
-    """Download + frames + transcript into dest/."""
+def fetch(url: str, dest: Path, mode: str = "light", on_stage=None) -> Fetched:
+    """Download + frames + transcript into dest/. `on_stage(name)` hears each step."""
     meta, video = download(url, dest, mode)
     if video is None:  # photo post: the photos are the content, the audio is just music
         return Fetched(meta, "", None, sorted(dest.glob("photo*.jpg")))
+    if on_stage:
+        on_stage("transcribe")
     images = frames(video, meta["duration"], dest)
     return Fetched(meta, transcribe(video), video, images)
 
@@ -292,11 +294,16 @@ def summarize(item: dict) -> None:
 
 
 def process(item: dict) -> None:
+    def stage(name: str) -> None:  # shown live in the waiting strip and on the item
+        db.update(item["id"], stage=name)
+
     if item["transcript"] is None:  # else: already fetched (summary re-run, remote worker)
         shutil.rmtree(settings.media_dir / str(item["id"]), ignore_errors=True)
+        stage("download")
         store_fetched(item["id"], fetch(item["url"], settings.media_dir / str(item["id"]),
-                                        storage_mode()))
+                                        storage_mode(), on_stage=stage))
         item = db.get(item["id"])
+    stage("summarize")
     summarize(item)
 
 

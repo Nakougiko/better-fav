@@ -64,6 +64,7 @@ def suggestions(limit: int = 20) -> list[dict]:
     principal ("attach"). Each item appears in one suggestion at most."""
     with db.connect() as c:
         rows = c.execute("SELECT id FROM items WHERE status='done' AND archived=0 "
+                         "AND deleted_at IS NULL "
                          "AND group_id IS NULL").fetchall()
     candidates = {r[0] for r in rows}
     sizes = db.group_sizes()
@@ -197,7 +198,15 @@ def confirm(request: Request, a: int = Form(...), b: int = Form(...)):
 @router.post("/doublons/ignorer", response_class=HTMLResponse)
 def dismiss(request: Request, a: int = Form(...), b: int = Form(...)):
     db.dismiss_pair(a, b)
-    return toast(suggestions_partial(request), "Noté : ce ne sont pas des doublons.")
+    return toast(suggestions_partial(request), "Noté : ce ne sont pas des doublons.",
+                 undo=f"/doublons/reprendre?a={a}&b={b}", undo_target="#dups")
+
+
+@router.post("/doublons/reprendre", response_class=HTMLResponse)
+def undismiss(request: Request, a: int, b: int):
+    """Undo "not duplicates": the pair is suggested again."""
+    db.undismiss_pair(a, b)
+    return suggestions_partial(request)
 
 
 def _detail(request: Request, item_id: int) -> HTMLResponse:

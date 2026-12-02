@@ -14,8 +14,9 @@
       <button hx-post="/items/{{ it.id }}/retry" hx-target="#detail">{{ icon("refresh", 16) }}Relancer l'analyse</button>
       {% endif %}
       <a href="{{ it.url }}" target="_blank" rel="noopener">{{ icon("external", 16) }}Ouvrir l'original</a>
-      <button class="danger" hx-delete="/items/{{ it.id }}" hx-target="#detail" data-confirm-label="Supprimer"
-              hx-confirm="Supprimer cette fiche et sa vidéo ? C'est définitif.">{{ icon("trash", 16) }}Supprimer</button>
+      {% if not it.deleted_at %}
+      <button class="danger" hx-delete="/items/{{ it.id }}" hx-target="#detail">{{ icon("trash", 16) }}Mettre à la corbeille</button>
+      {% endif %}
     </div>
   </div>
 
@@ -41,7 +42,13 @@
     {% if it.status == "error" %}{% set e = (it.error or "").split("\n", 1) %}
     <div class="notice notice-error"><p>L'analyse a échoué : {{ e[0] }}</p>
       {% if e|length > 1 %}<details><summary>Détail technique</summary><div class="longtext">{{ e[1] }}</div></details>{% endif %}</div>
-    {% elif it.status != "done" %}<p class="notice">{{ ("Analyse en cours sur " ~ it.worker ~ "…" if it.worker and it.worker != "serveur" else "Analyse en cours…") if it.status == "processing" else "En attente d'analyse." }} La fiche se complètera toute seule.</p>{% endif %}
+    {% elif it.status != "done" %}{% include "_progress.html" %}{% endif %}
+    {% if it.deleted_at %}
+    <div class="notice notice-trash">Dans la corbeille : elle sera supprimée définitivement après {{ 30 }} jours.
+      <div class="actions"><button class="primary" hx-post="/items/{{ it.id }}/restaurer" hx-target="#detail">{{ icon("refresh", 16) }}Restaurer</button>
+        <button class="danger" hx-post="/items/{{ it.id }}/supprimer-definitivement" hx-target="#detail" data-confirm-label="Supprimer"
+                hx-confirm="Supprimer définitivement cette fiche et sa vidéo ? Impossible de revenir en arrière.">Supprimer définitivement</button></div></div>
+    {% endif %}
   </header>
 
   <div class="item-body">

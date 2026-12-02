@@ -54,6 +54,9 @@
                {% if f.view == v and not f.theme and not f.collection %}aria-current="page"{% endif %}>
           {{ icon(ico) }}<span>{{ label }}</span><span class="n">{{ views[v] }}</span></a></li>
         {% endfor %}
+        {% if views.trash or f.view == "trash" %}
+        <li><a href="/?view=trash" {% if f.view == "trash" %}aria-current="page"{% endif %}>{{ icon("trash") }}<span>Corbeille</span><span class="n">{{ views.trash }}</span></a></li>
+        {% endif %}
       </ul>
 
       {% if themes %}

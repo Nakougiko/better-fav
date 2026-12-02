@@ -1,7 +1,8 @@
 {# Links waiting for their first analysis: a quiet strip above the list, refreshed while
    anything is waiting. Empty queue: an empty placeholder that keeps polling. #}
 {% set q = new_items() %}{% set s = queue_status() %}
-<div class="waiting" id="queue" hx-get="/file" hx-trigger="every 15s, queue-changed from:body" hx-swap="outerHTML"
+<div class="waiting" id="queue" {% set busy = q|selectattr("status", "equalto", "processing")|list %}
+     data-n="{{ q|length }}" hx-get="/file" hx-trigger="every {{ 4 if busy else 15 }}s, queue-changed from:body" hx-swap="outerHTML"
      hx-vals='js:{open: document.querySelector("#queue details")?.open ? 1 : 0}'>
 {% if q %}
   <details{% if open %} open{% endif %}>
@@ -20,7 +21,12 @@
         <a href="/f/{{ it.id }}" hx-get="/items/{{ it.id }}" hx-target="#detail" hx-push-url="/f/{{ it.id }}">
           <span class="waiting-who">{{ ("@" ~ handle) if handle else it.url.split("//")[-1].split("/")[0] }}</span>
           <span class="waiting-src">{{ SOURCES.get(it.source, it.source) }}</span>
-          {% if it.status == "processing" %}<span class="state">{{ "sur " ~ it.worker if it.worker and it.worker != "serveur" else "en cours" }}</span>{% endif %}
+          {% if it.status == "processing" %}
+          {% set labels = {"download": "téléchargement", "transcribe": "transcription", "summarize": "résumé"} %}
+          {% set order = ["download", "transcribe", "summarize"] %}
+          <span class="state">{{ "sur " ~ it.worker if it.worker and it.worker != "serveur" else labels.get(it.stage, "en cours") }}…</span>
+          <span class="mini-bar" aria-hidden="true"><span style="width: {{ ((order.index(it.stage) + 1) * 33) if it.stage in order else 10 }}%"></span></span>
+          {% endif %}
         </a>
       </li>
       {% endfor %}

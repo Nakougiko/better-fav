@@ -143,3 +143,42 @@ def test_settings_are_tabs_and_simple_sections_save_themselves(client):
     assert page.count("data-autosave") == 3  # videos, analysis, advanced
     assert "claude mcp add --transport http better-fav" in page  # ready-to-paste setup
     assert "lecture seule" in page
+
+
+def test_delete_goes_to_the_trash_and_can_be_restored(client):
+    import json
+
+    from app import db
+    item_id, _ = db.add_url("https://www.tiktok.com/@trash/video/7773", "tiktok")
+    db.update(item_id, status="done", title="Corbeille", transcript="x", done_at=db.now())
+    try:
+        r = client.delete(f"http://testserver/items/{item_id}")
+        assert json.loads(r.headers["HX-Trigger"])["toast"]["undo"] == f"/items/{item_id}/restaurer"
+        assert item_id not in [it["id"] for it in db.search(limit=500)]
+        assert item_id in [it["id"] for it in db.search(view="trash", limit=500)]
+        assert db.get(item_id) is not None  # nothing lost yet
+        client.post(f"http://testserver/items/{item_id}/restaurer")
+        assert item_id in [it["id"] for it in db.search(limit=500)]
+        # Purged for good only after 30 days.
+        db.trash(item_id)
+        assert item_id not in db.expired_trash()
+        assert item_id in db.expired_trash(days=-1)
+    finally:
+        db.delete(item_id)
+
+
+def test_live_progress_and_since_last_visit(client):
+    from app import db
+    item_id, _ = db.add_url("https://www.tiktok.com/@live/video/7774", "tiktok")
+    try:
+        db.update(item_id, status="processing", stage="transcribe")
+        page = client.get(f"http://testserver/items/{item_id}/progression").text
+        assert 'class="done"' in page and 'class="current"' in page  # download done, transcribing
+        db.update(item_id, status="done", stage=None, title="Prête", transcript="x",
+                  done_at="2099-01-01T00:00:00+00:00")
+        assert item_id in [it["id"] for it in db.ready_since("2098-12-31T00:00:00+00:00")]
+        client.cookies.set("seen", "2098-12-31T00:00:00.000Z")
+        assert "Depuis ta dernière visite" in client.get("http://testserver/items").text
+    finally:
+        client.cookies.clear()
+        db.delete(item_id)

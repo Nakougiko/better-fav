@@ -81,7 +81,7 @@ document.addEventListener("htmx:afterRequest", e => {
   document.body.classList.remove("is-loading");
 });
 
-function toast(text, kind = "ok", undo = "") {
+function toast(text, kind = "ok", undo = "", undoTarget = "") {
   const box = document.querySelector(".toasts");
   if (!box) return;
   const t = document.createElement("div");
@@ -94,12 +94,16 @@ function toast(text, kind = "ok", undo = "") {
     b.textContent = "Annuler";
     b.onclick = () => {
       t.remove();
-      // From the item: show it restored. From the list (a swipe): put the row back.
-      if (document.body.classList.contains("show-detail") || !isPhone()) {
-        htmx.ajax("POST", undo, { target: "#detail", swap: "innerHTML" });
+      const id = (undo.match(/\/items\/(\d+)\//) || [])[1];
+      const relist = () => {  // the row left the list (trash, swipe): put the list back
+        if (id && !document.getElementById("row-" + id)) htmx.ajax("GET", "/items" + location.search, { target: "#list" });
+      };
+      if (undoTarget) {
+        htmx.ajax("POST", undo, { target: undoTarget, swap: "outerHTML" });
+      } else if (document.body.classList.contains("show-detail") || !isPhone()) {
+        htmx.ajax("POST", undo, { target: "#detail", swap: "innerHTML" }).then(relist);
       } else {
-        htmx.ajax("POST", undo, { swap: "none" })
-          .then(() => htmx.ajax("GET", "/items" + location.search, { target: "#list" }));
+        htmx.ajax("POST", undo, { swap: "none" }).then(relist);
       }
     };
     t.append(b);
@@ -111,7 +115,7 @@ function toast(text, kind = "ok", undo = "") {
 }
 
 // Sent by the server in HX-Trigger: {"toast": {"text": ..., "kind": ..., "undo": ...}}.
-document.addEventListener("toast", e => toast(e.detail.text, e.detail.kind, e.detail.undo));
+document.addEventListener("toast", e => toast(e.detail.text, e.detail.kind, e.detail.undo, e.detail.undo_target));
 
 // hx-confirm opens our own dialog instead of the browser's grey box. The button that
 // asked names the action (data-confirm-label); a .danger button makes it red.
@@ -291,7 +295,7 @@ let swipe = null;
 const SWIPE_AT = 96;
 document.addEventListener("touchstart", e => {
   const row = e.target.closest("#list .row");
-  if (!row || !isPhone() || document.querySelector(".search input[name=view]")?.value === "archived") return;
+  if (!row || !isPhone() || ["archived", "trash"].includes(document.querySelector(".search input[name=view]")?.value)) return;
   swipe = { row, x: e.touches[0].clientX, y: e.touches[0].clientY, dx: 0, axis: null };
 }, { passive: true });
 document.addEventListener("touchmove", e => {
@@ -478,3 +482,28 @@ document.addEventListener("click", e => {
     document.getElementById(x.dataset.switch).hidden = !on;
   });
 });
+
+// ---------- Live progress, "since your last visit" ----------
+
+// The waiting strip shrank: items became ready. Say so and show them in the list.
+let waitingCount = Number(document.getElementById("queue")?.dataset.n || 0);
+document.addEventListener("htmx:afterSwap", e => {
+  const q = document.getElementById("queue");
+  if (!q || !(e.detail.target === q || e.detail.elt === q || e.detail.target.contains?.(q))) return;
+  const n = Number(q.dataset.n || 0);
+  if (n < waitingCount) {
+    const k = waitingCount - n;
+    toast(k > 1 ? `${k} fiches sont prêtes.` : "Une fiche est prête.");
+    if (!document.querySelector(".search input[name=q]")?.value) htmx.ajax("GET", "/items" + location.search, { target: "#list" });
+  }
+  waitingCount = n;
+});
+
+// "Last visit" = when the page was last left (hidden). The banner lists what got ready
+// after it; closing the banner counts as having seen it.
+function markSeen(hide) {
+  document.cookie = `seen=${new Date().toISOString()}; path=/; max-age=31536000; samesite=lax`;
+  if (hide) document.querySelector(".since")?.remove();
+}
+if (!document.cookie.split("; ").some(c => c.startsWith("seen="))) markSeen(false);
+document.addEventListener("visibilitychange", () => { if (document.hidden) markSeen(false); });

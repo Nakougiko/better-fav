@@ -287,7 +287,17 @@ def _filters(q: str = "", theme: str = "", collection: str = "", view: str = "al
 
 
 VIEW_LABELS = {"all": "Bibliothèque", "starred": "Favoris", "triage": "À trier",
-               "archived": "Archives"}
+               "archived": "Archives", "trash": "Corbeille"}
+
+
+def _since(request: Request | None) -> str | None:
+    """The viewer's last visit (cookie set by the page when it is left), as stored dates."""
+    raw = request.cookies.get("seen") if request else None
+    try:
+        return datetime.fromisoformat(raw.replace("Z", "+00:00")).astimezone(
+            ZoneInfo("UTC")).isoformat(timespec="seconds") if raw else None
+    except ValueError:
+        return None
 
 
 def layout_of(request: Request | None) -> str:
@@ -301,18 +311,22 @@ def theme_color(name: str) -> str:
     return f"hsl({hue} 55% 50%)"
 
 
-def _list_context(f: Filters, offset: int = 0) -> dict:
-    """The list's items; on the first page also its header (count) and its wrapper."""
+def _list_context(f: Filters, offset: int = 0, request: Request | None = None) -> dict:
+    """The list's items; on the first page also its header (count), its wrapper and,
+    on the plain library, what became ready since the last visit."""
     first = offset == 0
+    since = _since(request)
+    plain = first and f.view == "all" and not (f.q or f.theme or f.collection)
     return {"f": f, "items": search.find(f.q, f.theme, f.collection, f.view, PAGE, offset, f.sort),
             "offset": offset + PAGE, "first": first,
-            "total": search.count(f.q, f.theme, f.collection, f.view) if first else None}
+            "total": search.count(f.q, f.theme, f.collection, f.view) if first else None,
+            "ready": db.ready_since(since) if plain and since else []}
 
 
 def _page(request: Request, f: Filters, current: dict | None = None):
     views = _view_counts()
     return templates.TemplateResponse(request, "index.html", {
-        **_list_context(f), "current": current, "themes": db.theme_counts(),
+        **_list_context(f, request=request), "current": current, "themes": db.theme_counts(),
         "collections": db.collection_counts(), "views": views,
         "counts": db.status_counts(),
         "recent": [] if current else db.search(limit=4),
@@ -349,7 +363,7 @@ def item_page(request: Request, item_id: int, f: Filters = Depends(_filters)):
 
 @app.get("/items", response_class=HTMLResponse)
 def list_partial(request: Request, offset: int = 0, f: Filters = Depends(_filters)):
-    return templates.TemplateResponse(request, "_list.html", _list_context(f, offset))
+    return templates.TemplateResponse(request, "_list.html", _list_context(f, offset, request))
 
 
 # ---------- Command palette (Ctrl/Cmd+K) ----------
@@ -373,6 +387,7 @@ def palette(request: Request, q: str = ""):
         {"id": "go", "label": "Aller aux favoris", "icon": "star", "href": "/?view=starred"},
         {"id": "go", "label": "Aller à « À trier »", "icon": "inbox", "href": "/?view=triage"},
         {"id": "go", "label": "Aller aux archives", "icon": "archive", "href": "/?view=archived"},
+        {"id": "go", "label": "Ouvrir la corbeille", "icon": "trash", "href": "/?view=trash"},
         {"id": "go", "label": "Ouvrir les réglages", "icon": "settings", "href": "/reglages"},
     ]
     if q.strip():
@@ -513,13 +528,39 @@ def edit_tags(request: Request, item_id: int, field: str,
 
 @app.delete("/items/{item_id}", response_class=HTMLResponse)
 def delete_item(item_id: int):
+    """To the trash (30 days), with "Annuler" in the toast; nothing is lost yet."""
     _item_or_404(item_id)
     duplicates.release_group(item_id)  # its duplicates become standalone items again
+    db.trash(item_id)
+    return toast(HTMLResponse(
+        f'<div class="empty"><p>Fiche mise à la corbeille.</p>'
+        f'<p class="hint">Elle y reste {db.TRASH_DAYS} jours avant d\'être supprimée.</p></div>'
+        f'<a id="row-{item_id}" hx-swap-oob="delete"></a>'), "Fiche mise à la corbeille.",
+        undo=f"/items/{item_id}/restaurer")
+
+
+@app.post("/items/{item_id}/restaurer", response_class=HTMLResponse)
+def restore_item(request: Request, item_id: int):
+    _item_or_404(item_id)
+    db.restore(item_id)
+    return toast(_detail(request, item_id), "Fiche restaurée.")
+
+
+@app.post("/items/{item_id}/supprimer-definitivement", response_class=HTMLResponse)
+def delete_forever(item_id: int):
+    _item_or_404(item_id)
+    duplicates.release_group(item_id)
     db.delete(item_id)
     pipeline.delete_media(item_id)
     return toast(HTMLResponse(
-        f'<div class="empty"><p>Fiche supprimée.</p></div>'
-        f'<a id="row-{item_id}" hx-swap-oob="delete"></a>'), "Fiche supprimée.")
+        '<div class="empty"><p>Fiche supprimée définitivement.</p></div>'
+        f'<a id="row-{item_id}" hx-swap-oob="delete"></a>'), "Fiche supprimée définitivement.")
+
+
+@app.get("/items/{item_id}/progression", response_class=HTMLResponse)
+def progress_partial(request: Request, item_id: int):
+    """The live analysis steps of an item (polled while it isn't ready)."""
+    return templates.TemplateResponse(request, "_progress.html", {"it": _item_or_404(item_id)})
 
 
 @app.get("/reglages", response_class=HTMLResponse)

@@ -73,7 +73,7 @@ def get_favorite(item_id: Annotated[int, Field(description="id from search_favor
     """One saved post in full: everything from search_favorites plus the caption, the text
     shown on screen and the complete audio transcript."""
     it = db.get(item_id)
-    if it is None or it["archived"]:
+    if it is None or it["archived"] or it["deleted_at"]:
         raise ValueError(f"No saved post with id {item_id}")
     return {**_brief(it, related=5), "caption": it["description"],
             "screen_text": it["screen_text"],
