@@ -16,8 +16,8 @@ function closeDetail() {
 }
 
 function markCurrent() {
-  const item = document.querySelector("#detail .item");
-  document.querySelectorAll(".row.is-current").forEach(r => r.classList.remove("is-current"));
+  const item = document.querySelector("#detail .item[data-id]");
+  document.querySelectorAll("#list .is-current").forEach(r => r.classList.remove("is-current"));
   if (item) document.getElementById("row-" + item.dataset.id)?.classList.add("is-current");
 }
 
@@ -49,13 +49,14 @@ document.addEventListener("keydown", e => {
     if (isPhone()) document.body.classList.remove("show-detail");
     document.querySelector(".search input[name=q]")?.focus();
   } else if (e.key === "j" || e.key === "k") {
-    const rows = [...document.querySelectorAll("#list .row")];
+    const rows = [...document.querySelectorAll("#list .row, #list .card-it")];
     if (!rows.length) return;
     const i = rows.findIndex(r => r.classList.contains("is-current"));
     const next = rows[i < 0 ? 0 : Math.min(rows.length - 1, Math.max(0, i + (e.key === "j" ? 1 : -1)))];
     next.click();
     next.scrollIntoView({ block: "nearest" });
-  } else if (e.key === "Escape" && document.body.classList.contains("show-detail") && isPhone()) {
+  } else if (e.key === "Escape" && document.body.classList.contains("show-detail")
+             && (isPhone() || document.body.classList.contains("layout-grid"))) {
     closeDetail();
   }
 });
@@ -160,4 +161,95 @@ document.addEventListener("htmx:responseError", e => {
 });
 document.addEventListener("htmx:sendError", e => {
   if (!quiet(e)) toast("Le serveur ne répond pas : vérifie ta connexion.", "error");
+});
+
+// ---------- Lot 2: add dialog, layout, palette ----------
+
+// "Ctrl K" on Windows/Linux, "⌘K" on a Mac.
+if (/Mac|iPhone|iPad/.test(navigator.platform)) {
+  document.querySelectorAll(".mod-k").forEach(k => { k.textContent = "⌘K"; });
+}
+
+function openAdd() {
+  const d = document.getElementById("add-dialog");
+  if (!d) return;
+  d.querySelector("#add-result").textContent = "";
+  d.showModal();
+  d.querySelector("input[name=url]").focus();
+}
+// The answer is in #add-result: success closes the dialog, a refusal stays to be read.
+function addDone(form) {
+  if (!form.querySelector("#add-result .ok")) return;
+  form.reset();
+  setTimeout(() => form.closest("dialog").close(), 700);
+}
+
+// List or mosaic: remembered in a cookie the server reads; the list reloads in place.
+function setLayout(v) {
+  document.cookie = `layout=${v}; path=/; max-age=31536000; samesite=lax`;
+  document.body.classList.toggle("layout-grid", v === "grid");
+  htmx.ajax("GET", "/items" + location.search, { target: "#list" });
+}
+
+// The search form carries the sort: keep it in step with the list's header.
+document.addEventListener("htmx:afterSwap", e => {
+  if (e.detail.target.id !== "list") return;
+  const head = document.querySelector("#list .list-head");
+  const sort = document.querySelector(".search input[name=sort]");
+  if (head && sort) sort.value = head.dataset.sort;
+});
+
+// Command palette: items (words + meaning) and actions, all from the keyboard.
+function openPalette() {
+  const d = document.getElementById("palette");
+  if (!d) return;
+  const q = d.querySelector("input");
+  q.value = "";
+  d.showModal();
+  q.focus();
+  htmx.ajax("GET", "/palette", { target: "#pal-results" });
+}
+const palOptions = () => [...document.querySelectorAll("#pal-results .opt")];
+function palMove(step) {
+  const opts = palOptions();
+  if (!opts.length) return;
+  let i = opts.findIndex(o => o.classList.contains("is-active"));
+  opts[i]?.classList.remove("is-active");
+  i = (i + step + opts.length) % opts.length;
+  opts[i].classList.add("is-active");
+  opts[i].scrollIntoView({ block: "nearest" });
+}
+function palRun(opt) {
+  document.getElementById("palette").close();
+  if (opt.dataset.item) {
+    history.pushState({}, "", "/f/" + opt.dataset.item);
+    htmx.ajax("GET", "/items/" + opt.dataset.item, { target: "#detail" });
+    return;
+  }
+  const a = opt.dataset.action;
+  if (a === "add") openAdd();
+  else if (a === "run") htmx.ajax("POST", "/reglages/lancer-file", { target: "#queue", swap: "outerHTML" });
+  else if (a === "layout") setLayout(document.body.classList.contains("layout-grid") ? "list" : "grid");
+  else location.href = opt.getAttribute("href");
+}
+document.addEventListener("keydown", e => {
+  if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "k") { e.preventDefault(); openPalette(); }
+});
+document.getElementById("palette")?.addEventListener("keydown", e => {
+  if (e.key === "ArrowDown") { e.preventDefault(); palMove(1); }
+  else if (e.key === "ArrowUp") { e.preventDefault(); palMove(-1); }
+  else if (e.key === "Escape") { e.preventDefault(); e.currentTarget.close(); }
+  else if (e.key === "Enter") {
+    const o = document.querySelector("#pal-results .opt.is-active");
+    if (o) { e.preventDefault(); palRun(o); }
+  }
+});
+document.addEventListener("click", e => {
+  const o = e.target.closest("#pal-results .opt");
+  if (o) { e.preventDefault(); palRun(o); return; }
+  // A click on a dialog's backdrop closes it.
+  if (e.target.matches?.("dialog.palette, dialog.add-dialog")) e.target.close();
+});
+document.addEventListener("htmx:afterSwap", e => {
+  if (e.detail.target.id === "pal-results") palOptions()[0]?.classList.add("is-active");
 });

@@ -29,9 +29,10 @@ def _to_principals(hits: list[dict], theme: str, collection: str, view: str) -> 
 
 
 def find(q: str = "", theme: str = "", collection: str = "", view: str = "all",
-         limit: int = 60, offset: int = 0) -> list[dict]:
+         limit: int = 60, offset: int = 0, sort: str = "new") -> list[dict]:
+    """Without a query: newest (or oldest) first. With one: by relevance."""
     if not q.strip():
-        return db.search("", theme, collection, view, limit, offset)
+        return db.search("", theme, collection, view, limit, offset, oldest=sort == "old")
 
     by_words = _to_principals(db.search(q, theme, collection, view, limit=200, grouped=True),
                               theme, collection, view)
@@ -55,3 +56,10 @@ def find(q: str = "", theme: str = "", collection: str = "", view: str = "all",
             items.setdefault(it["id"], it)  # keep the full-text copy: it has the passage
     ordered = sorted(score, key=score.get, reverse=True)
     return [items[i] for i in ordered[offset:offset + limit]]
+
+
+def count(q: str = "", theme: str = "", collection: str = "", view: str = "all") -> int:
+    """How many items the list shows for these filters (the header's counter)."""
+    if not q.strip():
+        return db.search("", theme, collection, view, count_only=True)
+    return len(find(q, theme, collection, view, limit=1000))

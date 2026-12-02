@@ -1,14 +1,42 @@
+{% set grid = layout_of(request) == "grid" %}
+{% if first %}
+<header class="list-head" data-sort="{{ f.sort }}">
+  <div class="list-title">
+    <h2>{% if f.q %}« {{ f.q }} »{% elif f.theme %}{{ f.theme }}{% elif f.collection %}{{ f.collection }}{% else %}{{ VIEW_LABELS[f.view] }}{% endif %}</h2>
+    <span class="note">{{ total }} fiche{{ "s" if total != 1 }}
+      {%- if f.q %}, par pertinence{% elif f.sort == "old" %}, les plus anciennes d'abord{% else %}, les plus récentes d'abord{% endif %}
+      {%- if (f.theme or f.collection) and not f.q %} · <a href="/?{{ f.query(theme='', collection='') }}">retirer le filtre</a>{% endif %}</span>
+  </div>
+  {% if not f.q %}
+  <button class="icon" popovertarget="sort-menu" aria-label="Trier" title="Trier">{{ icon("sort") }}</button>
+  <div class="menu" popover id="sort-menu">
+    {% for s, label in [("new", "Récentes d'abord"), ("old", "Plus anciennes d'abord")] %}
+    <a href="/?{{ f.query(sort=s) }}" hx-get="/items?{{ f.query(sort=s) }}" hx-target="#list" hx-push-url="/?{{ f.query(sort=s) }}"
+       {% if f.sort == s %}aria-current="true"{% endif %}>{{ label }}</a>
+    {% endfor %}
+  </div>
+  {% endif %}
+  <div class="seg" role="group" aria-label="Affichage">
+    <button class="icon{{ ' on' if not grid }}" aria-pressed="{{ 'false' if grid else 'true' }}" aria-label="Liste" title="Liste" onclick="setLayout('list')">{{ icon("list") }}</button>
+    <button class="icon{{ ' on' if grid }}" aria-pressed="{{ 'true' if grid else 'false' }}" aria-label="Mosaïque" title="Mosaïque" onclick="setLayout('grid')">{{ icon("grid") }}</button>
+  </div>
+</header>
+{% include "_queue.html" %}
+{% if f.view == "triage" %}<div hx-get="/doublons" hx-trigger="load" hx-swap="outerHTML"></div>{% endif %}
+<div class="{{ 'cards' if grid else 'rows' }}">
+{% endif %}
 {% for it in items %}{% include "_row.html" %}{% else %}
-{% if offset <= 60 %}
+{% if first %}
 <div class="empty list-empty">
   {% if f.q %}<p>Rien ne correspond à « {{ f.q }} ».</p><p class="hint">Essaie un mot plus court ou un synonyme, la recherche lit aussi les transcriptions.</p>
-  {% elif f.view == "starred" %}<p>Aucun favori.</p><p class="hint">Marque une fiche avec « Favori » pour la retrouver ici.</p>
+  {% elif f.view == "starred" %}<p>Aucun favori.</p><p class="hint">Marque une fiche d'une étoile pour la retrouver ici.</p>
   {% elif f.view == "triage" %}<p>Rien à trier.</p><p class="hint">Les fiches en erreur ou sans thème apparaissent ici.</p>
   {% elif f.view == "archived" %}<p>Aucune archive.</p><p class="hint">Une fiche archivée reste ici mais sort de la liste et des réponses de l'agent.</p>
-  {% else %}<p>Ta bibliothèque est vide.</p><p class="hint">Partage un TikTok avec le raccourci, ou colle un lien en bas à gauche.</p>{% endif %}
+  {% else %}<p>Ta bibliothèque est vide.</p><p class="hint">Partage un TikTok avec le raccourci, ou ajoute un lien avec le bouton « Ajouter un lien ».</p>{% endif %}
 </div>
 {% endif %}
 {% endfor %}
 {% if items|length == 60 %}
 <div class="more" hx-get="/items?{{ f.query(offset=offset) }}" hx-trigger="revealed" hx-swap="outerHTML">Chargement…</div>
 {% endif %}
+{% if first %}</div>{% endif %}

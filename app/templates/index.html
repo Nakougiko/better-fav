@@ -1,23 +1,33 @@
 {% extends "base.html" %}
 {% block title %}{{ current.title ~ " · " if current and current.title else "" }}Better Fav{% endblock %}
-{% block body_class %}{{ "show-detail" if current }}{% endblock %}
+{% block body_class %}{{ "show-detail" if current }}{{ " layout-grid" if layout_of(request) == "grid" }}{% endblock %}
+{% macro theme_link(t, n) %}<li><a href="/?{{ f.query(theme='' if t == f.theme else t, q='') }}" {% if t == f.theme %}aria-current="true"{% endif %}>
+  <span class="dot" style="background: {{ t|theme_color }}"></span><span class="label">{{ t }}</span><span class="n">{{ n }}</span></a></li>{% endmacro %}
 {% block body %}
 <div class="app">
 
   <aside class="side">
     <div class="side-top">
-      <a class="brand" href="/">Better Fav</a>
+      <a class="brand" href="/"><svg viewBox="0 0 32 32" width="22" height="22" aria-hidden="true"><rect x="9" y="2" width="14" height="28" rx="3" fill="var(--accent)"/><rect x="12" y="13" width="8" height="4" fill="var(--marker)"/></svg>Better Fav</a>
+      <button class="icon add-mini" type="button" onclick="openAdd()" aria-label="Ajouter un lien">{{ icon("plus") }}</button>
       <button class="icon-btn filters-toggle" type="button" aria-expanded="false"
               aria-controls="filters" onclick="toggleFilters(this)">Filtres</button>
     </div>
 
+    <button class="primary add-big" type="button" onclick="openAdd()">{{ icon("plus", 16) }}Ajouter un lien</button>
+
     <form class="search" role="search" action="/" hx-get="/items" hx-target="#list"
           hx-trigger="input changed delay:250ms from:input[name=q], search from:input[name=q], submit">
-      <input type="search" name="q" value="{{ f.q }}" placeholder="Chercher une idée…"
-             aria-label="Chercher" autocomplete="off">
+      <span class="search-field">
+        {{ icon("search", 16) }}
+        <input type="search" name="q" value="{{ f.q }}" placeholder="Chercher…"
+               aria-label="Chercher" autocomplete="off">
+        <button type="button" class="kbd-btn" onclick="openPalette()" aria-label="Ouvrir la palette de commandes"><kbd class="mod-k">Ctrl K</kbd></button>
+      </span>
       <input type="hidden" name="view" value="{{ f.view }}">
       <input type="hidden" name="theme" value="{{ f.theme }}">
       <input type="hidden" name="collection" value="{{ f.collection }}">
+      <input type="hidden" name="sort" value="{{ f.sort }}">
     </form>
 
     <nav class="filters" id="filters" hx-boost="true">
@@ -31,20 +41,21 @@
 
       {% if themes %}
       <h2>Thèmes</h2>
-      <ul>
-        {% for t, n in themes %}
-        <li><a href="/?{{ f.query(theme='' if t == f.theme else t) }}"
-               {% if t == f.theme %}aria-current="true"{% endif %}><span>{{ t }}</span><span class="n">{{ n }}</span></a></li>
-        {% endfor %}
-      </ul>
+      <ul class="themes">{% for t, n in themes[:8] %}{{ theme_link(t, n) }}{% endfor %}</ul>
+      {% if themes|length > 8 %}
+      <details class="more-themes"{% if f.theme in themes[8:]|map(attribute=0)|list %} open{% endif %}>
+        <summary>Voir les {{ themes|length - 8 }} autres</summary>
+        <ul class="themes">{% for t, n in themes[8:] %}{{ theme_link(t, n) }}{% endfor %}</ul>
+      </details>
+      {% endif %}
       {% endif %}
 
       {% if collections %}
       <h2>Collections</h2>
       <ul>
         {% for c, n in collections %}
-        <li><a href="/?{{ f.query(collection='' if c == f.collection else c) }}"
-               {% if c == f.collection %}aria-current="true"{% endif %}><span>{{ c }}</span><span class="n">{{ n }}</span></a></li>
+        <li><a href="/?{{ f.query(collection='' if c == f.collection else c, q='') }}"
+               {% if c == f.collection %}aria-current="true"{% endif %}>{{ icon("folder", 16) }}<span class="label">{{ c }}</span><span class="n">{{ n }}</span></a></li>
         {% endfor %}
       </ul>
       {% endif %}
@@ -54,11 +65,6 @@
       {% if auth_mode() == "open" %}
       <p class="open-warning">Accès ouvert : toute personne qui joint ce serveur peut voir et modifier ta bibliothèque. <a href="/reglages#acces">Protéger</a></p>
       {% endif %}
-      <form class="add" hx-post="/items" hx-target="#add-result" hx-on::after-request="if(event.detail.successful) this.reset()">
-        <input type="url" name="url" placeholder="Coller un lien TikTok, Reel…" required aria-label="Lien à ajouter">
-        <button class="primary">{{ icon("plus", 16) }}Ajouter</button>
-      </form>
-      <div id="add-result" aria-live="polite"></div>
       <div class="status-line">
         <span hx-get="/status" hx-trigger="every 15s" hx-swap="innerHTML">{% include "_status.html" %}</span>
         <a class="settings-link" href="/reglages">{{ icon("settings", 16) }}Import et réglages</a>
@@ -67,26 +73,38 @@
   </aside>
 
   <section class="list" aria-label="Fiches">
-    {% if f.theme or f.collection %}
-    <div class="active-filter">
-      <span>{{ f.theme or f.collection }}</span>
-      <a href="/?{{ f.query(theme='', collection='') }}">Retirer le filtre</a>
-    </div>
-    {% endif %}
-    {% include "_queue.html" %}
-    {% if f.view == "triage" %}<div hx-get="/doublons" hx-trigger="load" hx-swap="outerHTML"></div>{% endif %}
     <div id="list">{% include "_list.html" %}</div>
   </section>
 
   <section class="detail" id="detail" aria-label="Fiche">
     {% if current %}{% with it = current %}{% include "_detail.html" %}{% endwith %}
-    {% else %}
-    <div class="empty">
-      <p>Choisis une fiche dans la liste.</p>
-      <p class="hint"><kbd>/</kbd> pour chercher, <kbd>j</kbd> et <kbd>k</kbd> pour passer d'une fiche à l'autre.</p>
-    </div>
-    {% endif %}
+    {% else %}{% include "_home.html" %}{% endif %}
   </section>
 
+  <div class="scrim" onclick="closeDetail()"></div>
 </div>
+
+<dialog class="dialog add-dialog" id="add-dialog" aria-labelledby="add-title">
+  <form hx-post="/items" hx-target="#add-result" hx-on::after-swap="addDone(this)">
+    <h2 id="add-title">Ajouter un lien</h2>
+    <p class="note">Une vidéo ou un post (TikTok, Instagram, YouTube…). Il sera analysé selon tes réglages.</p>
+    <input type="url" name="url" required placeholder="https://…" aria-label="Lien à ajouter" autocomplete="off">
+    <div id="add-result" aria-live="polite"></div>
+    <div class="dialog-actions">
+      <button type="button" onclick="this.closest('dialog').close()">Fermer</button>
+      <button class="primary">Ajouter</button>
+    </div>
+  </form>
+</dialog>
+
+<dialog class="palette" id="palette" aria-label="Palette de commandes">
+  <div class="pal-input">
+    {{ icon("search") }}
+    <input type="text" name="q" enterkeyhint="go" placeholder="Chercher une fiche ou une action…" aria-label="Chercher une fiche ou une action"
+           autocomplete="off" hx-get="/palette" hx-trigger="input changed delay:150ms" hx-target="#pal-results">
+    <kbd>Échap</kbd>
+  </div>
+  <div id="pal-results" role="listbox" aria-label="Résultats"></div>
+  <div class="pal-foot"><span><kbd>↑</kbd> <kbd>↓</kbd> naviguer</span><span><kbd>Entrée</kbd> ouvrir</span><span class="pal-hint">Recherche par mots et par sens</span></div>
+</dialog>
 {% endblock %}

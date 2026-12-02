@@ -106,3 +106,29 @@ def test_actions_answer_with_a_toast(client):
         assert json.loads(r.headers["HX-Trigger"])["toast"]["text"] == "Archivée."
     finally:
         db.delete(item_id)
+
+
+def test_list_header_counts_sorts_and_switches_to_mosaic(client):
+    from app import db, search
+    ids = [db.add_url(f"https://www.tiktok.com/@sort/video/778{i}", "tiktok")[0] for i in range(3)]
+    try:
+        for i in ids:
+            db.update(i, status="done", title=f"Tri {i}", transcript="x", themes=["Zzsort"])
+        assert search.count(theme="Zzsort") == 3
+        assert [it["id"] for it in search.find(theme="Zzsort", sort="old")] == ids
+        assert [it["id"] for it in search.find(theme="Zzsort")] == ids[::-1]
+        page = client.get("http://testserver/items?theme=Zzsort").text
+        assert "3 fiches" in page and 'class="row' in page
+        client.cookies.set("layout", "grid")
+        page = client.get("http://testserver/items?theme=Zzsort").text
+        assert 'class="cards"' in page and 'class="card-it' in page
+    finally:
+        client.cookies.clear()
+        for i in ids:
+            db.delete(i)
+
+
+def test_palette_finds_actions_and_items(client):
+    page = client.get("http://testserver/palette?q=reglages").text
+    assert "Ouvrir les réglages" in page  # accents and case don't matter
+    assert "Ajouter un lien" in client.get("http://testserver/palette").text

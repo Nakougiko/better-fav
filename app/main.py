@@ -6,6 +6,7 @@ import re
 import secrets
 import shutil
 import threading
+import unicodedata
 from contextlib import asynccontextmanager
 from datetime import datetime
 from pathlib import Path
@@ -266,23 +267,51 @@ class Filters(BaseModel):
     theme: str = ""
     collection: str = ""
     view: str = "all"
+    sort: str = "new"
 
     def query(self, **extra) -> str:
+        defaults = {"view": "all", "sort": "new"}
         return urlencode({k: v for k, v in {**self.model_dump(), **extra}.items()
-                          if v and not (k == "view" and v == "all")})
+                          if v and defaults.get(k) != v})
 
 
-def _filters(q: str = "", theme: str = "", collection: str = "", view: str = "all") -> Filters:
+def _filters(q: str = "", theme: str = "", collection: str = "", view: str = "all",
+             sort: str = "new") -> Filters:
     return Filters(q=q, theme=theme, collection=collection,
-                   view=view if view in db.VIEWS else "all")
+                   view=view if view in db.VIEWS else "all",
+                   sort="old" if sort == "old" else "new")
+
+
+VIEW_LABELS = {"all": "Bibliothèque", "starred": "Favoris", "triage": "À trier",
+               "archived": "Archives"}
+
+
+def layout_of(request: Request | None) -> str:
+    """List or mosaic: the viewer's choice, kept in a cookie (set by the page's script)."""
+    return "grid" if request and request.cookies.get("layout") == "grid" else "list"
+
+
+def theme_color(name: str) -> str:
+    """A stable colour per theme (its dot in the sidebar and on the home panel)."""
+    hue = int(hashlib.md5(name.encode()).hexdigest()[:4], 16) % 360
+    return f"hsl({hue} 55% 50%)"
+
+
+def _list_context(f: Filters, offset: int = 0) -> dict:
+    """The list's items; on the first page also its header (count) and its wrapper."""
+    first = offset == 0
+    return {"f": f, "items": search.find(f.q, f.theme, f.collection, f.view, PAGE, offset, f.sort),
+            "offset": offset + PAGE, "first": first,
+            "total": search.count(f.q, f.theme, f.collection, f.view) if first else None}
 
 
 def _page(request: Request, f: Filters, current: dict | None = None):
+    views = _view_counts()
     return templates.TemplateResponse(request, "index.html", {
-        "f": f, "items": search.find(f.q, f.theme, f.collection, f.view, PAGE),
-        "offset": PAGE, "current": current, "themes": db.theme_counts(),
-        "collections": db.collection_counts(), "views": _view_counts(),
+        **_list_context(f), "current": current, "themes": db.theme_counts(),
+        "collections": db.collection_counts(), "views": views,
         "counts": db.status_counts(),
+        "recent": [] if current else db.search(limit=4),
     })
 
 
@@ -316,9 +345,35 @@ def item_page(request: Request, item_id: int, f: Filters = Depends(_filters)):
 
 @app.get("/items", response_class=HTMLResponse)
 def list_partial(request: Request, offset: int = 0, f: Filters = Depends(_filters)):
-    return templates.TemplateResponse(request, "_list.html", {
-        "f": f, "items": search.find(f.q, f.theme, f.collection, f.view, PAGE, offset),
-        "offset": offset + PAGE})
+    return templates.TemplateResponse(request, "_list.html", _list_context(f, offset))
+
+
+# ---------- Command palette (Ctrl/Cmd+K) ----------
+
+def _fold(s: str) -> str:
+    return "".join(c for c in unicodedata.normalize("NFD", s.casefold())
+                   if unicodedata.category(c) != "Mn")
+
+
+@app.get("/palette", response_class=HTMLResponse)
+def palette(request: Request, q: str = ""):
+    """Items (words + meaning, like the search box) and actions matching what's typed."""
+    waiting = len(db.new_items())
+    actions = [
+        {"id": "add", "label": "Ajouter un lien", "icon": "plus"},
+        *([{"id": "run", "label": f"Analyser maintenant les {waiting} liens en attente",
+            "icon": "clock"}] if waiting else []),
+        {"id": "layout", "label": "Basculer entre liste et mosaïque", "icon": "grid"},
+        {"id": "go", "label": "Aller aux favoris", "icon": "star", "href": "/?view=starred"},
+        {"id": "go", "label": "Aller à « À trier »", "icon": "inbox", "href": "/?view=triage"},
+        {"id": "go", "label": "Aller aux archives", "icon": "archive", "href": "/?view=archived"},
+        {"id": "go", "label": "Ouvrir les réglages", "icon": "settings", "href": "/reglages"},
+    ]
+    if q.strip():
+        actions = [a for a in actions if _fold(q.strip()) in _fold(a["label"])]
+    items = search.find(q, limit=6) if q.strip() else db.search(limit=5)
+    return templates.TemplateResponse(request, "_palette.html",
+                                      {"q": q, "items": items, "actions": actions})
 
 
 @app.get("/items/{item_id}", response_class=HTMLResponse)
@@ -345,8 +400,13 @@ def run_now_from_queue(request: Request):
 
 @app.post("/items", response_class=HTMLResponse)
 def add_from_ui(request: Request, url: str = Form(...)):
-    _, msg = share_result(queue_text(url))
-    return HTMLResponse(f"<span class='flash'>{escape(msg)}</span>")
+    ok, msg = share_result(queue_text(url))
+    resp = HTMLResponse(f"<span class='flash {'ok' if ok else 'error'}'>{escape(msg)}</span>")
+    # A toast, and the waiting strip refreshes at once (it polls otherwise).
+    kind = "ok" if ok else "error"
+    resp.headers["HX-Trigger"] = json.dumps({"toast": {"text": msg, "kind": kind},
+                                             "queue-changed": True})
+    return resp
 
 
 def _detail(request: Request, item_id: int, row: bool = True):
@@ -684,6 +744,8 @@ def downloader_status() -> dict:
 templates.env.globals.update(group_members=db.group_members)
 templates.env.globals.update(downloader_status=downloader_status,
                              backup_status=export.backup_status)
+templates.env.filters["theme_color"] = theme_color
+templates.env.globals.update(layout_of=layout_of, VIEW_LABELS=VIEW_LABELS)
 templates.env.globals.update(asset_v=ASSET_V, icon=icon, queue_status=queue_status,
                              new_items=db.new_items,
                              config=settings,

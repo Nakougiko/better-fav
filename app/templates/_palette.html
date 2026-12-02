@@ -1,0 +1,17 @@
+{% if items %}
+<p class="pal-group">{{ "Fiches" if q.strip() else "Ajoutées récemment" }}</p>
+{% for it in items %}{% set thumb = it.thumbs[1] if it.thumbs|length > 1 else (it.thumbs[0] if it.thumbs else None) %}
+<a class="opt" role="option" href="/f/{{ it.id }}" data-item="{{ it.id }}">
+  <span class="pal-thumb">{% if thumb %}<img src="/media/{{ thumb }}" alt="" loading="lazy">{% endif %}</span>
+  <span class="pal-text"><span class="pal-title">{{ it.title or it.url }}</span>
+    <span class="pal-sub">{% if it.match %}{{ it.match|marked }}{% else %}{{ it.themes|join(", ") }}{% endif %}</span></span>
+</a>
+{% endfor %}
+{% endif %}
+{% if actions %}
+<p class="pal-group">Actions</p>
+{% for a in actions %}
+<a class="opt" role="option" href="{{ a.href or '#' }}" data-action="{{ a.id }}">{{ icon(a.icon) }}<span class="pal-title">{{ a.label }}</span></a>
+{% endfor %}
+{% endif %}
+{% if not items and not actions %}<p class="pal-empty">Rien ne correspond à « {{ q }} ».</p>{% endif %}

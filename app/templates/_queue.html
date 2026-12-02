@@ -1,7 +1,7 @@
 {# Links waiting for their first analysis: a quiet strip above the list, refreshed while
    anything is waiting. Empty queue: an empty placeholder that keeps polling. #}
 {% set q = new_items() %}{% set s = queue_status() %}
-<div class="waiting" id="queue" hx-get="/file" hx-trigger="every 15s" hx-swap="outerHTML"
+<div class="waiting" id="queue" hx-get="/file" hx-trigger="every 15s, queue-changed from:body" hx-swap="outerHTML"
      hx-vals='js:{open: document.querySelector("#queue details")?.open ? 1 : 0}'>
 {% if q %}
   <details{% if open %} open{% endif %}>

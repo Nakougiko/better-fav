@@ -1,3 +1,4 @@
+{% if layout_of(request) == "grid" %}{% include "_card.html" %}{% else %}
 {% set thumb = it.thumbs[1] if it.thumbs|length > 1 else (it.thumbs[0] if it.thumbs else None) %}
 <a class="row{{ ' is-current' if current and current.id == it.id }}" id="row-{{ it.id }}"
    href="/f/{{ it.id }}" hx-get="/items/{{ it.id }}" hx-target="#detail" hx-push-url="/f/{{ it.id }}"
@@ -16,3 +17,4 @@
     </span>
   </span>
 </a>
+{% endif %}

@@ -285,7 +285,7 @@ MARK_ON, MARK_OFF = "\x02", "\x03"
 
 def search(q: str = "", theme: str = "", collection: str = "", view: str = "all",
            limit: int = 200, offset: int = 0, ids: list[int] | None = None,
-           grouped: bool = False) -> list[dict]:
+           grouped: bool = False, oldest: bool = False, count_only: bool = False):
     """Items of a view, filtered. With a query: ranked by relevance (bm25), and each item
     carries `match`, the passage that matched with MARK_ON/MARK_OFF around the terms."""
     # group_size: how many duplicates are folded under this item.
@@ -306,8 +306,13 @@ def search(q: str = "", theme: str = "", collection: str = "", view: str = "all"
     if ids is not None:  # restrict to these items (semantic search candidates)
         where.append(f"items.id IN ({','.join('?' * len(ids)) or 'NULL'})")
         args += ids
+    if count_only:  # same filters, just how many
+        with connect() as c:
+            return c.execute(f"SELECT COUNT(*) FROM items{sql} WHERE " + " AND ".join(where),
+                             args).fetchone()[0]
     sql = f"SELECT {cols} FROM items{sql} WHERE " + " AND ".join(where)
-    sql += " ORDER BY " + ("bm25(items_fts)" if q.strip() else "items.id DESC")
+    sql += " ORDER BY " + ("bm25(items_fts)" if q.strip()
+                           else "items.id" if oldest else "items.id DESC")
     sql += " LIMIT ? OFFSET ?"
     args += [limit, offset]
     with connect() as c:
