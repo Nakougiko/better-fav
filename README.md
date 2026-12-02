@@ -66,7 +66,7 @@ Any machine with [uv](https://docs.astral.sh/uv/) and ffmpeg can take the heavy 
 
 ```sh
 git clone https://github.com/Nakougiko/better-fav && cd better-fav
-uv run better-fav-worker --server http://<server>:8000 --token <BF_API_TOKEN> --name mon-pc
+uv run better-fav-worker --server http://<server>:8000 --token <BF_API_TOKEN> --name laptop
 ```
 
 It claims queued videos, downloads and transcribes them locally, uploads the result,

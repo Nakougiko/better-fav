@@ -53,7 +53,7 @@ prices. Never generic sentences like "this video is about productivity". If the 
 too thin, say so instead of inventing.
 
 themes: BROAD, GENERIC categories of 1-2 words, like shelves in a library: e.g. "Design",
-"3D printing", "Development", "Recipe", "Home automation", "Homelab", "Business", "Sport",
+"3D printing", "Development", "Recipe", "Home automation", "Photography", "Business", "Sport",
 "Travel". Never a specific topic, product or person. 1 theme, 2 only if truly both.
 Always reuse an existing theme when one fits.
 

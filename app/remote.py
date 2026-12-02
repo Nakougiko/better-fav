@@ -1,7 +1,7 @@
 """Remote worker: does the heavy part (download + frames + Whisper) on another machine
 and sends the result to the Better Fav server, which then writes the summary.
 
-    uv run better-fav-worker --server http://<server>:8000 --token XXX --name mon-pc
+    uv run better-fav-worker --server http://<server>:8000 --token <BF_API_TOKEN>
 
 The LLM key never leaves the server; this machine only needs ffmpeg and network access.
 """
@@ -109,8 +109,8 @@ def run(server: Server, once: bool) -> None:
 
 def main() -> None:
     p = argparse.ArgumentParser(description="Better Fav : traite la file d'attente sur ce PC.")
-    p.add_argument("--server", default=os.environ.get("BF_SERVER", "http://<server>:8000"),
-                   help="adresse du serveur Better Fav")
+    p.add_argument("--server", default=os.environ.get("BF_SERVER", ""),
+                   help="adresse du serveur Better Fav (ou variable d'environnement BF_SERVER)")
     p.add_argument("--token", default=os.environ.get("BF_API_TOKEN", ""),
                    help="BF_API_TOKEN du serveur (ou variable d'environnement BF_API_TOKEN)")
     p.add_argument("--name", default=platform.node() or "pc", help="nom affiché dans Better Fav")
@@ -120,6 +120,8 @@ def main() -> None:
                    help="où garder le modèle Whisper téléchargé")
     p.add_argument("--once", action="store_true", help="s'arrêter quand la file est vide")
     a = p.parse_args()
+    if not a.server:
+        p.error("--server est requis (ex. http://mon-serveur:8000)")
     if not a.token:
         p.error("--token est requis (le BF_API_TOKEN du serveur)")
 

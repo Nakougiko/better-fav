@@ -9,7 +9,7 @@
         <span><strong>Pendant une plage horaire</strong><br>Les vidéos s'accumulent et sont traitées en lot, par exemple la nuit.
         <span class="times">De <input type="time" name="start" value="{{ s.m.start }}" aria-label="Début"> à <input type="time" name="end" value="{{ s.m.end }}" aria-label="Fin"></span></span></label>
       <label class="mode"><input type="radio" name="mode" value="manual" {{ "checked" if s.m.mode == "manual" }}>
-        <span><strong>Seulement quand je le demande</strong><br>Le serveur n'analyse rien seul : tu lances la file à la main, ou un de tes PC s'en charge.</span></label>
+        <span><strong>Seulement quand je le demande</strong><br>Le serveur n'analyse rien seul : tu lances la file à la main, ou un autre ordinateur s'en charge (voir plus bas).</span></label>
     </fieldset>
     <button>Enregistrer</button>
     {% if saved %}<span class="flash">Réglage enregistré.</span>{% endif %}
