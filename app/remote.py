@@ -103,7 +103,7 @@ def run(server: Server, once: bool) -> None:
             server.release(job["id"])
             log.info("Vidéo #%s rendue à la file.", job["id"])
             return
-        except Exception as e:  # noqa: BLE001: report it and move on to the next video
+        except Exception as e:  # report it and move on to the next video
             log.exception("Vidéo #%s en échec", job["id"])
             try:
                 server.fail(job["id"], f"{server.name} : {e}")

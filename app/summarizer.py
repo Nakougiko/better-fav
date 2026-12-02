@@ -127,7 +127,8 @@ class OpenAICompatSummarizer:
             json={
                 "model": settings.llm_model,
                 "messages": [
-                    {"role": "system", "content": SYSTEM.format(language=settings.summary_language_name)
+                    {"role": "system",
+                     "content": SYSTEM.format(language=settings.summary_language_name)
                         + "\nAnswer with JSON only, matching this schema: "
                         + json.dumps(Summary.model_json_schema())},
                     {"role": "user", "content": user},

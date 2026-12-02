@@ -144,7 +144,8 @@ def add_url(url: str, source: str, collection: str | None = None,
                               (json.dumps(cols + [collection], ensure_ascii=False), now(), r["id"]))
             return r["id"], False
         cur = c.execute(
-            "INSERT INTO items(url, source, collections, created_at, updated_at) VALUES (?,?,?,?,?)",
+            "INSERT INTO items(url, source, collections, created_at, updated_at) "
+            "VALUES (?,?,?,?,?)",
             (url, source, json.dumps([collection] if collection else [], ensure_ascii=False),
              now(), now()),
         )
@@ -188,7 +189,8 @@ def claim_next(kind: str = "any", worker: str | None = None) -> dict | None:
 def pending_counts() -> dict[str, int]:
     """Queued jobs split by kind, for the status line and the settings page."""
     with connect() as c:
-        r = c.execute("SELECT SUM(transcript IS NULL) AS heavy, SUM(transcript IS NOT NULL) AS light "
+        r = c.execute("SELECT SUM(transcript IS NULL) AS heavy, "
+                      "SUM(transcript IS NOT NULL) AS light "
                       "FROM items WHERE status='queued'").fetchone()
         return {"heavy": r["heavy"] or 0, "light": r["light"] or 0}
 

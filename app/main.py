@@ -12,8 +12,7 @@ from urllib.parse import urlencode, urlparse
 from zoneinfo import ZoneInfo
 
 from fastapi import Depends, FastAPI, File, Form, Header, HTTPException, Request, UploadFile
-from fastapi.exception_handlers import (http_exception_handler,
-                                        request_validation_exception_handler)
+from fastapi.exception_handlers import http_exception_handler, request_validation_exception_handler
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import HTMLResponse, JSONResponse, Response
 from fastapi.staticfiles import StaticFiles
@@ -36,7 +35,8 @@ async def lifespan(app: FastAPI):
     db.init()
     runtime.apply()
     # Compiles yt-dlp's 1700 URL patterns now, not on the first share (~1 s).
-    threading.Thread(target=pipeline.is_supported, args=('https://example.com',), daemon=True).start()
+    threading.Thread(target=pipeline.is_supported, args=("https://example.com",),
+                     daemon=True).start()
     stop = worker.start()
     async with mcp_server.mcp.session_manager.run():
         yield

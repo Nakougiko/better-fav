@@ -1,0 +1,78 @@
+"""HTTP: sharing API, access control, onboarding, settings, MCP."""
+import sqlite3
+
+from conftest import TOKEN
+
+from app import auth, db
+from app.config import settings
+
+
+def test_share_api_answers_with_a_message_to_display(client):
+    r = client.post("/api/items", json={"url": "regarde https://www.tiktok.com/@a/video/42 !"},
+                    headers=TOKEN)
+    assert r.status_code == 200 and r.json()["message"].startswith("Ajouté")
+    # Same video under another link, double slash, "Bearer" prefix: all accepted.
+    # (Full URL: for the test client, "//api" alone would be a host name.)
+    r = client.post("http://testserver//api/items", json={"url": "https://www.tiktok.com/@b/video/42"},
+                    headers={"Authorization": "Bearer test-token"})
+    assert r.json()["message"] == "Déjà dans Better Fav"
+
+
+def test_share_api_refusals_are_readable(client):
+    r = client.post("/api/items", json={"url": "https://www.icloud.com/shortcuts/x"}, headers=TOKEN)
+    assert r.status_code == 422 and "pas pris en charge (icloud.com)" in r.json()["message"]
+    r = client.post("/api/items", json={"url": "pas de lien"}, headers=TOKEN)
+    assert r.json() == {"ok": False, "message": "Échec : Aucun lien trouvé dans ce qui a été "
+                        "partagé", "detail": "Aucun lien trouvé dans ce qui a été partagé"}
+    r = client.post("/api/items", json={"url": "x"}, headers={"Authorization": "wrong"})
+    assert r.status_code == 401 and r.json()["ok"] is False
+
+
+def test_new_install_opens_the_onboarding(client):
+    db.delete_setting("onboarded")
+    r = client.get("/")
+    assert r.status_code == 303 and r.headers["location"] == "/bienvenue"
+    for step in ("securite", "ia", "videos", "appareils"):
+        assert client.get(f"/bienvenue?step={step}").status_code == 200
+
+
+def test_password_protects_pages_and_videos_but_not_the_api(client):
+    auth.set_password("correct horse")
+    try:
+        assert client.get("/reglages").status_code == 303
+        assert client.get("/media/1/video.mp4").status_code == 303
+        assert client.get("/items", headers={"hx-request": "1"}).headers["hx-redirect"] == "/login"
+        assert client.post("/login", data={"password": "nope"}).status_code == 401
+        r = client.post("/login", data={"password": "correct horse", "next": "/reglages"})
+        assert r.headers["location"] == "/reglages"
+        old = r.cookies[auth.COOKIE]  # the client keeps it, like a browser
+        assert client.get("/reglages").status_code == 200
+        assert client.post("/api/items", json={"url": "x"}, headers=TOKEN).status_code == 422
+        auth.set_password("another pass")  # changing it signs every device out
+        assert not auth.valid_session(old)
+    finally:
+        db.delete_setting("password_hash")
+        db.set_setting("auth_mode", "open")
+        client.cookies.clear()
+
+
+def test_forms_posted_from_another_site_are_refused(client):
+    r = client.post("/reglages/nettoyer", headers={"origin": "https://evil.example"})
+    assert r.status_code == 403
+
+
+def test_ai_key_from_the_settings_page_is_stored_encrypted(client):
+    client.post("/reglages/ia", data={"provider": "none", "anthropic_key": "sk-ant-not-real"})
+    assert settings.anthropic_api_key == "sk-ant-not-real"
+    raw = sqlite3.connect(settings.db_path).execute(
+        "SELECT value FROM kv WHERE key='cfg:anthropic_api_key'").fetchone()[0]
+    assert "not-real" not in raw
+
+
+def test_mcp_server_needs_the_token_and_lists_its_tools(client):
+    body = {"jsonrpc": "2.0", "id": 1, "method": "tools/list"}
+    headers = {"Accept": "application/json, text/event-stream"}
+    assert client.post("/mcp", json=body, headers=headers).status_code == 401
+    r = client.post("/mcp", json=body, headers={**headers, **TOKEN})
+    tools = {t["name"] for t in r.json()["result"]["tools"]}
+    assert {"search_favorites", "get_favorite", "list_themes"} <= tools

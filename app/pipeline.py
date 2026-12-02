@@ -132,7 +132,8 @@ def download_photos(url: str, dest: Path) -> dict:
     raw = dest / "raw"
     subprocess.run(base + ["-D", str(raw), "-f", "{num:>02}.{extension}", url],
                    check=True, capture_output=True, timeout=300)
-    photos = sorted(p for p in raw.iterdir() if p.suffix.lower() in (".jpg", ".jpeg", ".png", ".webp"))
+    photos = sorted(p for p in raw.iterdir()
+                    if p.suffix.lower() in (".jpg", ".jpeg", ".png", ".webp"))
     if not photos:
         raise RuntimeError("no video and no photos found")
     for i, p in enumerate(photos[:20], 1):
@@ -191,8 +192,8 @@ def frames(video: Path, duration: float | None, dest: Path) -> list[Path]:
     for i in range(1, n + 1):
         p = dest / f"frame{i:02}.jpg"
         subprocess.run(
-            ["ffmpeg", "-y", "-loglevel", "error", "-ss", f"{d * i / (n + 1):.2f}", "-i", str(video),
-             "-frames:v", "1", "-vf", "scale=540:-2", "-q:v", "4", str(p)],
+            ["ffmpeg", "-y", "-loglevel", "error", "-ss", f"{d * i / (n + 1):.2f}",
+             "-i", str(video), "-frames:v", "1", "-vf", "scale=540:-2", "-q:v", "4", str(p)],
             check=False,
         )
         if p.exists():
