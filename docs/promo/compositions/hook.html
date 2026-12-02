@@ -1,0 +1,35 @@
+<template>
+  <style>
+    @font-face { font-family: "Instrument Sans"; src: url("assets/fonts/InstrumentSans.woff2") format("woff2"); font-weight: 400 700; }
+    #root { position: absolute; inset: 0; background: #17181c; color: #fff; font-family: "Instrument Sans", sans-serif; }
+    #hook-wrap { position: absolute; inset: 0; }
+    .hook-line { position: absolute; left: 130px; right: 200px; font-weight: 700; letter-spacing: -0.035em; line-height: 1; }
+    #hook-count { top: 400px; font-size: 240px; font-variant-numeric: tabular-nums; }
+    #hook-label { top: 680px; font-size: 76px; font-weight: 600; color: #c9ccd4; }
+    #hook-seen { top: 920px; font-size: 128px; }
+    .hook-mk { background: linear-gradient(#ffe45c, #ffe45c) no-repeat 0 88% / 0% 80%; padding: 0 10px; margin: 0 -10px; border-radius: 8px; color: #fff; }
+  </style>
+  <div id="root" data-composition-id="hook" data-width="1080" data-height="1920">
+    <div id="hook-wrap">
+      <div class="hook-line" id="hook-count">0</div>
+      <div class="hook-line" id="hook-label">vidéos en favori.</div>
+      <div class="hook-line" id="hook-seen">Revues : <span class="hook-mk" id="hook-mk">0</span>.</div>
+    </div>
+  </div>
+  <script>
+    const tl = gsap.timeline({ paused: true });
+    const n = { v: 0 };
+    const count = document.querySelector("#hook-count");
+    // The pile: the number lands fast and long-tailed, then holds dead still.
+    tl.fromTo("#hook-count", { opacity: 0, filter: "blur(10px)" }, { opacity: 1, filter: "blur(0px)", duration: 0.2, ease: "power4.out" }, 0.00);
+    tl.fromTo(n, { v: 0 }, { v: 1284, duration: 1.3, ease: "expo.out",
+      onUpdate: () => { count.textContent = Math.round(n.v).toLocaleString("fr-FR"); } }, 0.12);
+    tl.fromTo("#hook-label", { opacity: 0, filter: "blur(8px)" }, { opacity: 1, filter: "blur(0px)", duration: 0.18, ease: "power4.out" }, 0.64);
+    tl.fromTo("#hook-seen", { opacity: 0, filter: "blur(8px)" }, { opacity: 1, filter: "blur(0px)", duration: 0.18, ease: "power4.out" }, 1.92);
+    // beat-locked: 2.19 s, the highlighter crosses the 0
+    tl.fromTo("#hook-mk", { backgroundSize: "0% 80%", color: "#ffffff" }, { backgroundSize: "100% 80%", color: "#17181c", duration: 0.32, ease: "power2.inOut" }, 2.56);
+    // Leave clean: one blur-out into the wall.
+    tl.fromTo("#hook-wrap", { opacity: 1, filter: "blur(0px)" }, { opacity: 0, filter: "blur(10px)", duration: 0.18, ease: "power3.in" }, 3.58);
+    window.__timelines["hook"] = tl;
+  </script>
+</template>

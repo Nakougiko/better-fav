@@ -1,0 +1,37 @@
+<template>
+  <style>
+    @font-face { font-family: "Instrument Sans"; src: url("assets/fonts/InstrumentSans.woff2") format("woff2"); font-weight: 400 700; }
+    #root { position: absolute; inset: 0; font-family: "Instrument Sans", sans-serif; color: #fff; }
+    #outro-ground { position: absolute; inset: 0; background: #f4f5f7; }
+    #outro-logo { position: absolute; left: 394px; top: 330px; width: 220px; height: 220px; }
+    .outro-line { position: absolute; left: 120px; right: 192px; text-align: center; letter-spacing: -0.04em; }
+    #outro-name { top: 590px; font-size: 136px; font-weight: 700; line-height: 1; }
+    #outro-tag { top: 770px; font-size: 68px; line-height: 1.15; font-weight: 500; color: #dfe3ff; letter-spacing: -0.02em; }
+    .outro-mk { background: linear-gradient(#ffe45c, #ffe45c) no-repeat 0 88% / 0% 80%; padding: 0 10px; margin: 0 -10px; border-radius: 8px; }
+    #outro-pills { position: absolute; left: 120px; right: 192px; top: 970px; display: flex; flex-wrap: wrap; justify-content: center; gap: 20px; }
+    .outro-pill { padding: 12px 28px; border-radius: 999px; border: 3px solid rgba(255,255,255,.5); font-size: 34px; font-weight: 600; }
+    #outro-gh { top: 1180px; font-size: 42px; font-weight: 500; color: #dfe3ff; letter-spacing: -0.01em; }
+  </style>
+  <div id="root" data-composition-id="outro" data-width="1080" data-height="1920">
+    <div id="outro-ground"></div>
+    <svg id="outro-logo" viewBox="0 0 32 32"><rect x="9" y="2" width="14" height="28" rx="3" fill="#fff"/><rect id="outro-band" x="12" y="13" width="8" height="4" fill="#ffe45c"/></svg>
+    <div class="outro-line" id="outro-name">Better Fav</div>
+    <div class="outro-line" id="outro-tag">Tes favoris,<br><span class="outro-mk" id="outro-mk">enfin utiles</span>.</div>
+    <div id="outro-pills"><span class="outro-pill" id="outro-p1">Open source</span><span class="outro-pill" id="outro-p2">Auto-hébergé</span><span class="outro-pill" id="outro-p3">Tes données chez toi</span></div>
+    <div class="outro-line" id="outro-gh">Sur GitHub, gratuit.</div>
+  </div>
+  <script>
+    const tl = gsap.timeline({ paused: true });
+    // beat-locked: 20.19 s, colour flood to the app's blue as the mark lands
+    tl.fromTo("#outro-ground", { backgroundColor: "#f4f5f7" }, { backgroundColor: "#3b4cca", duration: 0.36, ease: "power2.inOut" }, 0.00);
+    tl.fromTo("#outro-logo", { opacity: 0, scale: 0.4, y: 40 }, { opacity: 1, scale: 1, y: 0, duration: 0.6, ease: "expo.out" }, 0.03);
+    tl.fromTo("#outro-band", { opacity: 0 }, { opacity: 1, duration: 0.12, ease: "power2.out" }, 0.46);
+    tl.fromTo("#outro-name", { opacity: 0, filter: "blur(10px)" }, { opacity: 1, filter: "blur(0px)", duration: 0.2, ease: "power4.out" }, 0.62);
+    tl.fromTo("#outro-tag", { opacity: 0, filter: "blur(8px)" }, { opacity: 1, filter: "blur(0px)", duration: 0.18, ease: "power4.out" }, 1.20);
+    // beat-grid: 21.84 s, the highlighter on "enfin utiles"
+    tl.fromTo("#outro-mk", { backgroundSize: "0% 80%", color: "#dfe3ff" }, { backgroundSize: "100% 80%", color: "#17181c", duration: 0.32, ease: "power2.inOut" }, 1.81);
+    tl.fromTo(["#outro-p1", "#outro-p2", "#outro-p3"], { opacity: 0, y: 24 }, { opacity: 1, y: 0, duration: 0.4, ease: "expo.out", stagger: 0.07 }, 2.25);
+    tl.fromTo("#outro-gh", { opacity: 0, filter: "blur(6px)" }, { opacity: 1, filter: "blur(0px)", duration: 0.2, ease: "power4.out" }, 2.53);
+    window.__timelines["outro"] = tl;
+  </script>
+</template>

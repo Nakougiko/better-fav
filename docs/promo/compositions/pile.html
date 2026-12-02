@@ -1,0 +1,50 @@
+<template>
+  <style>
+    @font-face { font-family: "Instrument Sans"; src: url("assets/fonts/InstrumentSans.woff2") format("woff2"); font-weight: 400 700; }
+    #root { position: absolute; inset: 0; background: #17181c; overflow: hidden; font-family: "Instrument Sans", sans-serif; }
+    #pile-tilt { position: absolute; left: -80px; right: -80px; top: -200px; height: 4200px; rotate: -4deg; }
+    #pile-wall { display: grid; grid-template-columns: repeat(4, 1fr); gap: 20px; }
+    .pile-t { height: 430px; border-radius: 26px; position: relative; overflow: hidden; }
+    .pile-t::before { content: ""; position: absolute; left: 50%; top: 36%; width: 120px; height: 120px; margin: -60px; border-radius: 50%; background: rgba(255,255,255,.26); }
+    .pile-t::after { content: ""; position: absolute; left: 24px; right: 70px; bottom: 30px; height: 18px; border-radius: 9px; background: rgba(255,255,255,.5); }
+    .g1 { background: linear-gradient(150deg, hsl(24 70% 62%), hsl(49 70% 34%)); }
+    .g2 { background: linear-gradient(150deg, hsl(205 45% 62%), hsl(230 45% 34%)); }
+    .g3 { background: linear-gradient(150deg, hsl(150 35% 60%), hsl(175 35% 32%)); }
+    .g4 { background: linear-gradient(150deg, hsl(340 45% 62%), hsl(5 45% 34%)); }
+    .g5 { background: linear-gradient(150deg, hsl(45 75% 62%), hsl(70 60% 34%)); }
+    .g6 { background: linear-gradient(150deg, hsl(265 35% 64%), hsl(290 35% 34%)); }
+    #pile-veil { position: absolute; inset: 0; background: radial-gradient(120% 70% at 50% 58%, rgba(23,24,28,.92) 35%, rgba(23,24,28,.25) 100%); }
+    .pile-line { position: absolute; left: 130px; right: 200px; color: #fff; font-size: 108px; font-weight: 700; letter-spacing: -0.04em; line-height: 1; }
+    #pile-a { top: 880px; }
+    #pile-b { top: 1030px; }
+    .pile-mk { background: linear-gradient(#ffe45c, #ffe45c) no-repeat 0 88% / 0% 80%; padding: 0 10px; margin: 0 -10px; border-radius: 8px; color: #fff; }
+  </style>
+  <div id="root" data-composition-id="pile" data-width="1080" data-height="1920">
+    <div id="pile-tilt">
+      <div id="pile-wall">
+        <div class="pile-t g1"></div><div class="pile-t g2"></div><div class="pile-t g3"></div><div class="pile-t g4"></div>
+        <div class="pile-t g5"></div><div class="pile-t g6"></div><div class="pile-t g2"></div><div class="pile-t g1"></div>
+        <div class="pile-t g4"></div><div class="pile-t g3"></div><div class="pile-t g6"></div><div class="pile-t g5"></div>
+        <div class="pile-t g2"></div><div class="pile-t g1"></div><div class="pile-t g4"></div><div class="pile-t g3"></div>
+        <div class="pile-t g6"></div><div class="pile-t g5"></div><div class="pile-t g1"></div><div class="pile-t g2"></div>
+        <div class="pile-t g3"></div><div class="pile-t g4"></div><div class="pile-t g5"></div><div class="pile-t g6"></div>
+        <div class="pile-t g1"></div><div class="pile-t g3"></div><div class="pile-t g2"></div><div class="pile-t g4"></div>
+        <div class="pile-t g5"></div><div class="pile-t g6"></div><div class="pile-t g1"></div><div class="pile-t g2"></div>
+      </div>
+    </div>
+    <div id="pile-veil"></div>
+    <div class="pile-line" id="pile-a">Enregistrées.</div>
+    <div class="pile-line" id="pile-b"><span class="pile-mk" id="pile-mk">Oubliées.</span></div>
+  </div>
+  <script>
+    const tl = gsap.timeline({ paused: true });
+    // The wall arrives blurred, then keeps scrolling faster and faster: the feed never stops.
+    tl.fromTo("#pile-tilt", { opacity: 0, filter: "blur(12px)" }, { opacity: 1, filter: "blur(0px)", duration: 0.2, ease: "power3.out" }, 0.00);
+    tl.fromTo("#pile-wall", { y: 0 }, { y: -1700, duration: 2.18, ease: "power2.in" }, 0.00);
+    tl.fromTo("#pile-a", { opacity: 0, filter: "blur(8px)" }, { opacity: 1, filter: "blur(0px)", duration: 0.18, ease: "power4.out" }, 0.41);
+    tl.fromTo("#pile-b", { opacity: 0, filter: "blur(8px)" }, { opacity: 1, filter: "blur(0px)", duration: 0.18, ease: "power4.out" }, 1.40);
+    // beat-grid: 4.39 s (absolute), the highlighter on "Oubliées"
+    tl.fromTo("#pile-mk", { backgroundSize: "0% 80%", color: "#ffffff" }, { backgroundSize: "100% 80%", color: "#17181c", duration: 0.32, ease: "power2.inOut" }, 1.40);
+    window.__timelines["pile"] = tl;
+  </script>
+</template>

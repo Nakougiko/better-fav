@@ -1,0 +1,61 @@
+<template>
+  <style>
+    @font-face { font-family: "Instrument Sans"; src: url("assets/fonts/InstrumentSans.woff2") format("woff2"); font-weight: 400 700; }
+    #root { position: absolute; inset: 0; background: #f4f5f7; font-family: "Instrument Sans", sans-serif; color: #17181c; }
+    .fiche-cap { position: absolute; left: 130px; right: 200px; top: 310px; font-size: 92px; font-weight: 700; letter-spacing: -0.035em; line-height: 1.02; }
+    .fiche-cap > span { display: block; }
+    .fiche-mk { background: linear-gradient(#ffe45c, #ffe45c) no-repeat 0 88% / 0% 80%; padding: 0 10px; margin: 0 -10px; border-radius: 8px; }
+    #fiche-card { position: absolute; left: 125px; width: 760px; top: 530px; padding: 36px 40px; padding: 44px; background: #fff; border-radius: 36px;
+      box-shadow: 0 30px 80px rgba(23,24,28,.16), 0 2px 6px rgba(23,24,28,.06); }
+    .fiche-thumb { height: 150px; border-radius: 26px; position: relative; overflow: hidden; background: linear-gradient(140deg, #f2c94c, #e3893a 55%, #b5532a); }
+    .fiche-thumb::after { content: ""; position: absolute; width: 230px; height: 230px; border-radius: 50%; right: 70px; top: 50px; background: rgba(255,255,255,.35); }
+    #fiche-title { margin-top: 28px; font-size: 56px; font-weight: 700; letter-spacing: -0.03em; line-height: 1.08; min-height: 122px; }
+    .fiche-chips { display: flex; gap: 16px; margin-top: 22px; }
+    .fiche-chip { display: inline-flex; align-items: center; gap: 14px; padding: 12px 24px; border-radius: 999px; background: #eef0f4; font-size: 32px; font-weight: 500; }
+    .fiche-chip i { width: 18px; height: 18px; border-radius: 6px; }
+    #fiche-sum { margin-top: 22px; font-size: 34px; line-height: 1.4; color: #3b3e46; }
+    .fiche-pts { margin-top: 18px; display: grid; gap: 12px; }
+    .fiche-pt { font-size: 34px; line-height: 1.3; padding-left: 44px; position: relative; }
+    .fiche-pt::before { content: ""; position: absolute; left: 0; top: 15px; width: 18px; height: 18px; border-radius: 50%; background: #3b4cca; }
+  </style>
+  <div id="root" data-composition-id="fiche" data-width="1080" data-height="1920">
+    <div class="fiche-cap" id="fiche-cap"><span id="fiche-cap1">Il regarde, écoute</span><span id="fiche-cap2">et <span class="fiche-mk" id="fiche-mk">résume</span>.</span></div>
+    <div id="fiche-card">
+      <div class="fiche-thumb"></div>
+      <div id="fiche-title"></div>
+      <div class="fiche-chips">
+        <span class="fiche-chip" id="fiche-ch1"><i style="background:#d9822b"></i>Cuisine</span>
+        <span class="fiche-chip" id="fiche-ch2"><i style="background:#3b9c6b"></i>Rapide</span>
+      </div>
+      <p id="fiche-sum">Une sauce au citron et au parmesan.</p>
+      <div class="fiche-pts">
+        <div class="fiche-pt" id="fiche-p1">Garder l'eau de cuisson</div>
+        <div class="fiche-pt" id="fiche-p2">Hors du feu, toujours</div>
+      </div>
+    </div>
+  </div>
+  <script>
+    const tl = gsap.timeline({ paused: true });
+    // beat-locked: 8.74 s, the music opens and the fiche lands, a little large, settling (match cut from the card)
+    tl.fromTo("#fiche-card", { scale: 1.06, filter: "blur(6px)", opacity: 0.6 }, { scale: 1, filter: "blur(0px)", opacity: 1, duration: 0.45, ease: "expo.out" }, 0.00);
+    tl.fromTo("#fiche-cap1", { opacity: 0, filter: "blur(8px)" }, { opacity: 1, filter: "blur(0px)", duration: 0.18, ease: "power4.out" }, 0.15);
+    tl.fromTo("#fiche-cap2", { opacity: 0, filter: "blur(8px)" }, { opacity: 1, filter: "blur(0px)", duration: 0.18, ease: "power4.out" }, 0.38);
+    // beat-grid: 9.29 s, the highlighter on "résume"
+    tl.fromTo("#fiche-mk", { backgroundSize: "0% 80%" }, { backgroundSize: "100% 80%", duration: 0.32, ease: "power2.inOut" }, 0.69);
+    // The title writes itself, letter by letter.
+    const title = "Pâtes au citron en 10 minutes";
+    const tt = document.querySelector("#fiche-title");
+    const k = { n: 0 };
+    tl.fromTo(k, { n: 0 }, { n: title.length, duration: 0.65, ease: "none",
+      onUpdate: () => { tt.textContent = title.slice(0, Math.round(k.n)); } }, 0.69);
+    // beat-grid: chips at 9.83 and 10.10 s, summary at 10.37 s, key points at 10.92 s (absolute)
+    tl.fromTo("#fiche-ch1", { opacity: 0, scale: 0.85 }, { opacity: 1, scale: 1, duration: 0.3, ease: "expo.out" }, 1.36);
+    tl.fromTo("#fiche-ch2", { opacity: 0, scale: 0.85 }, { opacity: 1, scale: 1, duration: 0.3, ease: "expo.out" }, 1.70);
+    tl.fromTo("#fiche-sum", { opacity: 0, filter: "blur(6px)" }, { opacity: 1, filter: "blur(0px)", duration: 0.2, ease: "power4.out" }, 2.04);
+    tl.fromTo("#fiche-p1", { opacity: 0, x: -24 }, { opacity: 1, x: 0, duration: 0.35, ease: "expo.out" }, 2.73);
+    tl.fromTo("#fiche-p2", { opacity: 0, x: -24 }, { opacity: 1, x: 0, duration: 0.35, ease: "expo.out" }, 2.88);
+    // Blur swap on the same ground into the search.
+    tl.fromTo(["#fiche-card", "#fiche-cap"], { opacity: 1, filter: "blur(0px)" }, { opacity: 0, filter: "blur(8px)", duration: 0.18, ease: "power3.in", immediateRender: false }, 5.21);
+    window.__timelines["fiche"] = tl;
+  </script>
+</template>

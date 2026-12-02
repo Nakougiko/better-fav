@@ -1,0 +1,33 @@
+<template>
+  <style>
+    @font-face { font-family: "Instrument Sans"; src: url("assets/fonts/InstrumentSans.woff2") format("woff2"); font-weight: 400 700; }
+    #root { position: absolute; inset: 0; background: #f4f5f7; font-family: "Instrument Sans", sans-serif; color: #17181c; }
+    .again-cap { position: absolute; left: 130px; right: 200px; top: 310px; font-size: 92px; font-weight: 700; letter-spacing: -0.035em; line-height: 1.02; }
+    .again-cap > span { display: block; }
+    .again-mk { background: linear-gradient(#ffe45c, #ffe45c) no-repeat 0 88% / 0% 80%; padding: 0 10px; margin: 0 -10px; border-radius: 8px; }
+    .again-card { position: absolute; width: 360px; padding: 22px; background: #fff; border-radius: 30px;
+      box-shadow: 0 30px 80px rgba(23,24,28,.16), 0 2px 6px rgba(23,24,28,.06); }
+    .again-th { height: 400px; border-radius: 22px; }
+    .again-card strong { display: block; margin-top: 22px; font-size: 34px; letter-spacing: -0.02em; line-height: 1.15; }
+    .again-card span { display: block; margin-top: 6px; font-size: 28px; color: #646873; }
+    #again-c1 { left: 122px; top: 560px; }
+    #again-c2 { left: 500px; top: 650px; }
+  </style>
+  <div id="root" data-composition-id="again" data-width="1080" data-height="1920">
+    <div class="again-cap" id="again-cap"><span id="again-cap1">Et il ressort ce que</span><span id="again-cap2">tu avais <span class="again-mk" id="again-mk">oublié</span>.</span></div>
+    <div class="again-card" id="again-c1"><div class="again-th" style="background:linear-gradient(150deg,#d6c3a5,#8a6a45)"></div><strong>Table basse en chêne massif</strong><span>Jamais ouverte</span></div>
+    <div class="again-card" id="again-c2"><div class="again-th" style="background:linear-gradient(150deg,#a8c6f0,#2e5ea8)"></div><strong>Animer un site</strong><span>Ouverte il y a 4 mois</span></div>
+  </div>
+  <script>
+    const tl = gsap.timeline({ paused: true });
+    tl.fromTo("#again-cap1", { opacity: 0, filter: "blur(8px)" }, { opacity: 1, filter: "blur(0px)", duration: 0.18, ease: "power4.out" }, 0.10);
+    tl.fromTo("#again-cap2", { opacity: 0, filter: "blur(8px)" }, { opacity: 1, filter: "blur(0px)", duration: 0.18, ease: "power4.out" }, 0.31);
+    // beat-grid: cards land at 18.02 and 18.56 s; the highlighter on "oublié" with the second
+    tl.fromTo("#again-c1", { opacity: 0, y: 320, rotation: 0 }, { opacity: 1, y: 0, rotation: -4, duration: 0.6, ease: "expo.out" }, 0.66);
+    tl.fromTo("#again-c2", { opacity: 0, y: 320, rotation: 0 }, { opacity: 1, y: 0, rotation: 3, duration: 0.6, ease: "expo.out" }, 1.20);
+    tl.fromTo("#again-mk", { backgroundSize: "0% 80%" }, { backgroundSize: "100% 80%", duration: 0.32, ease: "power2.inOut" }, 1.31);
+    tl.fromTo(["#again-cap", "#again-c1", "#again-c2"], { opacity: 1, filter: "blur(0px)" },
+      { opacity: 0, filter: "blur(8px)", duration: 0.12, ease: "power3.in", immediateRender: false }, 3.12);
+    window.__timelines["again"] = tl;
+  </script>
+</template>
