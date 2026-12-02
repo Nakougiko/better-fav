@@ -169,20 +169,26 @@ def similar_partial(request: Request, item_id: int):
 
 
 @router.get("/doublons", response_class=HTMLResponse)
-def suggestions_partial(request: Request):
+def suggestions_partial(request: Request, done: dict | None = None):
     pairs = suggestions()
     items = {it["id"]: it for it in _items({i for p in pairs for i in (p["a"], p["b"])})}
     return _render(request, "_duplicates.html", {"pairs": pairs, "items": items,
-                                                 "sizes": db.group_sizes()})
+                                                 "sizes": db.group_sizes(), "done": done})
 
 
 @router.post("/doublons/regrouper", response_class=HTMLResponse)
 def confirm(request: Request, a: int = Form(...), b: int = Form(...)):
+    """Group, then say what happened: which post stays, what the other one adds. The
+    list loses the folded row and the principal opens on its group."""
     try:
-        group(a, b)
+        principal = group(a, b)
     except Exception:  # the AI call failed: nothing changed
         log.exception("grouping %s and %s failed", a, b)
-    return suggestions_partial(request)
+        return suggestions_partial(request, {"error": True})
+    other = db.get(b if principal == a else a)
+    head = db.get(principal)
+    head["group_size"] = db.group_sizes().get(principal, 0)
+    return suggestions_partial(request, {"principal": head, "other": other})
 
 
 @router.post("/doublons/ignorer", response_class=HTMLResponse)

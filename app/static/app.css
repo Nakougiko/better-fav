@@ -384,3 +384,9 @@ a.button:hover { background: var(--hover); }
 .queue-who { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
 .queue-src { color: var(--muted); font-size: 12px; }
 .queue-run { margin: 4px 16px 12px 30px; font-size: 12px; padding: 3px 10px; }
+.dup.is-busy { opacity: .7; }
+.dup.is-busy .primary { cursor: progress; }
+.dups-done { margin: 0; padding: 12px 16px; border-bottom: 1px solid var(--line); background: var(--accent-soft);
+  font-size: 14px; display: flex; flex-wrap: wrap; gap: 4px 12px; align-items: baseline; }
+.dups-done p { margin: 0; flex: 1 1 240px; }
+.dups-done.error { background: transparent; color: var(--danger); }

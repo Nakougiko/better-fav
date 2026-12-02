@@ -76,3 +76,17 @@ def test_deleting_a_principal_releases_its_duplicates(client, library):
     client.delete(f"/items/{a}")
     assert db.get(b)["group_id"] is None
     assert db.get(b)["key_points"] == ["Espacer par 8", "Tester sur mobile"]
+
+
+def test_grouping_from_the_suggestions_says_what_happened(client, library, monkeypatch):
+    a, b, c, d = library
+    r = client.post("http://testserver/doublons/regrouper", data={"a": a, "b": b})
+    assert "Regroupé." in r.text and "ajoute 1 point" in r.text
+    assert f'id="row-{b}" hx-swap-oob="delete"' in r.text  # the folded post leaves the list
+    assert 'id="detail" hx-swap-oob="innerHTML"' in r.text  # the group opens
+
+    def boom(*args):
+        raise RuntimeError("AI down")
+    monkeypatch.setattr(duplicates, "group", boom)
+    r = client.post("http://testserver/doublons/regrouper", data={"a": a, "c": c, "b": c})
+    assert "rien n'a changé" in r.text

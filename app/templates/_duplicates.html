@@ -1,4 +1,19 @@
 <div id="dups">
+{% if done and done.error %}
+  <p class="dups-done error" role="status">Le regroupement a échoué (l'IA n'a pas répondu) : rien n'a changé, tu peux réessayer.</p>
+{% elif done %}{% set h, o = done.principal, done.other %}
+  <div class="dups-done" role="status">
+    <p><strong>Regroupé.</strong> « {{ h.title or h.url }} » reste dans la liste ;
+      {% if o.key_points %}l'autre vidéo y ajoute {{ o.key_points|length }} point{{ "s" if o.key_points|length > 1 }}.
+      {% else %}l'autre vidéo n'apporte rien de nouveau.{% endif %}</p>
+    <a href="/f/{{ h.id }}" hx-get="/items/{{ h.id }}" hx-target="#detail" hx-push-url="/f/{{ h.id }}">Voir le groupe</a>
+  </div>
+  {# The folded post leaves the list; the principal's row gets its "×N" badge; the
+     detail panel shows the group (wide screens: it's right there). #}
+  <div id="row-{{ o.id }}" hx-swap-oob="delete"></div>
+  {% with it = h, oob = True %}{% include "_row.html" %}{% endwith %}
+  <div id="detail" hx-swap-oob="innerHTML">{% with it = h %}{% include "_detail.html" %}{% endwith %}</div>
+{% endif %}
 {% if pairs %}
   <div class="dups">
     <h2>Doublons possibles ({{ pairs|length }})</h2>
@@ -15,10 +30,11 @@
       </div>
       <div class="actions">
         <button class="primary" hx-post="/doublons/regrouper" hx-vals='{"a": {{ p.a }}, "b": {{ p.b }}}'
-                hx-target="#dups" hx-swap="outerHTML" hx-disabled-elt="this">
+                hx-target="#dups" hx-swap="outerHTML" hx-disabled-elt="this, next button"
+                hx-on::before-request="this.closest('.dup').classList.add('is-busy'); this.textContent = 'Regroupement… (l'IA compare les points)'">
           {% if p.principal %}Rattacher au groupe{% else %}Regrouper{% endif %}</button>
         <button hx-post="/doublons/ignorer" hx-vals='{"a": {{ p.a }}, "b": {{ p.b }}}'
-                hx-target="#dups" hx-swap="outerHTML">Pas des doublons</button>
+                hx-target="#dups" hx-swap="outerHTML" hx-disabled-elt="this, previous button">Pas des doublons</button>
         <span class="note">{{ (p.similarity * 100)|round|int }} % de ressemblance</span>
       </div>
     </div>
