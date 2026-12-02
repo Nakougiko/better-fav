@@ -1,0 +1,38 @@
+{% extends "base.html" %}
+{% block title %}Import et réglages · Better Fav{% endblock %}
+{% block body %}
+<main class="page">
+  <a class="back-link" href="/">Retour à la bibliothèque</a>
+  <h1>Import et réglages</h1>
+  <p class="lead">{% include "_status.html" %}.</p>
+
+  <section>
+    <h2>Importer l'export TikTok</h2>
+    <p>Dans TikTok : Profil, Paramètres, Compte, Télécharger tes données, format JSON. Tes favoris sont importés ; les collections n'y figurent pas.</p>
+    <form hx-post="/import/tiktok" hx-encoding="multipart/form-data" hx-target="#tiktok-result" class="stack">
+      <input type="file" name="file" accept=".json,application/json" required>
+      <label class="check"><input type="checkbox" name="likes" value="true"> Importer aussi les « J'aime » (étiquetés à part)</label>
+      <button>Importer le fichier</button>
+    </form>
+    <div id="tiktok-result" class="result" aria-live="polite"></div>
+  </section>
+
+  <section>
+    <h2>Importer une collection TikTok</h2>
+    <p>La collection doit être publique le temps de l'import. Ses vidéos reçoivent son nom comme étiquette.</p>
+    <form hx-post="/import/collection" hx-target="#collection-result" class="inline">
+      <input type="url" name="url" placeholder="https://vm.tiktok.com/…" required aria-label="Lien de la collection">
+      <button>Importer la collection</button>
+    </form>
+    <div id="collection-result" class="result" aria-live="polite"></div>
+  </section>
+
+  <section>
+    <h2>Refaire les résumés</h2>
+    <p>Utile après une amélioration du prompt. Les vidéos ne sont pas retéléchargées, seul le résumé est refait. Tes notes, favoris et archives sont conservés, mais les thèmes et mots-clés modifiés à la main sont recalculés.</p>
+    <button hx-post="/resummarize" hx-target="#resum-result"
+            hx-confirm="Refaire le résumé de toutes les fiches ? Ça consomme des crédits API.">Refaire tous les résumés</button>
+    <div id="resum-result" class="result" aria-live="polite"></div>
+  </section>
+</main>
+{% endblock %}

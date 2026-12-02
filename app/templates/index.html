@@ -1,102 +1,87 @@
-<!doctype html>
-<html lang="fr">
-<head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Better Fav</title>
-<script src="https://unpkg.com/htmx.org@2.0.4/dist/htmx.min.js"></script>
-<style>
-  :root { --bg:#f6f5f2; --card:#fff; --fg:#1c1b19; --muted:#6b6862; --line:#e3e0da; --accent:#d2452f; }
-  @media (prefers-color-scheme: dark) {
-    :root { --bg:#141413; --card:#1e1d1b; --fg:#ecebe7; --muted:#9a968e; --line:#2e2c29; --accent:#ff6b52; }
-  }
-  * { box-sizing: border-box; }
-  body { margin:0; background:var(--bg); color:var(--fg); font:15px/1.5 system-ui, sans-serif; }
-  main { max-width: 980px; margin: 0 auto; padding: 16px; }
-  header { display:flex; align-items:baseline; justify-content:space-between; gap:12px; flex-wrap:wrap; }
-  h1 { margin:0; font-size:22px; } h1 span { color:var(--accent); }
-  .stats { color:var(--muted); font-size:13px; }
-  input[type=search], input[type=url] { width:100%; padding:10px 12px; border:1px solid var(--line);
-    border-radius:10px; background:var(--card); color:var(--fg); font-size:16px; }
-  .row { display:flex; gap:8px; margin:12px 0; } .row input { flex:1; }
-  button, .chip { border:1px solid var(--line); background:var(--card); color:var(--fg);
-    border-radius:999px; padding:6px 12px; cursor:pointer; font-size:13px; text-decoration:none; }
-  .chips { display:flex; gap:6px; flex-wrap:wrap; margin:8px 0 16px; }
-  .chip.on { background:var(--fg); color:var(--bg); }
-  .grid { display:grid; gap:12px; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); }
-  .card { background:var(--card); border:1px solid var(--line); border-radius:14px; overflow:hidden; }
-  .card img { width:100%; aspect-ratio: 16/10; object-fit:cover; display:block; background:var(--line); }
-  .card .body { padding:12px; }
-  .card h3 { margin:0 0 4px; font-size:15px; }
-  .meta { color:var(--muted); font-size:12px; }
-  .themes { display:flex; gap:4px; flex-wrap:wrap; margin:6px 0; }
-  .themes span { font-size:11px; padding:2px 8px; border-radius:999px; border:1px solid var(--line); }
-  .badge { font-size:11px; padding:2px 8px; border-radius:999px; background:var(--accent); color:#fff; }
-  details { margin-top:8px; } summary { cursor:pointer; color:var(--muted); font-size:13px; }
-  video { width:100%; max-height:70vh; margin-top:8px; border-radius:8px; background:#000; }
-  .transcript { white-space:pre-wrap; font-size:13px; color:var(--muted); max-height:240px; overflow:auto; }
-  a { color:var(--accent); }
-  .photos { display:flex; gap:6px; overflow-x:auto; margin-top:8px; scroll-snap-type:x mandatory; }
-  .photos img { width:80%; flex:none; aspect-ratio:auto; border-radius:8px; scroll-snap-align:start; }
-  .points { margin:6px 0; padding-left:18px; font-size:14px; } .points li { margin:2px 0; }
-  .keywords { font-size:12px; line-height:1.8; } .keywords a { text-decoration:none; margin-right:4px; }
-</style>
-</head>
-<body>
-<main>
-  <header>
-    <h1>Better <span>Fav</span></h1>
-    <div class="stats">
-      {{ counts.get('done', 0) }} rangées · {{ counts.get('queued', 0) + counts.get('processing', 0) }} en cours
-      {% if counts.get('error') %} · {{ counts.error }} en erreur{% endif %}
+{% extends "base.html" %}
+{% block title %}{{ current.title ~ " · " if current and current.title else "" }}Better Fav{% endblock %}
+{% block body_class %}{{ "show-detail" if current }}{% endblock %}
+{% block body %}
+<div class="app">
+
+  <aside class="side">
+    <div class="side-top">
+      <a class="brand" href="/">Better Fav</a>
+      <button class="icon-btn filters-toggle" type="button" aria-expanded="false"
+              aria-controls="filters" onclick="toggleFilters(this)">Filtres</button>
     </div>
-  </header>
 
-  <form class="row" hx-post="/items" hx-target="#items" hx-on::after-request="this.reset()">
-    <input type="url" name="url" placeholder="Coller un lien TikTok / Reel…" required>
-    <button>Ajouter</button>
-  </form>
-
-  <input type="search" name="q" value="{{ q }}" placeholder="Rechercher (titre, résumé, transcription…)"
-         hx-get="/items" hx-trigger="input changed delay:250ms, search" hx-target="#items"
-         hx-include="[name=theme],[name=collection]">
-  <input type="hidden" name="theme" value="{{ theme }}">
-  <input type="hidden" name="collection" value="{{ collection }}">
-
-  <nav class="chips">
-    <a class="chip {% if not theme %}on{% endif %}" href="/?q={{ q|urlencode }}&collection={{ collection|urlencode }}">Tous les thèmes</a>
-    {% for t, n in themes %}
-      <a class="chip {% if t == theme %}on{% endif %}" href="/?theme={{ t|urlencode }}&q={{ q|urlencode }}&collection={{ collection|urlencode }}">{{ t }} · {{ n }}</a>
-    {% endfor %}
-  </nav>
-  {% if collections %}
-  <nav class="chips">
-    <a class="chip {% if not collection %}on{% endif %}" href="/?q={{ q|urlencode }}&theme={{ theme|urlencode }}">Toutes les collections</a>
-    {% for c, n in collections %}
-      <a class="chip {% if c == collection %}on{% endif %}" href="/?collection={{ c|urlencode }}&q={{ q|urlencode }}&theme={{ theme|urlencode }}">📁 {{ c }} · {{ n }}</a>
-    {% endfor %}
-  </nav>
-  {% endif %}
-
-  <div id="items">{% include "_items.html" %}</div>
-
-  <details style="margin-top:24px">
-    <summary>Importer</summary>
-    <p class="meta">Export de données TikTok (JSON) : tous les favoris. Les collections n'y figurent pas.</p>
-    <form hx-post="/import/tiktok" hx-encoding="multipart/form-data" hx-target="#import-result" class="row">
-      <input type="file" name="file" accept=".json,application/json" required>
-      <label class="meta"><input type="checkbox" name="likes" value="true"> + les « J'aime »</label>
-      <button>Importer</button>
+    <form class="search" role="search" action="/" hx-get="/items" hx-target="#list"
+          hx-trigger="input changed delay:250ms from:input[name=q], search from:input[name=q], submit">
+      <input type="search" name="q" value="{{ f.q }}" placeholder="Chercher une idée…"
+             aria-label="Chercher" autocomplete="off">
+      <input type="hidden" name="view" value="{{ f.view }}">
+      <input type="hidden" name="theme" value="{{ f.theme }}">
+      <input type="hidden" name="collection" value="{{ f.collection }}">
     </form>
-    <p class="meta">Lien d'une collection TikTok (publique) : ses vidéos reçoivent son nom comme étiquette.</p>
-    <form hx-post="/import/collection" hx-target="#import-result" class="row">
-      <input type="url" name="url" placeholder="https://vm.tiktok.com/… ou …/collection/…" required>
-      <button>Importer</button>
-    </form>
-    <div id="import-result" class="meta"></div>
-    <p class="meta">Après une amélioration du prompt : refaire les résumés de toutes les fiches (sans retélécharger).</p>
-    <button hx-post="/resummarize" hx-target="#import-result" hx-confirm="Refaire tous les résumés ?">Refaire les résumés</button>
-  </details>
-</main>
-</body>
-</html>
+
+    <nav class="filters" id="filters" hx-boost="true">
+      <ul class="views">
+        {% for v, label in [("all", "Tout"), ("starred", "Favoris"), ("triage", "À trier"), ("archived", "Archives")] %}
+        <li><a href="/?{{ f.query(view=v, theme='', collection='') }}"
+               {% if f.view == v and not f.theme and not f.collection %}aria-current="page"{% endif %}>
+          <span>{{ label }}</span><span class="n">{{ views[v] }}</span></a></li>
+        {% endfor %}
+      </ul>
+
+      {% if themes %}
+      <h2>Thèmes</h2>
+      <ul>
+        {% for t, n in themes %}
+        <li><a href="/?{{ f.query(theme='' if t == f.theme else t) }}"
+               {% if t == f.theme %}aria-current="true"{% endif %}><span>{{ t }}</span><span class="n">{{ n }}</span></a></li>
+        {% endfor %}
+      </ul>
+      {% endif %}
+
+      {% if collections %}
+      <h2>Collections</h2>
+      <ul>
+        {% for c, n in collections %}
+        <li><a href="/?{{ f.query(collection='' if c == f.collection else c) }}"
+               {% if c == f.collection %}aria-current="true"{% endif %}><span>{{ c }}</span><span class="n">{{ n }}</span></a></li>
+        {% endfor %}
+      </ul>
+      {% endif %}
+    </nav>
+
+    <div class="side-foot">
+      <form class="add" hx-post="/items" hx-target="#add-result" hx-on::after-request="if(event.detail.successful) this.reset()">
+        <input type="url" name="url" placeholder="Coller un lien TikTok, Reel…" required aria-label="Lien à ajouter">
+        <button>Ajouter</button>
+      </form>
+      <div id="add-result" aria-live="polite"></div>
+      <div class="status-line">
+        <span hx-get="/status" hx-trigger="every 15s" hx-swap="innerHTML">{% include "_status.html" %}</span>
+        <a href="/reglages">Import et réglages</a>
+      </div>
+    </div>
+  </aside>
+
+  <section class="list" aria-label="Fiches">
+    {% if f.theme or f.collection %}
+    <div class="active-filter">
+      <span>{{ f.theme or f.collection }}</span>
+      <a href="/?{{ f.query(theme='', collection='') }}">Retirer le filtre</a>
+    </div>
+    {% endif %}
+    <div id="list">{% include "_list.html" %}</div>
+  </section>
+
+  <section class="detail" id="detail" aria-label="Fiche">
+    {% if current %}{% with it = current %}{% include "_detail.html" %}{% endwith %}
+    {% else %}
+    <div class="empty">
+      <p>Choisis une fiche dans la liste.</p>
+      <p class="hint"><kbd>/</kbd> pour chercher, <kbd>j</kbd> et <kbd>k</kbd> pour passer d'une fiche à l'autre.</p>
+    </div>
+    {% endif %}
+  </section>
+
+</div>
+{% endblock %}

@@ -1,0 +1,80 @@
+<article class="item" data-id="{{ it.id }}">
+  <a class="back" href="/" onclick="return closeDetail()">Retour à la liste</a>
+
+  <header class="item-head">
+    <h1>{{ it.title or it.url }}</h1>
+    <p class="item-meta">
+      {% if it.author %}<span>{{ it.author }}</span>{% endif %}
+      <span>{{ SOURCES.get(it.source, it.source) }}</span>
+      <span>ajouté le {{ it.created_at|date }}</span>
+      <a href="{{ it.url }}" target="_blank" rel="noopener">Voir l'original</a>
+    </p>
+    <div class="actions">
+      <button hx-post="/items/{{ it.id }}/star" hx-target="#detail" aria-pressed="{{ 'true' if it.starred else 'false' }}"
+              class="{{ 'on' if it.starred }}">{{ "★ Favori" if it.starred else "☆ Favori" }}</button>
+      <button hx-post="/items/{{ it.id }}/archive" hx-target="#detail">{{ "Désarchiver" if it.archived else "Archiver" }}</button>
+      {% if it.status == "error" %}
+      <button hx-post="/items/{{ it.id }}/retry" hx-target="#detail">Relancer l'analyse</button>
+      {% endif %}
+      <button class="danger" hx-delete="/items/{{ it.id }}" hx-target="#detail"
+              hx-confirm="Supprimer cette fiche et sa vidéo ? C'est définitif.">Supprimer</button>
+    </div>
+    {% if it.archived %}<p class="notice">Archivée : elle n'apparaît plus dans la liste ni dans les réponses de l'agent.</p>{% endif %}
+    {% if it.status == "error" %}<p class="notice notice-error">L'analyse a échoué : {{ it.error }}</p>
+    {% elif it.status != "done" %}<p class="notice">{{ "Analyse en cours…" if it.status == "processing" else "En attente d'analyse." }} La fiche se complètera toute seule.</p>{% endif %}
+  </header>
+
+  <div class="item-body">
+    {% if it.video_path or it.thumbs %}
+    <figure class="media">
+      {% if it.video_path %}
+        <video src="/media/{{ it.video_path }}" controls preload="metadata" playsinline
+               {% if it.thumbs %}poster="/media/{{ it.thumbs[1] if it.thumbs|length > 1 else it.thumbs[0] }}"{% endif %}></video>
+      {% else %}
+        <div class="photos" tabindex="0" aria-label="Photos">
+          {% for t in it.thumbs %}<img src="/media/{{ t }}" alt="Photo {{ loop.index }}" loading="lazy">{% endfor %}
+        </div>
+        {% if it.thumbs|length > 1 %}<figcaption>{{ it.thumbs|length }} photos, fais défiler</figcaption>{% endif %}
+      {% endif %}
+    </figure>
+    {% endif %}
+
+    <div class="content">
+      {% if it.summary %}<p class="summary">{{ it.summary }}</p>{% endif %}
+
+      {% if it.key_points %}
+      <h2>Points clés</h2>
+      <ul class="points">{% for p in it.key_points %}<li>{{ p }}</li>{% endfor %}</ul>
+      {% endif %}
+
+      <h2><label for="notes-{{ it.id }}">Mes notes</label></h2>
+      <form class="notes" hx-post="/items/{{ it.id }}/notes" hx-trigger="input changed delay:800ms from:textarea, focusout"
+            hx-target="find .saved" hx-swap="innerHTML">
+        <textarea id="notes-{{ it.id }}" name="notes" rows="3"
+                  placeholder="Pourquoi tu l'as gardé, ce que tu veux en faire…">{{ it.notes or "" }}</textarea>
+        <span class="saved" aria-live="polite"></span>
+      </form>
+
+      <h2>Thèmes</h2>
+      {% with field = "themes" %}{% include "_tags.html" %}{% endwith %}
+
+      <h2>Mots-clés</h2>
+      {% with field = "keywords" %}{% include "_tags.html" %}{% endwith %}
+
+      {% if it.collections %}
+      <h2>Collections</h2>
+      <p class="collections">{% for c in it.collections %}<a href="/?collection={{ c|urlencode }}">{{ c }}</a>{% endfor %}</p>
+      {% endif %}
+
+      {% if it.screen_text %}
+      <details><summary>Texte à l'écran</summary><div class="longtext">{{ it.screen_text }}</div></details>
+      {% endif %}
+      {% if it.transcript %}
+      <details><summary>Transcription</summary><div class="longtext">{{ it.transcript }}</div></details>
+      {% endif %}
+    </div>
+  </div>
+
+  <datalist id="known-themes">{% for t in known_themes() %}<option value="{{ t }}">{% endfor %}</datalist>
+</article>
+{% if oob_row %}{% with oob = True %}{% include "_row.html" %}{% endwith %}{% endif %}

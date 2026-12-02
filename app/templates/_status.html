@@ -1,0 +1,2 @@
+{% set pending = counts.get("queued", 0) + counts.get("processing", 0) %}
+{{ counts.get("done", 0) }} fiches{% if pending %}, {{ pending }} en analyse{% endif %}{% if counts.get("error") %}, {{ counts.error }} en erreur{% endif %}

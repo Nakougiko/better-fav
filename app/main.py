@@ -5,6 +5,7 @@ import re
 import secrets
 from contextlib import asynccontextmanager
 from pathlib import Path
+from urllib.parse import urlencode
 
 from fastapi import Depends, FastAPI, Form, Header, HTTPException, Request, UploadFile
 from fastapi.exception_handlers import (http_exception_handler,
@@ -13,10 +14,12 @@ from fastapi.exceptions import RequestValidationError
 from fastapi.responses import HTMLResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
 from fastapi.templating import Jinja2Templates
+from markupsafe import Markup, escape
 from pydantic import BaseModel
 
 from . import db, pipeline, worker
 from .config import settings
+from .themes import normalize_themes
 
 logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s: %(message)s")
 URL_RE = re.compile(r"https?://\S+")
@@ -33,6 +36,7 @@ async def lifespan(app: FastAPI):
 app = FastAPI(title="Better Fav", lifespan=lifespan)
 db.init()  # StaticFiles needs media_dir to exist at import time
 app.mount("/media", StaticFiles(directory=settings.media_dir), name="media")
+app.mount("/static", StaticFiles(directory=Path(__file__).parent / "static"), name="static")
 templates = Jinja2Templates(directory=Path(__file__).parent / "templates")
 
 
@@ -110,31 +114,163 @@ def health():
 
 # ---------- Pages ----------
 
-@app.get("/", response_class=HTMLResponse)
-def index(request: Request, q: str = "", theme: str = "", collection: str = ""):
+MONTHS = "janv. févr. mars avr. mai juin juil. août sept. oct. nov. déc.".split()
+SOURCES = {"tiktok": "TikTok", "instagram": "Instagram", "youtube": "YouTube",
+           "x.com": "X", "twitter": "X", "facebook": "Facebook", "other": "Web"}
+PAGE = 60
+
+
+def _date(iso: str | None) -> str:
+    return f"{int(iso[8:10])} {MONTHS[int(iso[5:7]) - 1]} {iso[:4]}" if iso else ""
+
+
+def _marked(text: str | None) -> Markup:
+    """FTS snippet -> safe HTML with <mark> around the matched terms.
+    List columns (keywords, themes...) are stored as JSON: show them as plain text."""
+    text = text or ""
+    if re.search(r'"\s*,\s*"', text):
+        text = re.sub(r'"\s*,\s*"', ", ", text).translate(str.maketrans("", "", '[]"'))
+    return Markup(str(escape(text)).replace(db.MARK_ON, "<mark>")
+                  .replace(db.MARK_OFF, "</mark>"))
+
+
+templates.env.filters.update(date=_date, marked=_marked)
+templates.env.globals.update(SOURCES=SOURCES, known_themes=db.known_themes)
+
+
+class Filters(BaseModel):
+    q: str = ""
+    theme: str = ""
+    collection: str = ""
+    view: str = "all"
+
+    def query(self, **extra) -> str:
+        return urlencode({k: v for k, v in {**self.model_dump(), **extra}.items()
+                          if v and not (k == "view" and v == "all")})
+
+
+def _filters(q: str = "", theme: str = "", collection: str = "", view: str = "all") -> Filters:
+    return Filters(q=q, theme=theme, collection=collection,
+                   view=view if view in db.VIEWS else "all")
+
+
+def _page(request: Request, f: Filters, current: dict | None = None):
     return templates.TemplateResponse(request, "index.html", {
-        "items": db.search(q, theme, collection), "themes": db.theme_counts(),
-        "collections": db.collection_counts(), "counts": db.status_counts(),
-        "q": q, "theme": theme, "collection": collection,
+        "f": f, "items": db.search(f.q, f.theme, f.collection, f.view, PAGE),
+        "offset": PAGE, "current": current, "themes": db.theme_counts(),
+        "collections": db.collection_counts(), "views": db.view_counts(),
+        "counts": db.status_counts(),
     })
 
 
+def _item_or_404(item_id: int) -> dict:
+    it = db.get(item_id)
+    if it is None:
+        raise HTTPException(404, "Cette fiche n'existe plus")
+    return it
+
+
+@app.get("/", response_class=HTMLResponse)
+def index(request: Request, f: Filters = Depends(_filters)):
+    return _page(request, f)
+
+
+@app.get("/f/{item_id}", response_class=HTMLResponse)
+def item_page(request: Request, item_id: int, f: Filters = Depends(_filters)):
+    """Deep link to one item (also the phone's full-screen view)."""
+    return _page(request, f, _item_or_404(item_id))
+
+
 @app.get("/items", response_class=HTMLResponse)
-def items_partial(request: Request, q: str = "", theme: str = "", collection: str = ""):
-    return templates.TemplateResponse(request, "_items.html",
-                                      {"items": db.search(q, theme, collection)})
+def list_partial(request: Request, offset: int = 0, f: Filters = Depends(_filters)):
+    return templates.TemplateResponse(request, "_list.html", {
+        "f": f, "items": db.search(f.q, f.theme, f.collection, f.view, PAGE, offset),
+        "offset": offset + PAGE})
+
+
+@app.get("/items/{item_id}", response_class=HTMLResponse)
+def detail_partial(request: Request, item_id: int):
+    return templates.TemplateResponse(request, "_detail.html", {"it": _item_or_404(item_id)})
+
+
+@app.get("/status", response_class=HTMLResponse)
+def status_partial(request: Request):
+    return templates.TemplateResponse(request, "_status.html", {"counts": db.status_counts()})
 
 
 @app.post("/items", response_class=HTMLResponse)
 def add_from_ui(request: Request, url: str = Form(...)):
-    queue_text(url)
-    return templates.TemplateResponse(request, "_items.html", {"items": db.search()})
+    added = queue_text(url)
+    msg = ("Aucun lien reconnu" if not added else "Déjà dans Better Fav"
+           if not any(a["created"] for a in added) else "Ajouté, analyse en cours")
+    return HTMLResponse(f"<span class='flash'>{escape(msg)}</span>")
+
+
+def _detail(request: Request, item_id: int, row: bool = True):
+    """Detail panel, plus the list row refreshed out-of-band (star, archive...)."""
+    it = _item_or_404(item_id)
+    return templates.TemplateResponse(request, "_detail.html", {"it": it, "oob_row": row})
 
 
 @app.post("/items/{item_id}/retry", response_class=HTMLResponse)
 def retry(request: Request, item_id: int):
     db.requeue(item_id)
-    return templates.TemplateResponse(request, "_item.html", {"it": db.get(item_id)})
+    return _detail(request, item_id)
+
+
+@app.post("/items/{item_id}/star", response_class=HTMLResponse)
+def star(request: Request, item_id: int):
+    db.toggle(item_id, "starred")
+    return _detail(request, item_id)
+
+
+@app.post("/items/{item_id}/archive", response_class=HTMLResponse)
+def archive(request: Request, item_id: int):
+    db.toggle(item_id, "archived")
+    return _detail(request, item_id)
+
+
+@app.post("/items/{item_id}/notes", response_class=HTMLResponse)
+def save_notes(item_id: int, notes: str = Form("")):
+    _item_or_404(item_id)
+    db.update(item_id, notes=notes.strip() or None)
+    return HTMLResponse("Enregistré")
+
+
+TAG_FIELDS = {"themes", "keywords"}
+
+
+@app.post("/items/{item_id}/tags/{field}", response_class=HTMLResponse)
+def edit_tags(request: Request, item_id: int, field: str,
+              add: str = Form(""), remove: str = Form("")):
+    if field not in TAG_FIELDS:
+        raise HTTPException(404)
+    it = _item_or_404(item_id)
+    tags = [t for t in it[field] if t != remove]
+    for t in (x.strip() for x in add.split(",")):
+        if field == "themes" and t:
+            # Same spelling as an existing theme, so the sidebar doesn't split it in two.
+            t = next(iter(normalize_themes([t], db.known_themes())), "")
+        if t and t not in tags:
+            tags.append(t)
+    db.update(item_id, **{field: tags})
+    return templates.TemplateResponse(request, "_tags.html",
+                                      {"it": db.get(item_id), "field": field})
+
+
+@app.delete("/items/{item_id}", response_class=HTMLResponse)
+def delete_item(item_id: int):
+    _item_or_404(item_id)
+    db.delete(item_id)
+    pipeline.delete_media(item_id)
+    return HTMLResponse(
+        f'<div class="empty"><p>Fiche supprimée.</p></div>'
+        f'<a id="row-{item_id}" hx-swap-oob="delete"></a>')
+
+
+@app.get("/reglages", response_class=HTMLResponse)
+def settings_page(request: Request):
+    return templates.TemplateResponse(request, "settings.html", {"counts": db.status_counts()})
 
 
 LIKES_LABEL = "J'aime TikTok"

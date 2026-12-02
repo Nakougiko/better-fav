@@ -6,7 +6,7 @@ from datetime import UTC, datetime
 
 from .config import settings
 
-SCHEMA_VERSION = 3
+SCHEMA_VERSION = 4
 JSON_LISTS = ("themes", "thumbs", "keywords", "key_points", "collections")
 
 TABLE = """
@@ -30,6 +30,9 @@ CREATE TABLE IF NOT EXISTS items (
     collections TEXT NOT NULL DEFAULT '[]',        -- JSON list: source collections (TikTok...)
     video_path  TEXT,                              -- relative to media_dir
     thumbs      TEXT NOT NULL DEFAULT '[]',        -- JSON list, relative to media_dir
+    notes       TEXT,                              -- free text written by the user
+    starred     INTEGER NOT NULL DEFAULT 0,        -- "favori" flag
+    archived    INTEGER NOT NULL DEFAULT 0,        -- kept, but hidden from views and the agent
     created_at  TEXT NOT NULL,
     updated_at  TEXT NOT NULL
 );
@@ -38,7 +41,7 @@ CREATE INDEX IF NOT EXISTS items_status ON items(status);
 
 # Columns searched by full-text search (indexed as their raw text / JSON text).
 FTS_COLS = ["title", "author", "description", "summary", "transcript",
-            "themes", "keywords", "key_points", "collections", "screen_text"]
+            "themes", "keywords", "key_points", "collections", "screen_text", "notes"]
 
 
 def _fts_sql() -> str:
@@ -89,6 +92,12 @@ def init() -> None:
                     c.execute(f"ALTER TABLE items ADD COLUMN {col} TEXT NOT NULL DEFAULT '[]'")
             if "screen_text" not in have:
                 c.execute("ALTER TABLE items ADD COLUMN screen_text TEXT")
+            # v4: notes, starred, archived (+ notes in FTS).
+            if "notes" not in have:
+                c.execute("ALTER TABLE items ADD COLUMN notes TEXT")
+            for col in ("starred", "archived"):
+                if col not in have:
+                    c.execute(f"ALTER TABLE items ADD COLUMN {col} INTEGER NOT NULL DEFAULT 0")
             c.executescript(_fts_sql())
             c.execute(f"PRAGMA user_version = {SCHEMA_VERSION}")
         # Items left "processing" by a crash/restart go back in the queue.
@@ -179,10 +188,25 @@ def _fts_query(q: str) -> str:
     return " ".join(f'"{w}"*' for w in words if w)
 
 
-def search(q: str = "", theme: str = "", collection: str = "", limit: int = 200) -> list[dict]:
-    sql, args = "SELECT items.* FROM items", []
-    where = []
+# Sidebar views. Archived items only ever show up in "archived" (and never reach the agent).
+VIEWS = {
+    "all": "items.archived = 0",
+    "starred": "items.archived = 0 AND items.starred = 1",
+    "triage": "items.archived = 0 AND (items.status != 'done' OR items.themes = '[]')",
+    "archived": "items.archived = 1",
+}
+# snippet() markers: control characters, so the HTML escaping in the template can't clash.
+MARK_ON, MARK_OFF = "\x02", "\x03"
+
+
+def search(q: str = "", theme: str = "", collection: str = "", view: str = "all",
+           limit: int = 200, offset: int = 0) -> list[dict]:
+    """Items of a view, filtered. With a query: ranked by relevance (bm25), and each item
+    carries `match`, the passage that matched with MARK_ON/MARK_OFF around the terms."""
+    cols, sql, args = "items.*", "", []
+    where = [VIEWS.get(view, VIEWS["all"])]
     if q.strip():
+        cols += (f", snippet(items_fts, -1, '{MARK_ON}', '{MARK_OFF}', '…', 14) AS match")
         sql += " JOIN items_fts ON items_fts.rowid = items.id"
         where.append("items_fts MATCH ?")
         args.append(_fts_query(q))
@@ -190,19 +214,31 @@ def search(q: str = "", theme: str = "", collection: str = "", limit: int = 200)
         if val:
             where.append(f"EXISTS (SELECT 1 FROM json_each(items.{col}) WHERE value = ?)")
             args.append(val)
-    if where:
-        sql += " WHERE " + " AND ".join(where)
-    sql += " ORDER BY " + ("bm25(items_fts)" if q.strip() else "items.id DESC") + " LIMIT ?"
-    args.append(limit)
+    sql = f"SELECT {cols} FROM items{sql} WHERE " + " AND ".join(where)
+    sql += " ORDER BY " + ("bm25(items_fts)" if q.strip() else "items.id DESC")
+    sql += " LIMIT ? OFFSET ?"
+    args += [limit, offset]
     with connect() as c:
         return [_row(r) for r in c.execute(sql, args)]
+
+
+def delete(item_id: int) -> None:
+    with connect() as c:
+        c.execute("DELETE FROM items WHERE id=?", (item_id,))
+
+
+def toggle(item_id: int, flag: str) -> None:
+    assert flag in ("starred", "archived")
+    with connect() as c:
+        c.execute(f"UPDATE items SET {flag} = 1 - {flag}, updated_at=? WHERE id=?",
+                  (now(), item_id))
 
 
 def _counts(col: str) -> list[tuple[str, int]]:
     with connect() as c:
         rows = c.execute(
             f"SELECT value AS v, COUNT(*) AS n FROM items, json_each(items.{col}) "
-            "GROUP BY value ORDER BY n DESC, value"
+            "WHERE items.archived = 0 GROUP BY value ORDER BY n DESC, value"
         )
         return [(r["v"], r["n"]) for r in rows]
 
@@ -213,6 +249,12 @@ def theme_counts() -> list[tuple[str, int]]:
 
 def collection_counts() -> list[tuple[str, int]]:
     return _counts("collections")
+
+
+def view_counts() -> dict[str, int]:
+    with connect() as c:
+        return {v: c.execute(f"SELECT COUNT(*) FROM items WHERE {w}").fetchone()[0]
+                for v, w in VIEWS.items()}
 
 
 def known_themes() -> list[str]:
