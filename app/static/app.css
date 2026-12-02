@@ -910,3 +910,5 @@ details.tech[open] > summary { color: var(--ink); margin-bottom: 10px; }
 /* In the assistant and connections cards, blocks take the card width (code scrolls inside). */
 #set-assistant > *, #set-devices > *, .tech > .code-box { align-self: stretch; min-width: 0; max-width: 100%; }
 #set-assistant > .status-pill, #set-devices > form { align-self: flex-start; }
+button.copied, button.copied:hover { color: #1f7a50; border-color: color-mix(in srgb, #2f9e6a 45%, transparent);
+  background: color-mix(in srgb, #2f9e6a 12%, var(--surface)); }

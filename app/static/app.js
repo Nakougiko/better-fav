@@ -430,12 +430,34 @@ document.addEventListener("htmx:afterSettle", applyFolds);  // hx-boost swaps th
 
 // ---------- Settings helpers: copy, reveal the key, app switcher ----------
 
+// navigator.clipboard only exists on HTTPS (or localhost): over plain HTTP on the local
+// network, fall back to the old execCommand route instead of failing silently.
+function copyText(text) {
+  if (navigator.clipboard && window.isSecureContext) return navigator.clipboard.writeText(text);
+  return new Promise((ok, fail) => {
+    const ta = document.createElement("textarea");
+    ta.value = text;
+    ta.setAttribute("readonly", "");
+    ta.style.cssText = "position:fixed;top:0;left:0;opacity:0";
+    document.body.append(ta);
+    ta.select();
+    try { document.execCommand("copy") ? ok() : fail(); } catch (e) { fail(e); } finally { ta.remove(); }
+  });
+}
 document.addEventListener("click", e => {
   const b = e.target.closest("[data-copy]");
   if (!b) return;
   const src = document.querySelector(b.dataset.copy);
-  const text = src?.value ?? src?.textContent ?? "";
-  navigator.clipboard?.writeText(text.trim()).then(() => toast("Copié."), () => toast("Copie impossible : sélectionne le texte à la main.", "error"));
+  const text = (src?.value ?? src?.textContent ?? "").trim();
+  copyText(text).then(() => {
+    // The button itself says it worked, for two seconds (plus a toast).
+    if (!b.dataset.label) b.dataset.label = b.innerHTML;
+    b.classList.add("copied");
+    b.innerHTML = `<svg class="ico" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg>Copié`;
+    clearTimeout(b._t);
+    b._t = setTimeout(() => { b.innerHTML = b.dataset.label; b.classList.remove("copied"); }, 2000);
+    toast("Copié dans le presse-papiers.");
+  }, () => toast("Copie impossible : sélectionne le texte et copie-le à la main.", "error"));
 });
 
 function toggleKey(btn) {
