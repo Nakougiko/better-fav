@@ -111,7 +111,7 @@ gallery-dl. TikTok works without an account. Instagram usually needs a `cookies.
 ## Forgotten password
 
 ```sh
-docker compose exec better-fav python -m app.auth reset
+docker compose exec -u bf better-fav python -m app.auth reset
 ```
 
 The pages are open again: set a new password in **Settings → Access**.

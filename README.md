@@ -118,7 +118,7 @@ passent par gallery-dl. TikTok marche sans compte. Instagram demande en généra
 ## Mot de passe oublié
 
 ```sh
-docker compose exec better-fav python -m app.auth reset
+docker compose exec -u bf better-fav python -m app.auth reset
 ```
 
 Les pages sont de nouveau ouvertes : choisis un nouveau mot de passe dans

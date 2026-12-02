@@ -98,7 +98,7 @@ def needs_login(path: str) -> bool:
 
 
 # Forgotten password: run on the server, then set a new one from the settings page.
-#   docker compose exec better-fav python -m app.auth reset
+#   docker compose exec -u bf better-fav python -m app.auth reset
 if __name__ == "__main__":
     import sys
     if sys.argv[1:] == ["reset"]:
