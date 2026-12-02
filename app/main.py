@@ -3,15 +3,18 @@ import json
 import logging
 import re
 import secrets
+import shutil
 from contextlib import asynccontextmanager
+from datetime import datetime
 from pathlib import Path
 from urllib.parse import urlencode
+from zoneinfo import ZoneInfo
 
-from fastapi import Depends, FastAPI, Form, Header, HTTPException, Request, UploadFile
+from fastapi import Depends, FastAPI, File, Form, Header, HTTPException, Request, UploadFile
 from fastapi.exception_handlers import (http_exception_handler,
                                         request_validation_exception_handler)
 from fastapi.exceptions import RequestValidationError
-from fastapi.responses import HTMLResponse, JSONResponse
+from fastapi.responses import HTMLResponse, JSONResponse, Response
 from fastapi.staticfiles import StaticFiles
 from fastapi.templating import Jinja2Templates
 from markupsafe import Markup, escape
@@ -195,7 +198,7 @@ def detail_partial(request: Request, item_id: int):
 
 @app.get("/status", response_class=HTMLResponse)
 def status_partial(request: Request):
-    return templates.TemplateResponse(request, "_status.html", {"counts": db.status_counts()})
+    return templates.TemplateResponse(request, "_status.html", {})
 
 
 @app.post("/items", response_class=HTMLResponse)
@@ -270,7 +273,7 @@ def delete_item(item_id: int):
 
 @app.get("/reglages", response_class=HTMLResponse)
 def settings_page(request: Request):
-    return templates.TemplateResponse(request, "settings.html", {"counts": db.status_counts()})
+    return templates.TemplateResponse(request, "settings.html", {})
 
 
 LIKES_LABEL = "J'aime TikTok"
@@ -337,7 +340,151 @@ def import_collection_api(body: AddIn):
     return _import_collection(body.url)
 
 
+# ---------- Summary re-run: estimate first, then confirm ----------
+
+def resummarize_estimate() -> dict:
+    """Cost of re-running every summary, from the tokens measured on previous runs
+    (or, before any measurement, from the size of the transcripts and images)."""
+    b = db.summary_cost_basis()
+    measured = (b["measured"] or 0) >= 3
+    if measured:
+        tin, tout = b["avg_in"], b["avg_out"]
+    else:  # ~2k tokens of instructions, ~3.5 chars per token, ~800 tokens per image
+        tin = 2000 + (b["chars"] or 0) / 3.5 + min(b["images"] or 0, 10) * 800
+        tout = 700
+    per_item = (tin * settings.llm_price_in + tout * settings.llm_price_out) / 1e6
+    return {"n": b["n"], "measured": measured, "tokens_in": round(tin), "tokens_out": round(tout),
+            "per_item": per_item, "total": per_item * b["n"], "model": settings.llm_model,
+            "provider": settings.llm_provider}
+
+
+@app.get("/resummarize/estimate", response_class=HTMLResponse)
+def resummarize_confirm(request: Request):
+    return templates.TemplateResponse(request, "_resummarize_confirm.html",
+                                      {"e": resummarize_estimate()})
+
+
 @app.post("/resummarize", response_class=HTMLResponse)
 def resummarize():
     n = db.resummarize_all()
-    return HTMLResponse(f"<p>{n} fiches remises en file pour un nouveau résumé.</p>")
+    return HTMLResponse(f"<p>{n} fiches remises en file. Les résumés se refont dans les "
+                        "minutes qui viennent, sans retélécharger les vidéos.</p>")
+
+
+# ---------- Processing mode (settings page) ----------
+
+HHMM = re.compile(r"^([01]\d|2[0-3]):[0-5]\d$")
+
+
+@app.post("/reglages/traitement", response_class=HTMLResponse)
+def save_processing(request: Request, mode: str = Form(...), start: str = Form("02:00"),
+                    end: str = Form("07:00")):
+    if mode not in worker.MODES or not (HHMM.match(start) and HHMM.match(end)):
+        raise HTTPException(422, "Réglage invalide")
+    db.set_setting("mode", mode)
+    db.set_setting("window_start", start)
+    db.set_setting("window_end", end)
+    return templates.TemplateResponse(request, "_processing.html", {"saved": True})
+
+
+@app.post("/reglages/lancer", response_class=HTMLResponse)
+def run_now(request: Request):
+    """Process the whole queue now, whatever the mode; back to the mode once it's empty."""
+    db.set_setting("run_now", "1")
+    return templates.TemplateResponse(request, "_processing.html", {})
+
+
+@app.post("/reglages/arreter", response_class=HTMLResponse)
+def stop_run(request: Request):
+    db.set_setting("run_now", "0")
+    return templates.TemplateResponse(request, "_processing.html", {})
+
+
+# ---------- Remote workers (download + Whisper on another PC) ----------
+
+class ClaimIn(BaseModel):
+    worker: str = "pc"
+
+
+class FailIn(BaseModel):
+    error: str = "erreur inconnue"
+
+
+# Only these file names may be uploaded by a worker (no path, no surprise extension).
+UPLOAD_NAME = re.compile(r"^(video\.mp4|frame\d{2}\.jpg|photo\d{2}\.jpg)$")
+
+
+def _worker_name(name: str) -> str:
+    return re.sub(r"[^\w .-]", "", name)[:40] or "pc"
+
+
+@app.post("/api/worker/claim", dependencies=[Depends(require_token)])
+def worker_claim(body: ClaimIn):
+    name = _worker_name(body.worker)
+    db.set_setting(f"seen:{name}", db.now())
+    item = db.claim_next("heavy", worker=name)
+    if item is None:
+        return Response(status_code=204)
+    return {"id": item["id"], "url": item["url"], "attempts": item["attempts"]}
+
+
+@app.post("/api/worker/{item_id}/result", dependencies=[Depends(require_token)])
+async def worker_result(item_id: int, meta: str = Form(...), transcript: str = Form(""),
+                        files: list[UploadFile] = File(default=[])):
+    _item_or_404(item_id)
+    dest = settings.media_dir / str(item_id)
+    pipeline.delete_media(item_id)
+    dest.mkdir(parents=True)
+    for f in files:
+        name = Path(f.filename or "").name
+        if not UPLOAD_NAME.match(name):
+            raise HTTPException(422, f"nom de fichier refusé : {name}")
+        with (dest / name).open("wb") as out:
+            shutil.copyfileobj(f.file, out)
+    video = dest / "video.mp4"
+    m = json.loads(meta)
+    fetched = pipeline.Fetched(
+        meta={k: m.get(k) for k in ("title", "author", "description", "duration")},
+        transcript=transcript, video=video if video.exists() else None,
+        images=sorted(p for p in dest.glob("*.jpg")))
+    pipeline.store_fetched(item_id, fetched)
+    # Transcript stored: the summary is now a light job, done right away by the server.
+    # The server's summary claim counts an attempt again: give back the worker's one.
+    it = db.get(item_id)
+    db.update(item_id, status="queued", worker=None, error=None,
+              attempts=max(it["attempts"] - 1, 0))
+    return {"ok": True}
+
+
+@app.post("/api/worker/{item_id}/fail", dependencies=[Depends(require_token)])
+def worker_fail(item_id: int, body: FailIn):
+    worker.finish(_item_or_404(item_id), body.error)
+    return {"ok": True}
+
+
+@app.post("/api/worker/{item_id}/release", dependencies=[Depends(require_token)])
+def worker_release(item_id: int):
+    """The worker was stopped mid-video: back in the queue, the attempt doesn't count."""
+    it = _item_or_404(item_id)
+    db.update(item_id, status="queued", worker=None, attempts=max(it["attempts"] - 1, 0))
+    return {"ok": True}
+
+
+def queue_status() -> dict:
+    """Pending work and what will happen to it, for the status line and the settings page."""
+    workers = {}
+    for name in db.worker_names():
+        workers[name] = _date_time(db.get_setting(f"seen:{name}"))
+    return {"counts": db.status_counts(), "pending": db.pending_counts(), "m": worker.mode(),
+            "heavy_now": worker.heavy_allowed(), "workers": workers,
+            "busy": db.busy_workers()}
+
+
+def _date_time(iso: str) -> str:
+    if not iso:
+        return ""
+    t = datetime.fromisoformat(iso).astimezone(ZoneInfo(settings.timezone))
+    return f"{_date(t.date().isoformat())} à {t:%H:%M}"
+
+
+templates.env.globals.update(queue_status=queue_status, config=settings)

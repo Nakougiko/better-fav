@@ -1,2 +1,5 @@
-{% set pending = counts.get("queued", 0) + counts.get("processing", 0) %}
-{{ counts.get("done", 0) }} fiches{% if pending %}, {{ pending }} en analyse{% endif %}{% if counts.get("error") %}, {{ counts.error }} en erreur{% endif %}
+{% set s = queue_status() %}{% set waiting = s.pending.heavy + s.pending.light %}
+{{ s.counts.get("done", 0) }} fiches{% if s.busy %}, {{ s.busy|length }} en analyse{% endif %}{% if waiting %}, {{ waiting }} en attente{% endif %}{% if s.counts.get("error") %}, {{ s.counts.error }} en erreur{% endif %}
+{%- if s.pending.heavy and not s.heavy_now %}
+<br>{% if s.m.mode == "window" %}Analyse prévue entre {{ s.m.start }} et {{ s.m.end }}{% else %}En attente d'un lancement ou d'un PC{% endif %}
+{%- endif %}

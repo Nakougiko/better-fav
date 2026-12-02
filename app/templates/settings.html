@@ -4,7 +4,25 @@
 <main class="page">
   <a class="back-link" href="/">Retour à la bibliothèque</a>
   <h1>Import et réglages</h1>
-  <p class="lead">{% include "_status.html" %}.</p>
+  <p class="lead" hx-get="/status" hx-trigger="every 15s">{% include "_status.html" %}</p>
+
+  <section>
+    <h2>Quand analyser les vidéos</h2>
+    <p>Télécharger et transcrire une vidéo fait travailler le processeur du serveur pendant une à plusieurs minutes.</p>
+    {% include "_processing.html" %}
+  </section>
+
+  <section>
+    <h2>Analyser sur un de tes PC</h2>
+    <p>Un PC peut prendre en charge le téléchargement et la transcription : il récupère les vidéos en attente, les traite et renvoie le résultat. Le serveur n'écrit plus que le résumé. Ça marche quel que soit le mode choisi ci-dessus ; combiné à « Seulement quand je le demande », le serveur ne transcrit plus rien lui-même.</p>
+    <p>Une fois pour toutes sur le PC : installer <a href="https://docs.astral.sh/uv/" target="_blank" rel="noopener">uv</a> et ffmpeg (<code>winget install astral-sh.uv Gyan.FFmpeg</code>), puis cloner le dépôt Better Fav. Ensuite, depuis le dossier du dépôt :</p>
+    <pre class="cmd">uv run better-fav-worker --server {{ request.base_url|string|trim("/") }} --token TON_BF_API_TOKEN --name {{ "mon-pc" }}</pre>
+    <p class="note">Il traite la file puis attend les suivantes ; <code>--once</code> pour s'arrêter quand la file est vide.</p>
+    {% set s = queue_status() %}
+    {% if s.workers %}
+    <ul class="workers">{% for name, seen in s.workers.items() %}<li><strong>{{ name }}</strong> : dernier passage le {{ seen }}</li>{% endfor %}</ul>
+    {% else %}<p class="note">Aucun PC ne s'est encore connecté.</p>{% endif %}
+  </section>
 
   <section>
     <h2>Importer l'export TikTok</h2>
@@ -29,9 +47,8 @@
 
   <section>
     <h2>Refaire les résumés</h2>
-    <p>Utile après une amélioration du prompt. Les vidéos ne sont pas retéléchargées, seul le résumé est refait. Tes notes, favoris et archives sont conservés, mais les thèmes et mots-clés modifiés à la main sont recalculés.</p>
-    <button hx-post="/resummarize" hx-target="#resum-result"
-            hx-confirm="Refaire le résumé de toutes les fiches ? Ça consomme des crédits API.">Refaire tous les résumés</button>
+    <p>Utile après une amélioration du prompt. Les vidéos ne sont pas retéléchargées, seul le résumé est refait, mais chaque fiche est renvoyée à l'IA : ça se paie. Le coût estimé s'affiche avant de confirmer.</p>
+    <button hx-get="/resummarize/estimate" hx-target="#resum-result">Refaire tous les résumés…</button>
     <div id="resum-result" class="result" aria-live="polite"></div>
   </section>
 </main>

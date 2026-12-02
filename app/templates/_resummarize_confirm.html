@@ -1,0 +1,21 @@
+<div class="confirm">
+  {% if not e.n %}
+    <p>Aucune fiche n'a encore de transcription : rien à refaire.</p>
+  {% else %}
+    <p><strong>{{ e.n }} fiches</strong> vont repasser par {{ e.model }}.</p>
+    {% if e.provider == "anthropic" %}
+    <p>Coût estimé : <strong>{{ "%.2f"|format(e.total)|replace(".", ",") }} $</strong>
+       (environ {{ "%.4f"|format(e.per_item)|replace(".", ",") }} $ par fiche, soit {{ "{:,}".format(e.tokens_in).replace(",", " ") }} tokens envoyés
+       et {{ "{:,}".format(e.tokens_out).replace(",", " ") }} reçus en moyenne).</p>
+    <p class="note">{% if e.measured %}Calculé d'après les résumés déjà faits.{% else %}Estimation d'après la taille des transcriptions et des images : elle s'affinera après quelques résumés.{% endif %}
+       Prix utilisés : {{ config.llm_price_in|string|replace(".", ",") }} $ / {{ config.llm_price_out|string|replace(".", ",") }} $ par million de tokens (entrée / sortie). Avec un modèle plus gros que Haiku, la facture peut être 10 à 40 fois plus élevée.</p>
+    {% else %}
+    <p class="note">Fournisseur « {{ e.provider }} » : pas d'estimation de prix.</p>
+    {% endif %}
+    <p class="note">Tes notes, favoris et archives sont gardés. Les thèmes et mots-clés modifiés à la main sont recalculés.</p>
+    <div class="actions">
+      <button class="primary" hx-post="/resummarize" hx-target="#resum-result">Oui, refaire les {{ e.n }} résumés</button>
+      <button type="button" onclick="document.getElementById('resum-result').innerHTML = ''">Annuler</button>
+    </div>
+  {% endif %}
+</div>

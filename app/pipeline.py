@@ -5,6 +5,7 @@ import re
 import shutil
 import subprocess
 import threading
+from dataclasses import dataclass
 from functools import lru_cache
 from pathlib import Path
 from urllib.parse import unquote, urlparse
@@ -122,6 +123,7 @@ def _ytdlp(url: str, dest: Path) -> tuple[dict, Path]:
         "merge_output_format": "mp4",
         "quiet": True,
         "no_warnings": True,
+        "noprogress": True,
         "noplaylist": True,
     }
     if settings.cookies_file:
@@ -188,25 +190,57 @@ def transcribe(video: Path) -> str:
         return " ".join(s.text.strip() for s in segments).strip()
 
 
-def process(item: dict) -> None:
-    item_id = item["id"]
-    if item["transcript"] is not None:
-        # Already downloaded and transcribed (e.g. only the summary failed): resume there.
-        meta = {k: item[k] for k in ("title", "author", "description", "duration")}
-        transcript = item["transcript"]
-        images = [settings.media_dir / t for t in item["thumbs"]]
-    else:
-        meta, transcript, images = _fetch_and_transcribe(item_id, item["url"])
+@dataclass
+class Fetched:
+    """Result of the heavy part. No database involved, so it can run on another machine."""
+    meta: dict
+    transcript: str
+    video: Path | None
+    images: list[Path]
 
+
+def fetch(url: str, dest: Path) -> Fetched:
+    """Download + frames + transcript into dest/."""
+    meta, video = download(url, dest)
+    if video is None:  # photo post: the photos are the content, the audio is just music
+        return Fetched(meta, "", None, sorted(dest.glob("photo*.jpg")))
+    images = frames(video, meta["duration"], dest)
+    return Fetched(meta, transcribe(video), video, images)
+
+
+def store_fetched(item_id: int, f: Fetched) -> None:
+    """Record a fetch whose files are in media_dir/<id>/ (done here or uploaded by a worker)."""
+    rel = lambda p: str(p.relative_to(settings.media_dir)).replace("\\", "/")  # noqa: E731
+    keep = f.video is not None and settings.keep_video
+    if f.video is not None and not keep:
+        f.video.unlink(missing_ok=True)
+    db.update(item_id, **f.meta, thumbs=[rel(p) for p in f.images],
+              video_path=rel(f.video) if keep else None, transcript=f.transcript)
+
+
+def summarize(item: dict) -> None:
+    """The light part: one LLM call from the stored transcript + images."""
+    meta = {k: item[k] for k in ("title", "author", "description", "duration")}
+    images = [p for p in (settings.media_dir / t for t in item["thumbs"]) if p.exists()]
     known = db.known_themes()
-    summary = get_summarizer().summarize(meta, transcript, known,
-                                         [p for p in images if p.exists()])
+    summary, (tokens_in, tokens_out) = get_summarizer().summarize(
+        meta, item["transcript"], known, images)
+    fields = {"llm_in": tokens_in or None, "llm_out": tokens_out or None}
     if summary:
-        db.update(item_id, title=summary.title, summary=summary.summary,
-                  themes=normalize_themes(summary.themes, known),
-                  keywords=_dedupe(summary.keywords)[:15],
-                  key_points=_dedupe(summary.key_points)[:10],
-                  screen_text=summary.screen_text.strip() or None)
+        fields.update(title=summary.title, summary=summary.summary,
+                      themes=normalize_themes(summary.themes, known),
+                      keywords=_dedupe(summary.keywords)[:15],
+                      key_points=_dedupe(summary.key_points)[:10],
+                      screen_text=summary.screen_text.strip() or None)
+    db.update(item["id"], **fields)
+
+
+def process(item: dict) -> None:
+    if item["transcript"] is None:  # else: already fetched (summary re-run, remote worker)
+        shutil.rmtree(settings.media_dir / str(item["id"]), ignore_errors=True)
+        store_fetched(item["id"], fetch(item["url"], settings.media_dir / str(item["id"])))
+        item = db.get(item["id"])
+    summarize(item)
 
 
 def _dedupe(values: list[str]) -> list[str]:
@@ -238,28 +272,6 @@ def list_collection(url: str) -> tuple[str, list[str]]:
         info = ydl.extract_info(url.split("?")[0], download=False)
     urls = [e.get("url") or e.get("webpage_url") for e in info.get("entries") or []]
     return name, [u for u in urls if u]
-
-
-def _fetch_and_transcribe(item_id: int, url: str) -> tuple[dict, str, list[Path]]:
-    dest = settings.media_dir / str(item_id)
-    meta, video = download(url, dest)
-    rel = lambda p: str(p.relative_to(settings.media_dir)).replace("\\", "/")  # noqa: E731
-
-    if video is None:  # photo post: the photos are the content, the audio is just music
-        images = sorted(dest.glob("photo*.jpg"))
-        db.update(item_id, **meta, thumbs=[rel(p) for p in images], video_path=None,
-                  transcript="")
-        return meta, "", images
-
-    images = frames(video, meta["duration"], dest)
-    db.update(item_id, **meta, thumbs=[rel(p) for p in images],
-              video_path=rel(video) if settings.keep_video else None)
-
-    transcript = transcribe(video)
-    db.update(item_id, transcript=transcript)
-    if not settings.keep_video:
-        video.unlink(missing_ok=True)
-    return meta, transcript, images
 
 
 def delete_media(item_id: int) -> None:

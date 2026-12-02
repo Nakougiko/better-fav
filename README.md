@@ -44,10 +44,35 @@ Authelia, Tailscale...) or keep it on your LAN. The `/api/*` routes require the 
 2. Action **Get Contents of URL**: `https://<your-host>/api/items`, method **POST**,
    header `Authorization: Bearer <BF_API_TOKEN>`, request body **JSON** with
    `url` = *Shortcut Input*.
-3. Optional: **Show Notification** "Saved ✓".
+3. **Get Dictionary Value** `message` from the result, then **Show Notification** with
+   it: "Ajouté ✓", "Déjà dans Better Fav" or "Échec : …" (every /api/ response, error or
+   not, carries `ok` and a ready-to-show `message`).
 
 In TikTok: **Share → Better Fav**. Behind Cloudflare Access, also send the
 `CF-Access-Client-Id` / `CF-Access-Client-Secret` headers of a service token.
+
+## When videos are processed
+
+Downloading + transcribing a video keeps the CPU busy for a minute or more. In
+**Import et réglages** choose when the server does it: as soon as a video arrives, only
+during a time window (e.g. at night, in batch), or only on demand. Summaries (one API
+call, no local CPU) always run right away. Before re-running every summary, the page
+shows the estimated API cost (`BF_LLM_PRICE_IN` / `BF_LLM_PRICE_OUT`, $ per million
+tokens, default Haiku 5.5), based on the tokens measured on previous runs.
+
+## Processing on another PC
+
+Any machine with [uv](https://docs.astral.sh/uv/) and ffmpeg can take the heavy part:
+
+```sh
+git clone https://github.com/Nakougiko/better-fav && cd better-fav
+uv run better-fav-worker --server http://<server>:8000 --token <BF_API_TOKEN> --name mon-pc
+```
+
+It claims queued videos, downloads and transcribes them locally, uploads the result,
+and the server writes the summary (the LLM key stays on the server). `--once` stops
+when the queue is empty; Ctrl+C finishes the current video (twice: gives it back to
+the queue). A job abandoned for 2 hours goes back to the queue.
 
 ## Configuration
 

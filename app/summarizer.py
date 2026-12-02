@@ -29,9 +29,13 @@ class Summary(BaseModel):
                     "cleaned up; empty if none")
 
 
+# (input tokens, output tokens) of one summary, to estimate what a re-run would cost.
+Usage = tuple[int, int]
+
+
 class Summarizer(Protocol):
     def summarize(self, meta: dict, transcript: str, known_themes: list[str],
-                  images: list[Path]) -> Summary | None: ...
+                  images: list[Path]) -> tuple[Summary | None, Usage]: ...
 
 
 SYSTEM = """You index short videos and photo posts (TikTok, Reels) that someone saved so
@@ -99,10 +103,11 @@ class AnthropicSummarizer:
             messages=[{"role": "user", "content": content}],
             output_format=Summary,
         )
+        usage = (resp.usage.input_tokens, resp.usage.output_tokens)
         if resp.stop_reason == "refusal":
             log.warning("summary refused (request %s)", resp._request_id)
-            return None
-        return resp.parsed_output
+            return None, usage
+        return resp.parsed_output, usage
 
 
 class OpenAICompatSummarizer:
@@ -131,12 +136,15 @@ class OpenAICompatSummarizer:
             timeout=600,
         )
         r.raise_for_status()
-        return Summary.model_validate_json(r.json()["choices"][0]["message"]["content"])
+        body = r.json()
+        u = body.get("usage") or {}
+        usage = (u.get("prompt_tokens", 0), u.get("completion_tokens", 0))
+        return Summary.model_validate_json(body["choices"][0]["message"]["content"]), usage
 
 
 class NoSummarizer:
     def summarize(self, meta, transcript, known_themes, images):
-        return None
+        return None, (0, 0)
 
 
 def get_summarizer() -> Summarizer:

@@ -9,7 +9,7 @@
     {% elif it.summary %}<span class="row-summary">{{ it.summary }}</span>{% endif %}
     <span class="row-meta">
       {% if it.status == "error" %}<span class="state state-error">Erreur</span>
-      {% elif it.status != "done" %}<span class="state">{{ "Analyse en cours" if it.status == "processing" else "En attente" }}</span>{% endif %}
+      {% elif it.status != "done" %}<span class="state">{{ ("Analyse sur " ~ it.worker if it.worker and it.worker != "serveur" else "Analyse en cours") if it.status == "processing" else "En attente" }}</span>{% endif %}
       {% for t in it.themes %}<span class="theme">{{ t }}</span>{% endfor %}
       {% if it.starred %}<span class="star" title="Favori">★</span>{% endif %}
     </span>

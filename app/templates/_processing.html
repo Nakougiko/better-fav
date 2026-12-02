@@ -1,0 +1,34 @@
+{% set s = queue_status() %}
+<div id="processing">
+  <form hx-post="/reglages/traitement" hx-target="#processing" hx-swap="outerHTML" class="stack">
+    <fieldset class="modes">
+      <legend class="sr-only">Quand analyser les vidéos</legend>
+      <label class="mode"><input type="radio" name="mode" value="immediate" {{ "checked" if s.m.mode == "immediate" }}>
+        <span><strong>Dès qu'elles arrivent</strong><br>Le serveur télécharge et transcrit tout de suite.</span></label>
+      <label class="mode"><input type="radio" name="mode" value="window" {{ "checked" if s.m.mode == "window" }}>
+        <span><strong>Pendant une plage horaire</strong><br>Les vidéos s'accumulent et sont traitées en lot, par exemple la nuit.
+        <span class="times">De <input type="time" name="start" value="{{ s.m.start }}" aria-label="Début"> à <input type="time" name="end" value="{{ s.m.end }}" aria-label="Fin"></span></span></label>
+      <label class="mode"><input type="radio" name="mode" value="manual" {{ "checked" if s.m.mode == "manual" }}>
+        <span><strong>Seulement quand je le demande</strong><br>Le serveur n'analyse rien seul : tu lances la file à la main, ou un de tes PC s'en charge.</span></label>
+    </fieldset>
+    <button>Enregistrer</button>
+    {% if saved %}<span class="flash">Réglage enregistré.</span>{% endif %}
+  </form>
+  <p class="note">Les résumés eux-mêmes (un appel à l'API, sans calcul local) partent toujours tout de suite.</p>
+
+  <div class="queue">
+    <p>
+      {% if s.pending.heavy %}<strong>{{ s.pending.heavy }} vidéo{{ "s" if s.pending.heavy > 1 }} à analyser.</strong>
+      {% else %}Aucune vidéo en attente.{% endif %}
+      {% if s.m.run_now %} La file est en cours de traitement.{% endif %}
+    </p>
+    {% if s.m.run_now %}
+      <button hx-post="/reglages/arreter" hx-target="#processing" hx-swap="outerHTML">Revenir au mode choisi</button>
+    {% elif s.pending.heavy and not s.heavy_now %}
+      <button hx-post="/reglages/lancer" hx-target="#processing" hx-swap="outerHTML">Analyser la file maintenant sur le serveur</button>
+    {% endif %}
+    {% if s.busy %}
+    <ul class="busy">{% for b in s.busy %}<li><a href="/f/{{ b.id }}">{{ b.label }}</a> sur {{ b.worker or "le serveur" }}</li>{% endfor %}</ul>
+    {% endif %}
+  </div>
+</div>

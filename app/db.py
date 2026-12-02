@@ -2,11 +2,11 @@
 import json
 import sqlite3
 from contextlib import contextmanager
-from datetime import UTC, datetime
+from datetime import UTC, datetime, timedelta
 
 from .config import settings
 
-SCHEMA_VERSION = 4
+SCHEMA_VERSION = 5
 JSON_LISTS = ("themes", "thumbs", "keywords", "key_points", "collections")
 
 TABLE = """
@@ -33,10 +33,14 @@ CREATE TABLE IF NOT EXISTS items (
     notes       TEXT,                              -- free text written by the user
     starred     INTEGER NOT NULL DEFAULT 0,        -- "favori" flag
     archived    INTEGER NOT NULL DEFAULT 0,        -- kept, but hidden from views and the agent
+    worker      TEXT,                              -- machine doing the heavy part (remote worker)
+    llm_in      INTEGER,                           -- tokens of the last summary (cost estimates)
+    llm_out     INTEGER,
     created_at  TEXT NOT NULL,
     updated_at  TEXT NOT NULL
 );
 CREATE INDEX IF NOT EXISTS items_status ON items(status);
+CREATE TABLE IF NOT EXISTS kv (key TEXT PRIMARY KEY, value TEXT NOT NULL);  -- runtime settings
 """
 
 # Columns searched by full-text search (indexed as their raw text / JSON text).
@@ -98,10 +102,14 @@ def init() -> None:
             for col in ("starred", "archived"):
                 if col not in have:
                     c.execute(f"ALTER TABLE items ADD COLUMN {col} INTEGER NOT NULL DEFAULT 0")
+            # v5: worker, llm_in, llm_out.
+            for col, typ in (("worker", "TEXT"), ("llm_in", "INTEGER"), ("llm_out", "INTEGER")):
+                if col not in have:
+                    c.execute(f"ALTER TABLE items ADD COLUMN {col} {typ}")
             c.executescript(_fts_sql())
             c.execute(f"PRAGMA user_version = {SCHEMA_VERSION}")
         # Items left "processing" by a crash/restart go back in the queue.
-        c.execute("UPDATE items SET status='queued' WHERE status='processing'")
+        c.execute("UPDATE items SET status='queued', worker=NULL WHERE status='processing'")
 
 
 def _row(r: sqlite3.Row | None) -> dict | None:
@@ -136,23 +144,71 @@ def add_url(url: str, source: str, collection: str | None = None,
         return cur.lastrowid, True
 
 
-def claim_next() -> dict | None:
-    """Atomically take the oldest queued item (safe with several workers).
+# A job left "processing" longer than this (remote PC switched off mid-video) is up for grabs.
+STALE_AFTER = timedelta(hours=2)
+# "light" = only the summary is missing (transcript already there): one API call, no CPU.
+# "heavy" = download + Whisper. The server always does light jobs; heavy ones follow the
+# processing mode, or go to remote workers.
+KINDS = {
+    "any": "1",
+    "light": "transcript IS NOT NULL",
+    "heavy": "transcript IS NULL",
+}
+
+
+def claim_next(kind: str = "any", worker: str | None = None) -> dict | None:
+    """Atomically take the next job (safe with several workers and remote machines).
     `attempts` in the result is the value BEFORE this attempt."""
+    stale = (datetime.now(UTC) - STALE_AFTER).isoformat(timespec="seconds")
     with connect() as c:
         r = c.execute(
-            "UPDATE items SET status='processing', attempts=attempts+1, updated_at=? "
-            # Items shared one by one (no collection) jump ahead of bulk collection imports.
-            "WHERE id = (SELECT id FROM items WHERE status='queued' "
-            "ORDER BY json_array_length(collections) > 0, id LIMIT 1) "
+            "UPDATE items SET status='processing', attempts=attempts+1, worker=?, updated_at=? "
+            "WHERE id = (SELECT id FROM items "
+            "  WHERE (status='queued' OR (status='processing' AND updated_at < ?)) "
+            f"  AND {KINDS[kind]} "
+            # Summaries first (seconds each), then items shared one by one, then bulk imports.
+            "  ORDER BY transcript IS NULL, json_array_length(collections) > 0, id LIMIT 1) "
             "RETURNING *",
-            (now(),),
+            (worker, now(), stale),
         ).fetchone()
         if r is None:
             return None
         d = _row(r)
         d["attempts"] -= 1
         return d
+
+
+def pending_counts() -> dict[str, int]:
+    """Queued jobs split by kind, for the status line and the settings page."""
+    with connect() as c:
+        r = c.execute("SELECT SUM(transcript IS NULL) AS heavy, SUM(transcript IS NOT NULL) AS light "
+                      "FROM items WHERE status='queued'").fetchone()
+        return {"heavy": r["heavy"] or 0, "light": r["light"] or 0}
+
+
+def get_setting(key: str, default: str = "") -> str:
+    with connect() as c:
+        r = c.execute("SELECT value FROM kv WHERE key=?", (key,)).fetchone()
+        return r["value"] if r else default
+
+
+def set_setting(key: str, value: str) -> None:
+    with connect() as c:
+        c.execute("INSERT INTO kv(key, value) VALUES (?, ?) "
+                  "ON CONFLICT(key) DO UPDATE SET value=excluded.value", (key, value))
+
+
+def summary_cost_basis() -> dict:
+    """What re-running every summary would send: item count, measured token averages
+    (from previous runs) and, for items never measured, a size-based guess."""
+    with connect() as c:
+        r = c.execute(
+            "SELECT COUNT(*) AS n, COUNT(llm_in) AS measured, AVG(llm_in) AS avg_in, "
+            "AVG(llm_out) AS avg_out, "
+            "AVG(LENGTH(COALESCE(transcript, '')) + LENGTH(COALESCE(description, ''))) AS chars, "
+            "AVG(json_array_length(thumbs)) AS images "
+            "FROM items WHERE transcript IS NOT NULL AND status != 'processing'").fetchone()
+        return dict(r)
 
 
 def update(item_id: int, **fields) -> None:
@@ -265,3 +321,18 @@ def status_counts() -> dict[str, int]:
     with connect() as c:
         return {r["status"]: r["n"] for r in c.execute(
             "SELECT status, COUNT(*) AS n FROM items GROUP BY status")}
+
+
+def worker_names() -> list[str]:
+    """Remote workers that ever asked for a job (key "seen:<name>")."""
+    with connect() as c:
+        return [r["key"][5:] for r in c.execute(
+            "SELECT key FROM kv WHERE key LIKE 'seen:%' ORDER BY value DESC")]
+
+
+def busy_workers() -> list[dict]:
+    """Who is processing what right now."""
+    with connect() as c:
+        return [dict(r) for r in c.execute(
+            "SELECT id, worker, COALESCE(title, url) AS label FROM items "
+            "WHERE status='processing' ORDER BY updated_at")]

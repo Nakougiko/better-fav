@@ -21,7 +21,7 @@
     </div>
     {% if it.archived %}<p class="notice">Archivée : elle n'apparaît plus dans la liste ni dans les réponses de l'agent.</p>{% endif %}
     {% if it.status == "error" %}<p class="notice notice-error">L'analyse a échoué : {{ it.error }}</p>
-    {% elif it.status != "done" %}<p class="notice">{{ "Analyse en cours…" if it.status == "processing" else "En attente d'analyse." }} La fiche se complètera toute seule.</p>{% endif %}
+    {% elif it.status != "done" %}<p class="notice">{{ ("Analyse en cours sur " ~ it.worker ~ "…" if it.worker and it.worker != "serveur" else "Analyse en cours…") if it.status == "processing" else "En attente d'analyse." }} La fiche se complètera toute seule.</p>{% endif %}
   </header>
 
   <div class="item-body">

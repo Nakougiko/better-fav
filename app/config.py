@@ -27,6 +27,11 @@ class Settings(BaseSettings):
     keep_video: bool = True               # keep the mp4 (TikToks disappear)
     cookies_file: Path | None = None      # Netscape cookies.txt, needed for Instagram
 
+    # Price in $ per million tokens of llm_model, for the cost estimates (default: Haiku 5.5).
+    llm_price_in: float = 0.10
+    llm_price_out: float = 0.50
+
+    timezone: str = "Europe/Paris"      # for the processing time window
     poll_seconds: float = 5.0
     workers: int = 3                      # videos in flight (Whisper itself runs one at a time)
 
