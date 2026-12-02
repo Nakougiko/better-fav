@@ -516,3 +516,26 @@ function markSeen(hide) {
 }
 if (!document.cookie.split("; ").some(c => c.startsWith("seen="))) markSeen(false);
 document.addEventListener("visibilitychange", () => { if (document.hidden) markSeen(false); });
+
+// ---------- Fields that only matter for one option ----------
+// data-show-when="name=a|b": shown only when the form's field `name` (radio, select or
+// checkbox) is one of those values. Hidden fields keep their value and are still sent.
+function fieldValue(form, name) {
+  const els = [...form.querySelectorAll(`[name="${name}"]`)];
+  const radio = els.find(e => e.type === "radio" && e.checked);
+  if (radio) return radio.value;
+  const el = els.find(e => e.type !== "radio" && e.type !== "hidden");
+  if (!el) return "";
+  return el.type === "checkbox" ? (el.checked ? "on" : "off") : el.value;
+}
+function applyShowWhen(root = document) {
+  root.querySelectorAll("[data-show-when]").forEach(el => {
+    const form = el.closest("form");
+    if (!form) return;
+    const [name, values] = el.dataset.showWhen.split("=");
+    el.hidden = !values.split("|").includes(fieldValue(form, name));
+  });
+}
+applyShowWhen();
+document.addEventListener("change", e => { if (e.target.form) applyShowWhen(e.target.form); });
+document.addEventListener("htmx:afterSettle", () => applyShowWhen());

@@ -109,7 +109,7 @@ button.ghost:hover { background: var(--hover); }
 .icon.on { color: var(--accent); background: transparent; border-color: transparent; }
 .icon.on svg { fill: currentColor; }
 .ico { flex: none; }
-input[type=search], input[type=url], input[type=number], input[type=password], input:not([type]), textarea, input[type=file] {
+input[type=search], input[type=url], input[type=number], input[type=password], input[type=text], input:not([type]), textarea, input[type=file] {
   width: 100%; padding: 8px 10px; border: 1px solid var(--line); border-radius: var(--radius-s);
   background: var(--surface); font-size: 15px;
 }
@@ -1017,3 +1017,8 @@ button.copied, button.copied:hover { color: #1f7a50; border-color: color-mix(in 
 .guide-link:hover { background: none; }
 .guide-link:hover strong { color: var(--accent); }
 .guide-link span { font-size: 13px; color: var(--muted); }
+
+/* A field shown only for one option: really gone when hidden (labels are display:flex). */
+[data-show-when][hidden] { display: none !important; }
+/* The connection key keeps exactly the same box whether masked or shown. */
+.key-row input { height: 40px; letter-spacing: 0; }

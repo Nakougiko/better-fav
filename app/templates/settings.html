@@ -38,12 +38,14 @@
         <h2>Résumés</h2>
         <p>Une IA lit chaque vidéo (ce qui est dit et ce qui est affiché) et écrit le résumé, les points clés et les thèmes.</p>
         <div class="set-card">{% include "_set_ai.html" %}</div>
+        {% if config.llm_provider != "none" %}
         <div class="set-card">
           <h3>Refaire les résumés</h3>
           <p>Utile après une amélioration du prompt. Les vidéos ne sont pas retéléchargées, seul le résumé est refait, mais chaque fiche est renvoyée à l'IA : ça se paie. Le coût estimé s'affiche avant de confirmer.</p>
           <button hx-get="/resummarize/estimate" hx-target="#resum-result">Refaire tous les résumés…</button>
           <div id="resum-result" class="result" aria-live="polite"></div>
         </div>
+        {% endif %}
       </section>
 
       <section id="videos" class="set-panel" role="tabpanel" aria-labelledby="tab-videos">

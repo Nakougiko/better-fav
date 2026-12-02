@@ -25,7 +25,7 @@
       {% endfor %}
     </fieldset>
 
-    <div class="fields">
+    <div class="fields" data-show-when="mode=light|compatible|original">
       <label>Espace maximum pour les vidéos
         <span class="with-unit"><input type="number" name="quota" min="0" step="1" value="{{ st.quota|int }}"> Go</span>
         <small>Au-delà, les vidéos les plus anciennes sont retirées. 0 = pas de limite.</small></label>

@@ -13,7 +13,7 @@
       <span><strong>{{ title }}</strong><br>{{ text }}</span></label>
     {% endfor %}
   </fieldset>
-  <div class="fields">
+  <div class="fields" data-show-when="mode=light|original">
     <label>Espace maximum pour les vidéos
       <span class="with-unit"><input type="number" name="quota" min="0" step="1" value="{{ st.quota|int }}"> Go</span>
       <small>Au-delà, les vidéos les plus anciennes sont retirées (pas les ★ favoris). 0 = pas de limite.</small></label>
@@ -24,7 +24,7 @@
     <legend class="sr-only">Quand analyser</legend>
     <label class="mode"><input type="radio" name="processing" value="window" {{ "checked" if q.m.mode == "window" }}>
       <span><strong>Pendant une plage horaire (recommandé)</strong><br>Les vidéos attendent et sont traitées en lot.
-      <span class="times">De <input type="time" name="start" value="{{ q.m.start }}" aria-label="Début"> à <input type="time" name="end" value="{{ q.m.end }}" aria-label="Fin"></span></span></label>
+      <span class="times" data-show-when="processing=window">De <input type="time" name="start" value="{{ q.m.start }}" aria-label="Début"> à <input type="time" name="end" value="{{ q.m.end }}" aria-label="Fin"></span></span></label>
     <label class="mode"><input type="radio" name="processing" value="immediate" {{ "checked" if q.m.mode == "immediate" }}>
       <span><strong>Dès qu'elles arrivent</strong><br>Pratique sur une machine puissante.</span></label>
     <label class="mode"><input type="radio" name="processing" value="manual" {{ "checked" if q.m.mode == "manual" }}>
