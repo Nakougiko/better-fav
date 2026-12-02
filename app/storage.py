@@ -15,7 +15,7 @@ from .config import settings
 
 log = logging.getLogger(__name__)
 
-MODES = ("light", "economy", "original", "none")
+MODES = ("light", "compatible", "original", "none")
 # Why a video was removed (shown on the item page).
 REASONS = {
     "archive": "à l'archivage de la fiche",
@@ -29,7 +29,7 @@ REASONS = {
 
 def storage_mode() -> str:
     m = db.get_setting("storage_mode", "light" if settings.keep_video else "none")
-    return m if m in MODES else "light"
+    return m if m in MODES else "light"  # includes the former "economy" (now "light")
 
 
 def quota_gb() -> float:

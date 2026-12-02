@@ -63,15 +63,18 @@ def detect_source(url: str) -> str:
 # Video quality per storage mode, as yt-dlp format sorting. "res" is the smallest side, so
 # "res:540" means 540p for vertical videos too (TikTok's 540p is 576x1024). Platforms offer
 # several encodings: picking the lightest costs nothing (no re-encoding).
-#   light    smallest H.264 around 540p: on-screen text stays readable, plays everywhere
-#   economy  same in H.265 when offered: 40-60 % smaller, not played by every browser
-#   original best quality
-#   none     downloaded light (for the transcript and frames), then deleted
+#   light       smallest version around 540p, H.265 when offered (TikTok: ~half the size of
+#               H.264). On-screen text stays readable. Plays in Safari/iOS and in Chrome,
+#               Edge, Firefox on hardware with HEVC decoding (almost all since ~2017).
+#   compatible  H.264 around 540p: plays everywhere, bigger
+#   original    best quality
+#   none        downloaded light (for the transcript and frames), then deleted
+_LIGHT = ["vcodec:h265", "res:540", "+size", "+br"]
 FORMAT_SORT = {
-    "light": ["vcodec:h264", "res:540", "+size", "+br"],
-    "economy": ["vcodec:h265", "res:540", "+size", "+br"],
+    "light": _LIGHT,
+    "compatible": ["vcodec:h264", "res:540", "+size", "+br"],
     "original": [],
-    "none": ["vcodec:h264", "res:540", "+size", "+br"],
+    "none": _LIGHT,
 }
 
 

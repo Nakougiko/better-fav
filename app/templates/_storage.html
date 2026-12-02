@@ -14,8 +14,8 @@
     <fieldset class="modes">
       <legend class="sr-only">Qualité des vidéos gardées</legend>
       {% for value, title, text in [
-        ("light", "Légère (recommandé)", "La plus petite version proposée par la plateforme, environ 540p : les textes à l'écran restent lisibles. Aucun calcul, lisible partout."),
-        ("economy", "Économie maximale", "Même qualité en H.265 quand il est proposé : 40 à 60 % plus léger. Certains navigateurs (anciens Firefox, Chrome sans accélération) ne le lisent pas."),
+        ("light", "Légère (recommandé)", "La plus petite version proposée par la plateforme, environ 540p : les textes à l'écran restent lisibles. En H.265 quand il est disponible, soit environ deux fois plus léger. Aucun calcul."),
+        ("compatible", "Compatible", "Même qualité en H.264, lisible par tous les navigateurs, mais plus lourd. À choisir si les vidéos ne se lisent pas chez toi (certains Linux ou très vieux navigateurs)."),
         ("original", "Qualité d'origine", "La meilleure version disponible. Jusqu'à 5 fois plus lourd."),
         ("none", "Ne pas garder les vidéos", "Seuls le texte, les images et le lien vers l'original sont gardés. Une vidéo peut être récupérée plus tard tant que l'original est en ligne."),
       ] %}
