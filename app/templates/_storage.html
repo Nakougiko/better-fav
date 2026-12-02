@@ -1,0 +1,53 @@
+{% set st = storage_status() %}{% set u = st.usage %}
+<div id="storage">
+  <div class="usage">
+    <p><strong>{{ u.videos|size }}</strong> de vidéos ({{ u.count }}){% if st.quota %} sur {{ u.quota|size }} autorisés{% endif %}, plus {{ u.images|size }} d'images.
+      {% if u.protected %}Dont {{ u.protected|size }} de favoris protégés.{% endif %}</p>
+    {% if st.quota %}
+    <div class="bar" role="img" aria-label="{{ (100 * u.videos / u.quota)|round|int }} % du quota utilisé">
+      <span style="width: {{ [100, 100 * u.videos / u.quota]|min }}%"></span>
+    </div>
+    {% endif %}
+  </div>
+
+  <form hx-post="/reglages/stockage" hx-target="#storage" hx-swap="outerHTML" class="stack">
+    <fieldset class="modes">
+      <legend class="sr-only">Qualité des vidéos gardées</legend>
+      {% for value, title, text in [
+        ("light", "Légère (recommandé)", "La plus petite version proposée par la plateforme, environ 540p : les textes à l'écran restent lisibles. Aucun calcul, lisible partout."),
+        ("economy", "Économie maximale", "Même qualité en H.265 quand il est proposé : 40 à 60 % plus léger. Certains navigateurs (anciens Firefox, Chrome sans accélération) ne le lisent pas."),
+        ("original", "Qualité d'origine", "La meilleure version disponible. Jusqu'à 5 fois plus lourd."),
+        ("none", "Ne pas garder les vidéos", "Seuls le texte, les images et le lien vers l'original sont gardés. Une vidéo peut être récupérée plus tard tant que l'original est en ligne."),
+      ] %}
+      <label class="mode"><input type="radio" name="mode" value="{{ value }}" {{ "checked" if st.mode == value }}>
+        <span><strong>{{ title }}</strong><br>{{ text }}</span></label>
+      {% endfor %}
+    </fieldset>
+
+    <div class="fields">
+      <label>Espace maximum pour les vidéos
+        <span class="with-unit"><input type="number" name="quota" min="0" step="1" value="{{ st.quota|int }}"> Go</span>
+        <small>Au-delà, les vidéos les plus anciennes sont retirées. 0 = pas de limite.</small></label>
+      <label>Retirer les vidéos de plus de
+        <select name="retention">
+          {% for days, label in [(0, "jamais"), (30, "1 mois"), (90, "3 mois"), (180, "6 mois"), (365, "1 an"), (730, "2 ans")] %}
+          <option value="{{ days }}" {{ "selected" if st.retention == days }}>{{ label }}</option>
+          {% endfor %}
+        </select></label>
+      <label class="check"><input type="checkbox" name="protect" value="true" {{ "checked" if st.protect }}>
+        Ne jamais retirer la vidéo des fiches ★ favorites</label>
+    </div>
+    <p class="note">Retirer une vidéo ne touche pas à la fiche : résumé, points clés, transcription, images et lien restent. Archiver une fiche retire sa vidéo.</p>
+    <button>Enregistrer</button>
+    {% if saved %}<span class="flash">Réglages enregistrés.</span>{% endif %}
+  </form>
+
+  {% if cleaned %}
+    <p class="notice">{{ cleaned.count }} vidéo{{ "s" if cleaned.count > 1 }} retirée{{ "s" if cleaned.count > 1 }}, {{ cleaned.bytes|size }} libérés.</p>
+  {% elif st.pending.count %}
+    <div class="queue">
+      <p>Avec ces règles, <strong>{{ st.pending.count }} vidéo{{ "s" if st.pending.count > 1 }}</strong> ({{ st.pending.bytes|size }}) seront retirées au prochain passage (toutes les 10 minutes).</p>
+      <button hx-post="/reglages/nettoyer" hx-target="#storage" hx-swap="outerHTML">Retirer maintenant</button>
+    </div>
+  {% endif %}
+</div>

@@ -6,7 +6,7 @@ from datetime import UTC, datetime, timedelta
 
 from .config import settings
 
-SCHEMA_VERSION = 5
+SCHEMA_VERSION = 6
 JSON_LISTS = ("themes", "thumbs", "keywords", "key_points", "collections")
 
 TABLE = """
@@ -29,6 +29,8 @@ CREATE TABLE IF NOT EXISTS items (
     key_points  TEXT NOT NULL DEFAULT '[]',        -- JSON list: takeaways, one sentence each
     collections TEXT NOT NULL DEFAULT '[]',        -- JSON list: source collections (TikTok...)
     video_path  TEXT,                              -- relative to media_dir
+    video_at    TEXT,                              -- when the video was stored (quota order)
+    video_removed TEXT,                            -- why it was removed: archive/quota/...
     thumbs      TEXT NOT NULL DEFAULT '[]',        -- JSON list, relative to media_dir
     notes       TEXT,                              -- free text written by the user
     starred     INTEGER NOT NULL DEFAULT 0,        -- "favori" flag
@@ -104,10 +106,13 @@ def init() -> None:
             for col in ("starred", "archived"):
                 if col not in have:
                     c.execute(f"ALTER TABLE items ADD COLUMN {col} INTEGER NOT NULL DEFAULT 0")
-            # v5: worker, llm_in, llm_out.
-            for col, typ in (("worker", "TEXT"), ("llm_in", "INTEGER"), ("llm_out", "INTEGER")):
+            # v5: worker, llm_in, llm_out. v6: video_at, video_removed.
+            for col, typ in (("worker", "TEXT"), ("llm_in", "INTEGER"), ("llm_out", "INTEGER"),
+                             ("video_at", "TEXT"), ("video_removed", "TEXT")):
                 if col not in have:
                     c.execute(f"ALTER TABLE items ADD COLUMN {col} {typ}")
+            c.execute("UPDATE items SET video_at = created_at "
+                      "WHERE video_path IS NOT NULL AND video_at IS NULL")
             c.executescript(_fts_sql())
             c.execute(f"PRAGMA user_version = {SCHEMA_VERSION}")
         # Items left "processing" by a crash/restart go back in the queue.
@@ -369,3 +374,11 @@ def save_embeddings(model: str, rows: list[tuple[int, bytes]]) -> None:
     with connect() as c:
         c.executemany("INSERT OR REPLACE INTO embeddings(item_id, model, updated_at, vec) "
                       "VALUES (?, ?, ?, ?)", [(i, model, now(), v) for i, v in rows])
+
+
+def media_items() -> list[dict]:
+    """What the storage rules need, for every item with files."""
+    with connect() as c:
+        rows = c.execute("SELECT id, video_path, thumbs, starred, archived, video_at, created_at "
+                         "FROM items WHERE video_path IS NOT NULL OR thumbs != '[]'")
+        return [{**dict(r), "thumbs": json.loads(r["thumbs"])} for r in rows]

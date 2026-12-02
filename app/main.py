@@ -21,12 +21,13 @@ from markupsafe import Markup, escape
 from pydantic import BaseModel
 from starlette.routing import Route
 
-from . import db, mcp_server, pipeline, search, worker
+from . import db, mcp_server, pipeline, search, storage, worker
 from .config import settings
 from .themes import normalize_themes
 
 logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s: %(message)s")
 URL_RE = re.compile(r"https?://\S+")
+log = logging.getLogger(__name__)
 
 
 @asynccontextmanager
@@ -181,7 +182,22 @@ def _marked(text: str | None) -> Markup:
                   .replace(db.MARK_OFF, "</mark>"))
 
 
-templates.env.filters.update(date=_date, marked=_marked)
+def _size(n: float) -> str:
+    """Bytes, the French way: 1,2 Go / 340 Mo."""
+    for unit, div in (("Go", 1e9), ("Mo", 1e6), ("ko", 1e3)):
+        if n >= div:
+            return f"{n / div:.1f} {unit}".replace(".0 ", " ").replace(".", ",")
+    return f"{int(n)} o"
+
+
+def storage_status() -> dict:
+    return {"mode": storage.storage_mode(), "quota": storage.quota_gb(),
+            "retention": storage.retention_days(), "protect": storage.protect_starred(),
+            "usage": storage.usage(), "pending": storage.cleanup(dry_run=True),
+            "reasons": storage.REASONS}
+
+
+templates.env.filters.update(date=_date, marked=_marked, size=_size)
 templates.env.globals.update(SOURCES=SOURCES, known_themes=db.known_themes)
 
 
@@ -274,7 +290,42 @@ def star(request: Request, item_id: int):
 @app.post("/items/{item_id}/archive", response_class=HTMLResponse)
 def archive(request: Request, item_id: int):
     db.toggle(item_id, "archived")
+    it = db.get(item_id)
+    if it and it["archived"] and it["video_path"]:
+        storage.remove_video(it, "archive")  # archived = out of the way: its video goes
     return _detail(request, item_id)
+
+
+@app.post("/items/{item_id}/video", response_class=HTMLResponse)
+def recover_video(request: Request, item_id: int):
+    """Download a removed video again (while the original is still online)."""
+    _item_or_404(item_id)
+    try:
+        storage.recover(item_id)
+        flash = "Vidéo récupérée."
+    except Exception as e:  # deleted by its author, private, network...
+        log.warning("video recovery failed for #%s: %s", item_id, e)
+        flash = "Impossible de récupérer la vidéo : l'original n'est peut-être plus en ligne."
+    return templates.TemplateResponse(request, "_detail.html",
+                                      {"it": db.get(item_id), "oob_row": True, "flash": flash})
+
+
+# ---------- Video storage (settings page) ----------
+
+@app.post("/reglages/stockage", response_class=HTMLResponse)
+def save_storage(request: Request, mode: str = Form(...), quota: float = Form(20),
+                 retention: int = Form(0), protect: bool = Form(False)):
+    try:
+        storage.save(mode, quota, retention, protect)
+    except ValueError as e:
+        raise HTTPException(422, "Réglage invalide") from e
+    return templates.TemplateResponse(request, "_storage.html", {"saved": True})
+
+
+@app.post("/reglages/nettoyer", response_class=HTMLResponse)
+def clean_now(request: Request):
+    done = storage.cleanup()
+    return templates.TemplateResponse(request, "_storage.html", {"cleaned": done})
 
 
 @app.post("/items/{item_id}/notes", response_class=HTMLResponse)
@@ -471,7 +522,8 @@ def worker_claim(body: ClaimIn):
     item = db.claim_next("heavy", worker=name)
     if item is None:
         return Response(status_code=204)
-    return {"id": item["id"], "url": item["url"], "attempts": item["attempts"]}
+    return {"id": item["id"], "url": item["url"], "attempts": item["attempts"],
+            "mode": storage.storage_mode()}
 
 
 @app.post("/api/worker/{item_id}/result", dependencies=[Depends(require_token)])
@@ -533,4 +585,5 @@ def _date_time(iso: str) -> str:
     return f"{_date(t.date().isoformat())} à {t:%H:%M}"
 
 
-templates.env.globals.update(queue_status=queue_status, config=settings)
+templates.env.globals.update(queue_status=queue_status, config=settings,
+                             storage_status=storage_status)

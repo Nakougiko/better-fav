@@ -7,6 +7,12 @@
   <p class="lead" hx-get="/status" hx-trigger="every 15s">{% include "_status.html" %}</p>
 
   <section>
+    <h2>Vidéos</h2>
+    <p>Ce qui sert à retrouver une idée (résumé, transcription, images) pèse environ 50 fois moins que la vidéo : c'est la seule chose que ces réglages retirent.</p>
+    {% include "_storage.html" %}
+  </section>
+
+  <section>
     <h2>Quand analyser les vidéos</h2>
     <p>Télécharger et transcrire une vidéo fait travailler le processeur du serveur pendant une à plusieurs minutes.</p>
     {% include "_processing.html" %}

@@ -58,7 +58,7 @@ button {
 button:hover { background: var(--hover); }
 button.on { border-color: var(--accent); color: var(--accent); background: var(--accent-soft); }
 button.danger { color: var(--danger); }
-input[type=search], input[type=url], input:not([type]), textarea, input[type=file] {
+input[type=search], input[type=url], input[type=number], input:not([type]), textarea, input[type=file] {
   width: 100%; padding: 8px 10px; border: 1px solid var(--line); border-radius: var(--radius-s);
   background: var(--surface); font-size: 15px;
 }
@@ -278,3 +278,18 @@ code { font-size: 0.92em; background: var(--bg); padding: 1px 4px; border-radius
 .confirm .actions { margin-top: 12px; }
 button.primary { background: var(--accent); border-color: var(--accent); color: #fff; }
 button.primary:hover { filter: brightness(1.1); background: var(--accent); }
+
+/* ---------- Settings: video storage ---------- */
+
+.usage p { color: var(--ink); margin: 0 0 8px; }
+.bar { height: 8px; border-radius: 4px; background: var(--line); overflow: hidden; margin-bottom: 16px; }
+.bar span { display: block; height: 100%; background: var(--accent); }
+.fields { display: flex; flex-direction: column; gap: 14px; width: 100%; font-size: 14px; }
+.fields label { display: flex; flex-direction: column; gap: 4px; }
+.fields label.check { flex-direction: row; }
+.fields small { color: var(--muted); font-size: 12px; }
+.fields select { width: auto; align-self: flex-start; padding: 6px 8px; border: 1px solid var(--line);
+  border-radius: var(--radius-s); background: var(--surface); font: inherit; color: inherit; }
+.with-unit { display: flex; align-items: center; gap: 6px; }
+.with-unit input { width: 100px; }
+.notice button { margin-left: 8px; padding: 3px 10px; font-size: 13px; }

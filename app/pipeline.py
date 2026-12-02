@@ -16,6 +16,7 @@ import yt_dlp
 
 from . import db
 from .config import settings
+from .storage import storage_mode
 from .summarizer import get_summarizer
 from .themes import normalize_themes
 
@@ -59,12 +60,27 @@ def detect_source(url: str) -> str:
     return "other"
 
 
-def download(url: str, dest: Path) -> tuple[dict, Path | None]:
+# Video quality per storage mode, as yt-dlp format sorting. "res" is the smallest side, so
+# "res:540" means 540p for vertical videos too (TikTok's 540p is 576x1024). Platforms offer
+# several encodings: picking the lightest costs nothing (no re-encoding).
+#   light    smallest H.264 around 540p: on-screen text stays readable, plays everywhere
+#   economy  same in H.265 when offered: 40-60 % smaller, not played by every browser
+#   original best quality
+#   none     downloaded light (for the transcript and frames), then deleted
+FORMAT_SORT = {
+    "light": ["vcodec:h264", "res:540", "+size", "+br"],
+    "economy": ["vcodec:h265", "res:540", "+size", "+br"],
+    "original": [],
+    "none": ["vcodec:h264", "res:540", "+size", "+br"],
+}
+
+
+def download(url: str, dest: Path, mode: str = "light") -> tuple[dict, Path | None]:
     """Download the video (<=720p mp4) and return (metadata, file).
     Photo posts (slideshows) have no video: their photos go to dest/photo*.jpg, file=None."""
     dest.mkdir(parents=True, exist_ok=True)
     try:
-        meta, path = _ytdlp(url, dest)
+        meta, path = _ytdlp(url, dest, mode)
     except yt_dlp.utils.DownloadError as e:
         log.info("yt-dlp failed (%s), trying as a photo post", e)
         try:
@@ -116,10 +132,11 @@ def download_photos(url: str, dest: Path) -> dict:
     return meta
 
 
-def _ytdlp(url: str, dest: Path) -> tuple[dict, Path]:
+def _ytdlp(url: str, dest: Path, mode: str = "light") -> tuple[dict, Path]:
     opts = {
         "outtmpl": str(dest / "video.%(ext)s"),
-        "format": "bv*[height<=720][ext=mp4]+ba[ext=m4a]/b[height<=720][ext=mp4]/b",
+        "format": "bv*+ba/b",
+        "format_sort": FORMAT_SORT.get(mode, FORMAT_SORT["light"]),
         "merge_output_format": "mp4",
         "quiet": True,
         "no_warnings": True,
@@ -199,9 +216,9 @@ class Fetched:
     images: list[Path]
 
 
-def fetch(url: str, dest: Path) -> Fetched:
+def fetch(url: str, dest: Path, mode: str = "light") -> Fetched:
     """Download + frames + transcript into dest/."""
-    meta, video = download(url, dest)
+    meta, video = download(url, dest, mode)
     if video is None:  # photo post: the photos are the content, the audio is just music
         return Fetched(meta, "", None, sorted(dest.glob("photo*.jpg")))
     images = frames(video, meta["duration"], dest)
@@ -211,11 +228,13 @@ def fetch(url: str, dest: Path) -> Fetched:
 def store_fetched(item_id: int, f: Fetched) -> None:
     """Record a fetch whose files are in media_dir/<id>/ (done here or uploaded by a worker)."""
     rel = lambda p: str(p.relative_to(settings.media_dir)).replace("\\", "/")  # noqa: E731
-    keep = f.video is not None and settings.keep_video
+    keep = f.video is not None and storage_mode() != "none"
     if f.video is not None and not keep:
         f.video.unlink(missing_ok=True)
     db.update(item_id, **f.meta, thumbs=[rel(p) for p in f.images],
-              video_path=rel(f.video) if keep else None, transcript=f.transcript)
+              video_path=rel(f.video) if keep else None, transcript=f.transcript,
+              video_at=db.now() if keep else None,
+              video_removed="none" if f.video is not None and not keep else None)
 
 
 def summarize(item: dict) -> None:
@@ -238,7 +257,8 @@ def summarize(item: dict) -> None:
 def process(item: dict) -> None:
     if item["transcript"] is None:  # else: already fetched (summary re-run, remote worker)
         shutil.rmtree(settings.media_dir / str(item["id"]), ignore_errors=True)
-        store_fetched(item["id"], fetch(item["url"], settings.media_dir / str(item["id"])))
+        store_fetched(item["id"], fetch(item["url"], settings.media_dir / str(item["id"]),
+                                        storage_mode()))
         item = db.get(item["id"])
     summarize(item)
 

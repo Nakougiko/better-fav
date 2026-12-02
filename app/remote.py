@@ -91,7 +91,11 @@ def run(server: Server, once: bool) -> None:
         started = time.monotonic()
         try:
             with tempfile.TemporaryDirectory(prefix="better-fav-") as tmp:
-                fetched = pipeline.fetch(job["url"], Path(tmp))
+                # Same video quality as the server would use; "none": frames + text only.
+                mode = job.get("mode", "light")
+                fetched = pipeline.fetch(job["url"], Path(tmp), mode)
+                if mode == "none":
+                    fetched.video = None
                 server.send(job["id"], fetched)
             log.info("Vidéo #%s envoyée (%.0f s), le serveur écrit le résumé.",
                      job["id"], time.monotonic() - started)

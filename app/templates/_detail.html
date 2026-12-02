@@ -19,6 +19,11 @@
       <button class="danger" hx-delete="/items/{{ it.id }}" hx-target="#detail"
               hx-confirm="Supprimer cette fiche et sa vidéo ? C'est définitif.">Supprimer</button>
     </div>
+    {% if flash %}<p class="notice">{{ flash }}</p>{% endif %}
+    {% if it.video_removed and not it.video_path %}
+    <p class="notice">Vidéo retirée {{ storage_status().reasons.get(it.video_removed, "") }} : la fiche garde tout le reste.
+      <button hx-post="/items/{{ it.id }}/video" hx-target="#detail" hx-disabled-elt="this">Récupérer la vidéo</button></p>
+    {% endif %}
     {% if it.archived %}<p class="notice">Archivée : elle n'apparaît plus dans la liste ni dans les réponses de l'agent.</p>{% endif %}
     {% if it.status == "error" %}<p class="notice notice-error">L'analyse a échoué : {{ it.error }}</p>
     {% elif it.status != "done" %}<p class="notice">{{ ("Analyse en cours sur " ~ it.worker ~ "…" if it.worker and it.worker != "serveur" else "Analyse en cours…") if it.status == "processing" else "En attente d'analyse." }} La fiche se complètera toute seule.</p>{% endif %}
