@@ -1,6 +1,6 @@
 {# Live analysis steps of an item that isn't ready yet. Polls itself; once the item is
    ready (or failed), it reloads the whole detail panel. #}
-{% set steps = [("download", "Téléchargement"), ("transcribe", "Transcription"), ("summarize", "Résumé")] %}
+{% set steps = [("download", _("Téléchargement")), ("transcribe", _("Transcription")), ("summarize", _("Résumé"))] %}
 {% set names = steps|map(attribute=0)|list %}
 {% set cur = names.index(it.stage) if it.stage in names else -1 %}
 {% set s = queue_status() %}
@@ -9,7 +9,7 @@
   {% if it.status not in ("queued", "processing") %}
   <div hx-get="/items/{{ it.id }}" hx-trigger="load" hx-target="#detail"></div>
   {% endif %}
-  <ol class="live-steps" aria-label="Étapes de l'analyse">
+  <ol class="live-steps" aria-label="{{ _("Étapes de l'analyse") }}">
     {% for key, label in steps %}
     <li class="{{ 'done' if loop.index0 < cur else ('current' if loop.index0 == cur else '') }}">
       <span class="step-dot">{% if loop.index0 < cur %}{{ icon("check", 12) }}{% endif %}</span>{{ label }}</li>
@@ -17,9 +17,9 @@
   </ol>
   <p class="note">
     {% if it.status == "processing" %}
-      {% if it.worker and it.worker != "serveur" %}Analyse en cours sur {{ it.worker }}.{% else %}Analyse en cours : la fiche se remplit toute seule.{% endif %}
-    {% elif s.heavy_now or not it.transcript is none %}En attente : elle passe juste après les autres.
-    {% elif s.m.mode == "window" %}En attente : analyse prévue entre {{ s.m.start }} et {{ s.m.end }}.
-    {% else %}En attente d'un lancement (réglage « Seulement quand je le demande »).{% endif %}
+      {% if it.worker and it.worker != "serveur" %}{{ _("Analyse en cours sur %(w)s.", w=it.worker) }}{% else %}{{ _("Analyse en cours : la fiche se remplit toute seule.") }}{% endif %}
+    {% elif s.heavy_now or not it.transcript is none %}{{ _("En attente : elle passe juste après les autres.") }}
+    {% elif s.m.mode == "window" %}{{ _("En attente : analyse prévue entre %(start)s et %(end)s.", start=s.m.start, end=s.m.end) }}
+    {% else %}{{ _("En attente d'un lancement (réglage « Seulement quand je le demande »).") }}{% endif %}
   </p>
 </div>

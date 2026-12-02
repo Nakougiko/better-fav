@@ -16,6 +16,7 @@ import httpx
 
 from . import db, pipeline
 from .config import settings
+from .i18n import N_
 
 log = logging.getLogger(__name__)
 MAX_ATTEMPTS = 3
@@ -54,18 +55,18 @@ def heavy_allowed() -> bool:
 # Downloader errors -> (readable message, permanent?). Permanent ones are not retried:
 # waiting won't bring a deleted video back. Order matters: first match wins.
 KNOWN_ERRORS = [
-    (r"Unsupported URL", "Ce site n'est pas pris en charge.", True),
+    (r"Unsupported URL", N_("Ce site n'est pas pris en charge."), True),
     (r"IP address is blocked|not available in your country|geo.?restrict",
-     "Vidéo inaccessible depuis ce serveur : supprimée, privée ou bloquée dans ce pays.", True),
+     N_("Vidéo inaccessible depuis ce serveur : supprimée, privée ou bloquée dans ce pays."), True),
     (r"Sign in to confirm your age|age.?restrict|[Ll]og ?in (?:for|to) access|login required",
-     "Contenu réservé aux comptes connectés (âge ou restriction) : inaccessible sans "
-     "cookies de connexion (BF_COOKIES_FILE).", True),
+     N_("Contenu réservé aux comptes connectés (âge ou restriction) : inaccessible sans "
+        "cookies de connexion (BF_COOKIES_FILE)."), True),
     (r"unavailable|has been removed|no longer available|does not exist|HTTP Error 404|"
      r"[Pp]rivate video|This video is private|status code 102\d\d",
-     "Vidéo introuvable : supprimée par son auteur ou devenue privée.", True),
+     N_("Vidéo introuvable : supprimée par son auteur ou devenue privée."), True),
     (r"empty media response",
-     "Instagram n'a pas renvoyé la vidéo : post privé ou supprimé, ou trop de requêtes "
-     "(nouvel essai plus tard).", False),
+     N_("Instagram n'a pas renvoyé la vidéo : post privé ou supprimé, ou trop de requêtes "
+        "(nouvel essai plus tard)."), False),
 ]
 
 

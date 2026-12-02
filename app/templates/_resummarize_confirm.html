@@ -1,21 +1,20 @@
 <div class="confirm">
   {% if not e.n %}
-    <p>Aucune fiche n'a encore de transcription : rien à refaire.</p>
+    <p>{{ _("Aucune fiche n'a encore de transcription : rien à refaire.") }}</p>
   {% else %}
-    <p><strong>{{ e.n }} fiches</strong> vont repasser par {{ e.model }}.</p>
+    <p>{{ ngettext("%(num)s fiche va repasser par %(model)s.", "%(num)s fiches vont repasser par %(model)s.", e.n, model=e.model) }}</p>
     {% if e.provider == "anthropic" %}
-    <p>Coût estimé : <strong>{{ "%.2f"|format(e.total)|replace(".", ",") }} $</strong>
-       (environ {{ "%.4f"|format(e.per_item)|replace(".", ",") }} $ par fiche, soit {{ "{:,}".format(e.tokens_in).replace(",", " ") }} tokens envoyés
-       et {{ "{:,}".format(e.tokens_out).replace(",", " ") }} reçus en moyenne).</p>
-    <p class="note">{% if e.measured %}Calculé d'après les résumés déjà faits.{% else %}Estimation d'après la taille des transcriptions et des images : elle s'affinera après quelques résumés.{% endif %}
-       Prix utilisés : {{ config.llm_price_in|string|replace(".", ",") }} $ / {{ config.llm_price_out|string|replace(".", ",") }} $ par million de tokens (entrée / sortie). Avec un modèle plus gros que Haiku, la facture peut être 10 à 40 fois plus élevée.</p>
+    <p>{{ _("Coût estimé : %(total)s $ (environ %(each)s $ par fiche, soit %(sent)s tokens envoyés et %(got)s reçus en moyenne).",
+            total=num(e.total, 2), each=num(e.per_item, 4), sent=num(e.tokens_in), got=num(e.tokens_out)) }}</p>
+    <p class="note">{% if e.measured %}{{ _("Calculé d'après les résumés déjà faits.") }}{% else %}{{ _("Estimation d'après la taille des transcriptions et des images : elle s'affinera après quelques résumés.") }}{% endif %}
+       {{ _("Prix utilisés : %(pin)s $ / %(pout)s $ par million de tokens (entrée / sortie). Avec un modèle plus gros que Haiku, la facture peut être 10 à 40 fois plus élevée.", pin=num(config.llm_price_in), pout=num(config.llm_price_out)) }}</p>
     {% else %}
-    <p class="note">Fournisseur « {{ e.provider }} » : pas d'estimation de prix.</p>
+    <p class="note">{{ _("Fournisseur « %(p)s » : pas d'estimation de prix.", p=e.provider) }}</p>
     {% endif %}
-    <p class="note">Tes notes, favoris et archives sont gardés. Les thèmes et mots-clés modifiés à la main sont recalculés.</p>
+    <p class="note">{{ _("Tes notes, favoris et archives sont gardés. Les thèmes et mots-clés modifiés à la main sont recalculés.") }}</p>
     <div class="actions">
-      <button class="primary" hx-post="/resummarize" hx-target="#resum-result">Oui, refaire les {{ e.n }} résumés</button>
-      <button type="button" onclick="document.getElementById('resum-result').innerHTML = ''">Annuler</button>
+      <button class="primary" hx-post="/resummarize" hx-target="#resum-result">{{ _("Oui, refaire les %(n)s résumés", n=e.n) }}</button>
+      <button type="button" onclick="document.getElementById('resum-result').innerHTML = ''">{{ _("Annuler") }}</button>
     </div>
   {% endif %}
 </div>

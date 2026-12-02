@@ -1,159 +1,167 @@
 {% extends "base.html" %}
-{% block title %}Réglages · Better Fav{% endblock %}
+{% block title %}{{ _("Réglages") }} · Better Fav{% endblock %}
 {% block body %}
 {# Real tabs: one panel at a time, the tab kept in the URL (#ia, #avance...) so existing
    links still land on the right one. Without JavaScript every panel simply shows. #}
 <main class="page settings">
   <header class="set-head">
-    <a class="icon" href="/" aria-label="Retour à la bibliothèque" title="Retour à la bibliothèque">{{ icon("chevron-left", 22) }}</a>
+    <a class="icon" href="/" aria-label="{{ _('Retour à la bibliothèque') }}" title="{{ _('Retour à la bibliothèque') }}">{{ icon("chevron-left", 22) }}</a>
     <div>
-      <h1>Réglages</h1>
+      <h1>{{ _("Réglages") }}</h1>
       <p class="lead" hx-get="/status" hx-trigger="every 15s">{% include "_status.html" %}</p>
     </div>
   </header>
 
   <div class="set-layout">
-    <nav class="set-tabs" role="tablist" aria-label="Sections des réglages">
-      {% for id, label, ico in [("acces", "Accès", "lock"), ("ia", "Résumés", "sparkles"), ("videos", "Vidéos", "video"),
-                                ("analyse", "Analyse", "clock"), ("themes", "Thèmes", "layers"), ("appareils", "Connexions", "smartphone"),
-                                ("assistant", "Assistant IA", "bot"), ("import", "Import", "download"),
-                                ("export", "Export", "upload"), ("utilisation", "Utilisation", "chart"),
-                                ("avance", "Avancé", "settings")] %}
+    <nav class="set-tabs" role="tablist" aria-label="{{ _('Sections des réglages') }}">
+      {% for id, label, ico in [("acces", _("Accès"), "lock"), ("ia", _("Résumés"), "sparkles"), ("videos", _("Vidéos"), "video"),
+                                ("analyse", _("Analyse"), "clock"), ("themes", _("Thèmes"), "layers"), ("appareils", _("Connexions"), "smartphone"),
+                                ("assistant", _("Assistant IA"), "bot"), ("import", _("Import"), "download"),
+                                ("export", _("Export"), "upload"), ("utilisation", _("Utilisation"), "chart"),
+                                ("avance", _("Avancé"), "settings")] %}
       <a href="#{{ id }}" id="tab-{{ id }}" role="tab" aria-controls="{{ id }}" aria-selected="false">{{ icon(ico) }}<span>{{ label }}</span></a>
       {% endfor %}
     </nav>
 
     <div class="set-panels">
       <section id="acces" class="set-panel" role="tabpanel" aria-labelledby="tab-acces">
-        <h2>Accès aux pages</h2>
+        <h2>{{ _("Accès aux pages") }}</h2>
         <div class="set-card">
           {% include "_set_access.html" %}
           {% if auth_mode() == "password" %}
-          <form method="post" action="/logout" class="logout"><button>Se déconnecter de cet appareil</button></form>
+          <form method="post" action="/logout" class="logout"><button>{{ _("Se déconnecter de cet appareil") }}</button></form>
           {% endif %}
         </div>
       </section>
 
       <section id="ia" class="set-panel" role="tabpanel" aria-labelledby="tab-ia">
-        <h2>Résumés</h2>
-        <p>Une IA lit chaque vidéo (ce qui est dit et ce qui est affiché) et écrit le résumé, les points clés et les thèmes.</p>
+        <h2>{{ _("Résumés") }}</h2>
+        <p>{{ _("Une IA lit chaque vidéo (ce qui est dit et ce qui est affiché) et écrit le résumé, les points clés et les thèmes.") }}</p>
         <div class="set-card">{% include "_set_ai.html" %}</div>
         {% if config.llm_provider != "none" %}
         <div class="set-card">
-          <h3>Refaire les résumés</h3>
-          <p>Utile après une amélioration du prompt. Les vidéos ne sont pas retéléchargées, seul le résumé est refait, mais chaque fiche est renvoyée à l'IA : ça se paie. Le coût estimé s'affiche avant de confirmer.</p>
-          <button hx-get="/resummarize/estimate" hx-target="#resum-result">Refaire tous les résumés…</button>
+          <h3>{{ _("Refaire les résumés") }}</h3>
+          <p>{{ _("Utile après une amélioration du prompt. Les vidéos ne sont pas retéléchargées, seul le résumé est refait, mais chaque fiche est renvoyée à l'IA : ça se paie. Le coût estimé s'affiche avant de confirmer.") }}</p>
+          <button hx-get="/resummarize/estimate" hx-target="#resum-result">{{ _("Refaire tous les résumés…") }}</button>
           <div id="resum-result" class="result" aria-live="polite"></div>
         </div>
         {% endif %}
       </section>
 
       <section id="videos" class="set-panel" role="tabpanel" aria-labelledby="tab-videos">
-        <h2>Vidéos</h2>
-        <p>Ce qui sert à retrouver une idée (résumé, transcription, images) pèse environ 50 fois moins que la vidéo : c'est la seule chose que ces réglages retirent. Les changements s'enregistrent tout seuls.</p>
+        <h2>{{ _("Vidéos") }}</h2>
+        <p>{{ _("Ce qui sert à retrouver une idée (résumé, transcription, images) pèse environ 50 fois moins que la vidéo : c'est la seule chose que ces réglages retirent. Les changements s'enregistrent tout seuls.") }}</p>
         <div class="set-card">{% include "_storage.html" %}</div>
         <div hx-get="/reglages/videos/alleger" hx-trigger="load" hx-swap="outerHTML"></div>
       </section>
 
       <section id="analyse" class="set-panel" role="tabpanel" aria-labelledby="tab-analyse">
-        <h2>Quand analyser les vidéos</h2>
-        <p>Télécharger et transcrire une vidéo fait travailler le processeur du serveur pendant une à plusieurs minutes.</p>
+        <h2>{{ _("Quand analyser les vidéos") }}</h2>
+        <p>{{ _("Télécharger et transcrire une vidéo fait travailler le processeur du serveur pendant une à plusieurs minutes.") }}</p>
         <div class="set-card">{% include "_processing.html" %}</div>
         <details class="set-card tech">
-          <summary>Analyser sur un autre ordinateur (avancé)</summary>
+          <summary>{{ _("Analyser sur un autre ordinateur (avancé)") }}</summary>
           {% set token = config.api_token %}{% set base = request.base_url|string|trim("/") %}
-          <p>Un ordinateur plus puissant peut télécharger et transcrire les vidéos à la place du serveur, par exemple la nuit. Il faut y installer <a href="https://docs.astral.sh/uv/" target="_blank" rel="noopener">uv</a> et ffmpeg, puis récupérer Better Fav (<code>git clone</code>). Ensuite, depuis son dossier :</p>
-          <div class="code-box"><pre id="cmd-worker">uv run better-fav-worker --server {{ base }} --token {{ token or 'TA-CLÉ' }} --name mon-pc</pre>
-            <button type="button" class="ghost small" data-copy="#cmd-worker">{{ icon("copy", 14) }}Copier</button></div>
+          <p>{{ _("Un ordinateur plus puissant peut télécharger et transcrire les vidéos à la place du serveur, par exemple la nuit. Il faut y installer %(uv)s et ffmpeg, puis récupérer Better Fav (%(clone)s). Ensuite, depuis son dossier :", uv='<a href="https://docs.astral.sh/uv/" target="_blank" rel="noopener">uv</a>'|safe, clone='<code>git clone</code>'|safe) }}</p>
+          <div class="code-box"><pre id="cmd-worker">uv run better-fav-worker --server {{ base }} --token {{ token or _('TA-CLÉ') }} --name {{ _("mon-pc") }}</pre>
+            <button type="button" class="ghost small" data-copy="#cmd-worker">{{ icon("copy", 14) }}{{ _("Copier") }}</button></div>
           {% set s = queue_status() %}
-          {% if s.workers %}<ul class="workers">{% for name, seen in s.workers.items() %}<li><strong>{{ name }}</strong> : vu le {{ seen }}</li>{% endfor %}</ul>{% endif %}
+          {% if s.workers %}<ul class="workers">{% for name, seen in s.workers.items() %}<li><strong>{{ name }}</strong> {{ _(": vu le %(d)s", d=seen) }}</li>{% endfor %}</ul>{% endif %}
         </details>
       </section>
 
       <section id="themes" class="set-panel" role="tabpanel" aria-labelledby="tab-themes">
-        <h2>Thèmes</h2>
-        <p>Les thèmes rangent tes fiches et servent de filtres. Garde-les peu nombreux et clairs.</p>
-        <div hx-get="/reglages/themes" hx-trigger="load" hx-swap="outerHTML"><p class="note">Chargement…</p></div>
+        <h2>{{ _("Thèmes") }}</h2>
+        <p>{{ _("Les thèmes rangent tes fiches et servent de filtres. Garde-les peu nombreux et clairs.") }}</p>
+        <div hx-get="/reglages/themes" hx-trigger="load" hx-swap="outerHTML"><p class="note">{{ _("Chargement…") }}</p></div>
       </section>
 
       <section id="appareils" class="set-panel" role="tabpanel" aria-labelledby="tab-appareils">
-        <h2>Connexions</h2>
+        <h2>{{ _("Connexions") }}</h2>
         <div class="set-card">{% include "_set_devices.html" %}</div>
       </section>
 
       <section id="assistant" class="set-panel" role="tabpanel" aria-labelledby="tab-assistant">
-        <h2>Assistant IA</h2>
+        <h2>{{ _("Assistant IA") }}</h2>
         <div class="set-card">{% include "_set_assistant.html" %}</div>
       </section>
 
       <section id="import" class="set-panel" role="tabpanel" aria-labelledby="tab-import">
-        <h2>Importer</h2>
+        <h2>{{ _("Importer") }}</h2>
         <div class="set-card">
-          <h3>L'export de données TikTok</h3>
-          <p>Dans TikTok : Profil, Paramètres, Compte, Télécharger tes données, format JSON. Tes favoris sont importés ; les collections n'y figurent pas.</p>
+          <h3>{{ _("L'export de données TikTok") }}</h3>
+          <p>{{ _("Dans TikTok : Profil, Paramètres, Compte, Télécharger tes données, format JSON. Tes favoris sont importés ; les collections n'y figurent pas.") }}</p>
           <form hx-post="/import/tiktok" hx-encoding="multipart/form-data" hx-target="#tiktok-result" class="stack">
             <input type="file" name="file" accept=".json,application/json" required>
-            <label class="check"><input type="checkbox" name="likes" value="true"> Importer aussi les « J'aime » (étiquetés à part)</label>
-            <button>Importer le fichier</button>
+            <label class="check"><input type="checkbox" name="likes" value="true"> {{ _("Importer aussi les « J'aime » (étiquetés à part)") }}</label>
+            <button>{{ _("Importer le fichier") }}</button>
           </form>
           <div id="tiktok-result" class="result" aria-live="polite"></div>
         </div>
         <div class="set-card">
-          <h3>Les « Enregistrés » Instagram</h3>
-          <p>Dans Instagram : Paramètres, Espace Comptes, Tes informations et autorisations, Télécharger tes informations. Choisis au moins « Enregistrés », au format JSON. Envoie ici le fichier .zip reçu (ou seulement le fichier des enregistrements) : tu choisiras ensuite quelles collections ajouter.</p>
+          <h3>{{ _("Les « Enregistrés » Instagram") }}</h3>
+          <p>{{ _("Dans Instagram : Paramètres, Espace Comptes, Tes informations et autorisations, Télécharger tes informations. Choisis au moins « Enregistrés », au format JSON. Envoie ici le fichier .zip reçu (ou seulement le fichier des enregistrements) : tu choisiras ensuite quelles collections ajouter.") }}</p>
           <form hx-post="/import/instagram" hx-encoding="multipart/form-data" hx-target="#instagram-result" class="stack">
             <input type="file" name="file" accept=".zip,.json,.html,application/zip,application/json,text/html" required>
-            <button>Lire le fichier</button>
+            <button>{{ _("Lire le fichier") }}</button>
           </form>
           <div id="instagram-result" class="result" aria-live="polite"></div>
         </div>
         <div class="set-card">
-          <h3>Une collection TikTok</h3>
-          <p>La collection doit être publique le temps de l'import. Ses vidéos reçoivent son nom comme étiquette.</p>
+          <h3>{{ _("Une collection TikTok") }}</h3>
+          <p>{{ _("La collection doit être publique le temps de l'import. Ses vidéos reçoivent son nom comme étiquette.") }}</p>
           <form hx-post="/import/collection" hx-target="#collection-result" class="inline">
-            <input type="url" name="url" placeholder="https://vm.tiktok.com/…" required aria-label="Lien de la collection">
-            <button>Importer la collection</button>
+            <input type="url" name="url" placeholder="https://vm.tiktok.com/…" required aria-label="{{ _('Lien de la collection') }}">
+            <button>{{ _("Importer la collection") }}</button>
           </form>
           <div id="collection-result" class="result" aria-live="polite"></div>
         </div>
       </section>
 
       <section id="export" class="set-panel" role="tabpanel" aria-labelledby="tab-export">
-        <h2>Exporter et sauvegarder</h2>
-        <p>Tes fiches t'appartiennent : récupère-les quand tu veux, dans un format ouvert.</p>
+        <h2>{{ _("Exporter et sauvegarder") }}</h2>
+        <p>{{ _("Tes fiches t'appartiennent : récupère-les quand tu veux, dans un format ouvert.") }}</p>
         <div class="set-card">
           <div class="exports">
-            <a class="button" href="/export/better-fav-markdown.zip" download>Notes Markdown (.zip)</a>
-            <span class="note">Une note par fiche, pour Obsidian, Logseq ou n'importe quel éditeur : en-tête avec les thèmes en tags, résumé, points clés, tes notes, transcription.</span>
-            <a class="button" href="/export/better-fav.json" download>Tout en JSON</a>
-            <span class="note">Tous les champs de toutes les fiches, archives comprises : pour un autre outil ou un script.</span>
-            <a class="button" href="/export/betterfav.db" download>Copie de la base</a>
-            <span class="note">Sauvegarde complète (SQLite), réglages compris. Contient ton jeton et tes clés (chiffrées) : à garder en lieu sûr.</span>
+            <a class="button" href="/export/better-fav-markdown.zip" download>{{ _("Notes Markdown (.zip)") }}</a>
+            <span class="note">{{ _("Une note par fiche, pour Obsidian, Logseq ou n'importe quel éditeur : en-tête avec les thèmes en tags, résumé, points clés, tes notes, transcription.") }}</span>
+            <a class="button" href="/export/better-fav.json" download>{{ _("Tout en JSON") }}</a>
+            <span class="note">{{ _("Tous les champs de toutes les fiches, archives comprises : pour un autre outil ou un script.") }}</span>
+            <a class="button" href="/export/betterfav.db" download>{{ _("Copie de la base") }}</a>
+            <span class="note">{{ _("Sauvegarde complète (SQLite), réglages compris. Contient ton jeton et tes clés (chiffrées) : à garder en lieu sûr.") }}</span>
           </div>
           {% set b = backup_status() %}
-          <p class="note">Une copie de la base est aussi faite chaque jour dans <code>data/backups/</code> (les {{ 7 }} dernières sont gardées){% if b.last %}, la dernière le {{ b.last }} ({{ b.size|size }}){% endif %}. Les vidéos et images ne sont pas dans ces exports : elles restent dans <code>data/media/</code>.</p>
+          <p class="note">{{ _("Une copie de la base est aussi faite chaque jour dans %(dir)s (les 7 dernières sont gardées)", dir="data/backups/") }}{% if b.last %}{{ _(", la dernière le %(d)s (%(size)s)", d=b.last, size=b.size|size) }}{% endif %}. {{ _("Les vidéos et images ne sont pas dans ces exports : elles restent dans %(dir)s.", dir="data/media/") }}</p>
         </div>
       </section>
 
       <section id="utilisation" class="set-panel" role="tabpanel" aria-labelledby="tab-utilisation">
-        <h2>Utilisation</h2>
-        <p>Ce que ta bibliothèque contient, ce qu'elle occupe et ce que l'IA t'a coûté.</p>
+        <h2>{{ _("Utilisation") }}</h2>
+        <p>{{ _("Ce que ta bibliothèque contient, ce qu'elle occupe et ce que l'IA t'a coûté.") }}</p>
         {% include "_usage.html" %}
       </section>
 
       <section id="avance" class="set-panel" role="tabpanel" aria-labelledby="tab-avance">
-        <h2>Avancé</h2>
+        <h2>{{ _("Avancé") }}</h2>
         <div class="set-card">
-          <h3>Apparence</h3>
-          <p>Retenue sur cet appareil.</p>
-          <div class="seg theme-seg" role="radiogroup" aria-label="Thème">
-            <button type="button" role="radio" data-theme-pick="auto">{{ icon("monitor", 16) }}Automatique</button>
-            <button type="button" role="radio" data-theme-pick="light">{{ icon("sun", 16) }}Clair</button>
-            <button type="button" role="radio" data-theme-pick="dark">{{ icon("moon", 16) }}Sombre</button>
+          <h3>{{ _("Apparence") }}</h3>
+          <p>{{ _("Retenue sur cet appareil.") }}</p>
+          <div class="seg theme-seg" role="radiogroup" aria-label="{{ _('Thème') }}">
+            <button type="button" role="radio" data-theme-pick="auto">{{ icon("monitor", 16) }}{{ _("Automatique") }}</button>
+            <button type="button" role="radio" data-theme-pick="light">{{ icon("sun", 16) }}{{ _("Clair") }}</button>
+            <button type="button" role="radio" data-theme-pick="dark">{{ icon("moon", 16) }}{{ _("Sombre") }}</button>
           </div>
+          <form class="lang-pick" hx-post="/reglages/langue" hx-trigger="change">
+            <label>{{ _("Langue de l'interface") }}
+              <select name="lang">
+                {% set cur = ui_language() %}
+                <option value="auto" {{ "selected" if cur == "auto" }}>{{ _("Automatique (celle du navigateur)") }}</option>
+                {% for code, name in LANGS.items() %}<option value="{{ code }}" {{ "selected" if cur == code }}>{{ name }}</option>{% endfor %}
+              </select></label>
+          </form>
         </div>
         <div class="set-card">{% include "_set_advanced.html" %}</div>
-        <p class="skip"><a href="/bienvenue">Revoir l'assistant de démarrage</a></p>
+        <p class="skip"><a href="/bienvenue">{{ _("Revoir l'assistant de démarrage") }}</a></p>
       </section>
     </div>
   </div>

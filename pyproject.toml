@@ -34,7 +34,7 @@ build-backend = "setuptools.build_meta"
 include = ["app*"]
 
 [tool.setuptools.package-data]
-app = ["templates/*.html", "static/*"]
+app = ["templates/*.html", "static/*", "locales/*.json"]
 
 [dependency-groups]
 dev = [

@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="fr">
+<html lang="{{ lang() }}">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
@@ -11,6 +11,7 @@
 <script>try { const t = localStorage.getItem("theme"); if (t) document.documentElement.dataset.theme = t; } catch (e) {}</script>
 <link rel="stylesheet" href="/static/app.css?v={{ asset_v }}">
 <script src="https://unpkg.com/htmx.org@2.0.4/dist/htmx.min.js"></script>
+{% set js = js_texts() %}{% if js %}<script>window.T = {{ js|tojson }};</script>{% endif %}
 <script src="/static/app.js?v={{ asset_v }}" defer></script>
 </head>
 <body class="{% block body_class %}{% endblock %}">
@@ -21,8 +22,8 @@
   <form method="dialog">
     <p id="confirm-text"></p>
     <div class="dialog-actions">
-      <button value="cancel" autofocus>Annuler</button>
-      <button value="ok" class="primary" id="confirm-ok">Confirmer</button>
+      <button value="cancel" autofocus>{{ _("Annuler") }}</button>
+      <button value="ok" class="primary" id="confirm-ok">{{ _("Confirmer") }}</button>
     </div>
   </form>
 </dialog>

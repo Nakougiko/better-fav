@@ -9,11 +9,11 @@
     {% if it.match %}<span class="row-match">{{ it.match|marked }}</span>
     {% elif it.summary %}<span class="row-summary">{{ it.summary }}</span>{% endif %}
     <span class="row-meta">
-      {% if it.status == "error" %}<span class="state state-error">Erreur</span>
-      {% elif it.status != "done" %}<span class="state">{{ ("Analyse sur " ~ it.worker if it.worker and it.worker != "serveur" else "Analyse en cours") if it.status == "processing" else "En attente" }}</span>{% endif %}
+      {% if it.status == "error" %}<span class="state state-error">{{ _("Erreur") }}</span>
+      {% elif it.status != "done" %}<span class="state">{{ (_("Analyse sur %(w)s", w=it.worker) if it.worker and it.worker != "serveur" else _("Analyse en cours")) if it.status == "processing" else _("En attente") }}</span>{% endif %}
       {% for t in it.themes %}<span class="theme">{{ t }}</span>{% endfor %}
-      {% if it.starred %}<span class="star" title="Favori">★</span>{% endif %}
-      {% if it.group_size %}<span class="group-badge" title="Dit dans {{ it.group_size + 1 }} vidéos">×{{ it.group_size + 1 }}</span>{% endif %}
+      {% if it.starred %}<span class="star" title="{{ _('Favori') }}">★</span>{% endif %}
+      {% if it.group_size %}<span class="group-badge" title="{{ _('Dit dans %(n)s vidéos', n=it.group_size + 1) }}">×{{ it.group_size + 1 }}</span>{% endif %}
     </span>
   </span>
 </a>

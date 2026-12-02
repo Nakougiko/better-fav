@@ -9,7 +9,8 @@
 transcribes it on your own machine, writes a concrete summary with its key points, sorts it
 into themes, and lets you find it again with your own words. Self-hosted, one container.
 
-> The interface is in French for now. Summaries can be written in French or English.
+> The interface is in English and French (from your browser, or **Settings → Advanced**).
+> Summaries can be written in either, or in Spanish, German, Italian or Portuguese.
 
 ![The library, with recent and forgotten favourites](docs/screenshots/library.png)
 
@@ -26,6 +27,8 @@ into themes, and lets you find it again with your own words. Self-hosted, one co
 - **Duplicates grouped.** The same tip saved from three creators becomes one page.
 - **Ask your AI assistant.** Better Fav is an MCP server: Claude, Cursor or VS Code can
   search your favourites.
+- **Keep it tidy.** Rename and merge themes, act on many items at once, import your
+  Instagram saved posts, and lighten the videos you already keep.
 - **Your data stays yours.** SQLite on your disk, Markdown/JSON export, daily backup.
 
 | An item | On a phone |
@@ -42,7 +45,7 @@ docker compose up -d
 
 Open http://localhost:8000: a setup assistant asks how to protect the pages (a password, or
 your own authenticating proxy), which AI writes the summaries, and when videos are
-processed. Everything can be changed later in **Réglages** (settings).
+processed. Everything can be changed later in **Settings**.
 
 The first video downloads the Whisper model (about 500 MB for `small`); semantic search
 downloads its own model (about 0.5 GB) on first start.
@@ -53,7 +56,7 @@ To pre-configure an instance instead (automated deployments, secrets), copy
 ## Summaries
 
 - **Claude** (default): an Anthropic API key. With Claude Haiku, a summary costs about a
-  tenth of a cent; the **Utilisation** tab shows what you actually spent.
+  tenth of a cent; the **Usage** tab shows what you actually spent.
 - **Any OpenAI-compatible server**: Ollama, LM Studio, Mistral...
 - **None**: transcription and search only.
 
@@ -63,7 +66,7 @@ each link, and start again on their own once it is fixed.
 ## When videos are processed
 
 Downloading and transcribing a video keeps the CPU busy for a minute or more. Choose in
-**Réglages → Analyse**: as soon as a link arrives, only during a time window (at night, in
+**Settings → Analysis**: as soon as a link arrives, only during a time window (at night, in
 batch), or only on demand. Summaries (one API call) always run right away.
 
 ### On another computer
@@ -90,8 +93,8 @@ set your server address and token in its first two actions. Full guide:
 
 Better Fav serves [MCP](https://modelcontextprotocol.io) at `/mcp`, protected by the API
 token. Tools: `search_favorites`, `get_favorite`, `list_themes`, `list_collections`,
-`recent_favorites` (read-only; archived and deleted items are hidden). **Réglages →
-Assistant IA** gives the ready-to-copy setup for each app. For Claude Code:
+`recent_favorites` (read-only; archived and deleted items are hidden). **Settings → AI
+assistant** gives the ready-to-copy setup for each app. For Claude Code:
 
 ```sh
 claude mcp add --transport http better-fav http://<server>:8000/mcp --header "Authorization: Bearer <BF_API_TOKEN>"
@@ -111,7 +114,7 @@ gallery-dl. TikTok works without an account. Instagram usually needs a `cookies.
 docker compose exec better-fav python -m app.auth reset
 ```
 
-The pages are open again: set a new password in **Réglages → Accès**.
+The pages are open again: set a new password in **Settings → Access**.
 
 ## Development
 

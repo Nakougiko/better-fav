@@ -3,7 +3,7 @@
 <div class="vbars" aria-hidden="true">
   {% for w in u.weeks %}
   <div class="vbar-col" tabindex="-1">
-    <span class="vbar-tip">{{ w.n }} fiche{{ "s" if w.n != 1 }}<br><span>semaine du {{ w.label }}</span></span>
+    <span class="vbar-tip">{{ ngettext("%(num)s fiche", "%(num)s fiches", w.n) }}<br><span>{{ _("semaine du %(d)s", d=w.label) }}</span></span>
     <span class="vbar-area">
       {% if w.n == u.max_week and w.n %}<span class="vbar-peak">{{ w.n }}</span>{% endif %}
       <span class="vbar" style="height: {{ (100 * w.n / u.max_week)|round(1) if w.n else 0 }}%"></span>
@@ -13,7 +13,7 @@
   {% endfor %}
 </div>
 <table class="sr-only">
-  <caption>Fiches ajoutées par semaine</caption>
-  <tr><th>Semaine du</th><th>Fiches</th></tr>
+  <caption>{{ _("Fiches ajoutées par semaine") }}</caption>
+  <tr><th>{{ _("Semaine du") }}</th><th>{{ _("Fiches") }}</th></tr>
   {% for w in u.weeks %}<tr><td>{{ w.label }}</td><td>{{ w.n }}</td></tr>{% endfor %}
 </table>

@@ -2,15 +2,15 @@
 {% set s = queue_status() %}{% set waiting = s.pending.heavy + s.pending.light %}{% set err = s.counts.get("error", 0) %}
 {% set ap = ai_pause() %}
 {% if ap %}
-<span class="sdot sdot-err"></span><span class="foot-text trouble">{{ "Crédit IA épuisé" if ap.why == "credit" else "Clé IA refusée" }}</span>
+<span class="sdot sdot-err"></span><span class="foot-text trouble">{{ _("Crédit IA épuisé") if ap.why == "credit" else _("Clé IA refusée") }}</span>
 {% elif downloader_status().trouble %}
-<span class="sdot sdot-err"></span><span class="foot-text trouble">Téléchargements en échec</span>
+<span class="sdot sdot-err"></span><span class="foot-text trouble">{{ _("Téléchargements en échec") }}</span>
 {% elif s.busy %}
-<span class="sdot sdot-busy"></span><span class="foot-text">{{ s.busy|length }} en cours d'analyse</span>
+<span class="sdot sdot-busy"></span><span class="foot-text">{{ _("%(n)s en cours d'analyse", n=s.busy|length) }}</span>
 {% elif waiting %}
-<span class="sdot sdot-wait"></span><span class="foot-text" title="{{ waiting }} en attente d'analyse">{{ waiting }} en attente{% if s.m.mode == "window" and not s.heavy_now %} · {{ s.m.start }}{% endif %}</span>
+<span class="sdot sdot-wait"></span><span class="foot-text" title="{{ _("%(n)s en attente d'analyse", n=waiting) }}">{{ _("%(n)s en attente", n=waiting) }}{% if s.m.mode == "window" and not s.heavy_now %} · {{ s.m.start }}{% endif %}</span>
 {% elif err %}
-<span class="sdot sdot-err"></span><span class="foot-text">{{ err }} en erreur</span>
+<span class="sdot sdot-err"></span><span class="foot-text">{{ _("%(n)s en erreur", n=err) }}</span>
 {% else %}
-<span class="sdot sdot-ok"></span><span class="foot-text">{{ s.counts.get("done", 0) }} fiches à jour</span>
+<span class="sdot sdot-ok"></span><span class="foot-text">{{ ngettext("%(num)s fiche à jour", "%(num)s fiches à jour", s.counts.get("done", 0)) }}</span>
 {% endif %}

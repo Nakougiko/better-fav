@@ -6,9 +6,11 @@ import anthropic
 import httpx
 from fastapi import APIRouter, Form, HTTPException, Request
 from fastapi.responses import HTMLResponse, RedirectResponse, Response
+from markupsafe import escape
 
 from . import auth, db, runtime, storage, worker
 from .config import settings
+from .i18n import _
 
 log = logging.getLogger(__name__)
 router = APIRouter()
@@ -38,7 +40,7 @@ async def guard(request: Request, call_next):
     if request.method in UNSAFE and not path.startswith(("/api/", "/mcp")):
         origin = request.headers.get("origin")
         if origin and urlparse(origin).netloc != request.headers.get("host"):
-            return Response("Requête refusée (autre site)", status_code=403)
+            return Response(_("Requête refusée (autre site)"), status_code=403)
     if auth.needs_login(path) and not auth.valid_session(request.cookies.get(auth.COOKIE)):
         if request.headers.get("hx-request"):  # HTMX swap: send the whole page to login
             return Response(status_code=401, headers={"HX-Redirect": "/login"})
@@ -104,9 +106,9 @@ def save_access(request: Request, mode: str = Form(...), password: str = Form(""
     error = None
     if mode == "password" and (password or not auth.has_password()):
         if len(password) < 8:
-            error = "Le mot de passe doit faire au moins 8 caractères."
+            error = _("Le mot de passe doit faire au moins 8 caractères.")
         elif password != confirm:
-            error = "Les deux mots de passe ne sont pas identiques."
+            error = _("Les deux mots de passe ne sont pas identiques.")
         else:
             auth.set_password(password)  # also signs every other device out
     if error:
@@ -157,12 +159,16 @@ def save_ai(request: Request, provider: str = Form(...), model: str = Form(""),
 
 
 @router.post("/reglages/ia/test", response_class=HTMLResponse)
+def _flash(text: str, kind: str = "") -> HTMLResponse:
+    return HTMLResponse(f"<span class='flash {kind}'>{escape(text)}</span>")
+
+
 def test_ai():
     """Checks the key and the model without generating anything (free)."""
     try:
         if settings.llm_provider == "anthropic":
             if not settings.anthropic_api_key:
-                return HTMLResponse("<span class='flash error'>Aucune clé enregistrée.</span>")
+                return _flash(_("Aucune clé enregistrée."), "error")
             anthropic.Anthropic(api_key=settings.anthropic_api_key).models.retrieve(
                 settings.llm_model)
         elif settings.llm_provider == "openai":
@@ -170,21 +176,18 @@ def test_ai():
                           headers={"Authorization": f"Bearer {settings.openai_api_key or 'none'}"})
             r.raise_for_status()
         else:
-            return HTMLResponse("<span class='flash'>Aucune IA : les fiches n'auront que la "
-                                "transcription.</span>")
+            return _flash(_("Aucune IA : les fiches n'auront que la transcription."))
     except anthropic.AuthenticationError:
-        return HTMLResponse("<span class='flash error'>Clé refusée par Anthropic.</span>")
+        return _flash(_("Clé refusée par Anthropic."), "error")
     except anthropic.NotFoundError:
-        return HTMLResponse(f"<span class='flash error'>Modèle inconnu : {settings.llm_model}"
-                            "</span>")
+        return _flash(_("Modèle inconnu : %(m)s", m=settings.llm_model), "error")
     except Exception as e:  # network, OpenAI-compatible server down...
         log.warning("AI test failed: %s", e)
-        return HTMLResponse("<span class='flash error'>Connexion impossible : vérifie l'adresse "
-                            "et la clé.</span>")
+        return _flash(_("Connexion impossible : vérifie l'adresse et la clé."), "error")
     if worker.ai_pause() and settings.llm_provider != "none":
         worker.resume_ai()
-        return HTMLResponse("<span class='flash ok'>Ça fonctionne ✓ Les résumés reprennent.</span>")
-    return HTMLResponse("<span class='flash ok'>Ça fonctionne ✓</span>")
+        return _flash(_("Ça fonctionne ✓ Les résumés reprennent."), "ok")
+    return _flash(_("Ça fonctionne ✓"), "ok")
 
 
 # ---------- Settings: videos + processing (onboarding step) ----------

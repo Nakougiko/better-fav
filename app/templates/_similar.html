@@ -1,6 +1,6 @@
 {% if items %}
 <div class="similar">
-  <h2>Fiches proches</h2>
+  <h2>{{ _("Fiches proches") }}</h2>
   <ul>
     {% for s in items %}{% set thumb = s.thumbs[1] if s.thumbs|length > 1 else (s.thumbs[0] if s.thumbs else None) %}
     <li><a href="/f/{{ s.id }}" hx-get="/items/{{ s.id }}" hx-target="#detail" hx-push-url="/f/{{ s.id }}">

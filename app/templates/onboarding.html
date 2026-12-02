@@ -1,34 +1,34 @@
 {% extends "base.html" %}
-{% block title %}Bienvenue · Better Fav{% endblock %}
+{% block title %}{{ _("Bienvenue") }} · Better Fav{% endblock %}
 {% block body %}
-{% set titles = {"securite": "Protéger l'accès", "ia": "Choisir l'IA des résumés", "videos": "Vidéos et analyse", "appareils": "Connecter tes appareils"} %}
+{% set titles = {"securite": _("Protéger l'accès"), "ia": _("Choisir l'IA des résumés"), "videos": _("Vidéos et analyse"), "appareils": _("Connecter tes appareils")} %}
 {% set i = steps.index(step) %}
 <main class="page">
   <h1 class="brand-title"><svg viewBox="0 0 32 32" width="28" height="28" aria-hidden="true"><rect x="9" y="2" width="14" height="28" rx="3" fill="var(--accent)"/><rect x="12" y="13" width="8" height="4" fill="var(--marker)"/></svg>Better Fav</h1>
-  <ol class="progress" aria-label="Étapes">
+  <ol class="progress" aria-label="{{ _('Étapes') }}">
     {% for s in steps %}<li {% if s == step %}aria-current="step"{% elif loop.index0 < i %}class="done"{% endif %}>{{ titles[s] }}</li>{% endfor %}
   </ol>
 
   <section>
     <h2>{{ titles[step] }}</h2>
     {% if step == "securite" %}
-      <p>Better Fav garde tes vidéos favorites, leurs résumés et tes notes. Qui peut ouvrir ces pages ?</p>
+      <p>{{ _("Better Fav garde tes vidéos favorites, leurs résumés et tes notes. Qui peut ouvrir ces pages ?") }}</p>
       {% with next_step = "ia" %}{% include "_set_access.html" %}{% endwith %}
     {% elif step == "ia" %}
-      <p>Une IA lit la transcription et les images de chaque vidéo pour écrire le résumé, les thèmes et les mots-clés qui servent à la retrouver.</p>
+      <p>{{ _("Une IA lit la transcription et les images de chaque vidéo pour écrire le résumé, les thèmes et les mots-clés qui servent à la retrouver.") }}</p>
       {% with next_step = "videos" %}{% include "_set_ai.html" %}{% endwith %}
     {% elif step == "videos" %}
-      <p>Télécharger et transcrire une vidéo fait travailler le processeur une à plusieurs minutes. Les résumés, eux, partent toujours tout de suite.</p>
+      <p>{{ _("Télécharger et transcrire une vidéo fait travailler le processeur une à plusieurs minutes. Les résumés, eux, partent toujours tout de suite.") }}</p>
       {% include "_ob_videos.html" %}
     {% else %}
-      <p>Un seul jeton relie tes appareils à Better Fav. Tu pourras tout retrouver plus tard dans les réglages.</p>
+      <p>{{ _("Un seul jeton relie tes appareils à Better Fav. Tu pourras tout retrouver plus tard dans les réglages.") }}</p>
       {% with next_step = "fin" %}{% include "_set_devices.html" %}{% endwith %}
     {% endif %}
   </section>
 
   <p class="skip">
-    {% if i + 1 < steps|length %}<a href="/bienvenue?step={{ steps[i + 1] }}">Passer cette étape (garder les réglages par défaut)</a>
-    {% else %}<a href="#" hx-post="/bienvenue/fin">Passer et ouvrir la bibliothèque</a>{% endif %}
+    {% if i + 1 < steps|length %}<a href="/bienvenue?step={{ steps[i + 1] }}">{{ _("Passer cette étape (garder les réglages par défaut)") }}</a>
+    {% else %}<a href="#" hx-post="/bienvenue/fin">{{ _("Passer et ouvrir la bibliothèque") }}</a>{% endif %}
   </p>
 </main>
 {% endblock %}

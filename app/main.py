@@ -29,6 +29,7 @@ from . import (
     db,
     duplicates,
     export,
+    i18n,
     mcp_server,
     pipeline,
     runtime,
@@ -40,6 +41,7 @@ from . import (
 from . import themes as theme_policy
 from .config import settings
 from .feedback import toast
+from .i18n import _, ngettext
 from .icons import icon
 from .themes import normalize_themes
 
@@ -81,6 +83,16 @@ class CollapseSlashes:
 
 
 app.middleware("http")(access.guard)  # login, CSRF, onboarding
+
+
+@app.middleware("http")
+async def language(request: Request, call_next):
+    """The interface language of this request: the setting, else the browser's."""
+    token = i18n.use(i18n.negotiate(request.headers.get("accept-language")))
+    try:
+        return await call_next(request)
+    finally:
+        i18n._lang.reset(token)
 app.add_middleware(CollapseSlashes)     # added last = runs first
 
 db.init()  # StaticFiles needs media_dir to exist at import time
@@ -88,6 +100,12 @@ runtime.apply()
 app.mount("/media", StaticFiles(directory=settings.media_dir), name="media")
 app.mount("/static", StaticFiles(directory=Path(__file__).parent / "static"), name="static")
 templates = Jinja2Templates(directory=Path(__file__).parent / "templates")
+# Every interface text goes through _() / ngettext() (French source, see app/i18n.py).
+templates.env.add_extension("jinja2.ext.i18n")
+templates.env.install_gettext_callables(i18n.raw_gettext, i18n.raw_ngettext, newstyle=True)
+templates.env.globals.update(lang=i18n.current, LANGS=i18n.LANGS, js_texts=i18n.js_texts,
+                             num=i18n.num,
+                             ui_language=i18n.choice)
 
 
 def _asset_version() -> str:
@@ -167,15 +185,15 @@ def share_result(results: list[dict]) -> tuple[bool, str]:
     refused = sorted({urlparse(r["url"]).netloc.removeprefix("www.")
                       for r in results if not r["supported"]})
     if not results:
-        return False, "Aucun lien trouvé dans ce qui a été partagé"
+        return False, _("Aucun lien trouvé dans ce qui a été partagé")
     if not kept:
-        return False, f"Ce site n'est pas pris en charge ({', '.join(refused)})"
+        return False, _("Ce site n'est pas pris en charge (%(sites)s)", sites=", ".join(refused))
     if not any(r["created"] for r in kept):
-        message = "Déjà dans Better Fav"
+        message = _("Déjà dans Better Fav")
     else:
-        message = f"Ajouté ✓ ({db.status_counts().get('queued', 0)} en attente)"
+        message = _("Ajouté ✓ (%(n)s en attente)", n=db.status_counts().get("queued", 0))
     if refused:
-        message += f", lien ignoré : {', '.join(refused)}"
+        message += _(", lien ignoré : %(sites)s", sites=", ".join(refused))
     return True, message
 
 
@@ -200,9 +218,10 @@ async def http_error(request: Request, exc: HTTPException):
     """API errors carry the same `ok` / `message` fields as successes, so a client
     (iOS Shortcut) can always just display `message`."""
     if request.url.path.startswith("/api/"):
-        msg = {401: "Jeton refusé : vérifie l'en-tête Authorization du raccourci"}.get(
+        msg = {401: _("Jeton refusé : vérifie l'en-tête Authorization du raccourci")}.get(
             exc.status_code, str(exc.detail))
-        return JSONResponse({"ok": False, "message": f"Échec : {msg}", "detail": exc.detail},
+        return JSONResponse({"ok": False, "message": _("Échec : %(msg)s", msg=msg),
+                             "detail": exc.detail},
                             status_code=exc.status_code)
     return await http_exception_handler(request, exc)
 
@@ -210,8 +229,9 @@ async def http_error(request: Request, exc: HTTPException):
 @app.exception_handler(RequestValidationError)
 async def validation_error(request: Request, exc: RequestValidationError):
     if request.url.path.startswith("/api/"):
-        return JSONResponse({"ok": False, "message": "Échec : requête invalide "
-                             "(le corps doit être du JSON avec un champ url)",
+        return JSONResponse({"ok": False, "message": _(
+                                 "Échec : requête invalide (le corps doit être du JSON avec un "
+                                 "champ url)"),
                              "detail": exc.errors()}, status_code=422)
     return await request_validation_exception_handler(request, exc)
 
@@ -237,8 +257,16 @@ SOURCES = {"tiktok": "TikTok", "instagram": "Instagram", "youtube": "YouTube",
 PAGE = 60
 
 
+MONTHS_EN = "Jan Feb Mar Apr May Jun Jul Aug Sep Oct Nov Dec".split()
+
+
 def _date(iso: str | None) -> str:
-    return f"{int(iso[8:10])} {MONTHS[int(iso[5:7]) - 1]} {iso[:4]}" if iso else ""
+    if not iso:
+        return ""
+    day, month, year = int(iso[8:10]), int(iso[5:7]) - 1, iso[:4]
+    if i18n.current() == "en":
+        return f"{MONTHS_EN[month]} {day}, {year}"
+    return f"{day} {MONTHS[month]} {year}"
 
 
 def _marked(text: str | None) -> Markup:
@@ -298,8 +326,9 @@ def _app_version() -> str:
         return "dev"
 
 
-VIEW_LABELS = {"all": "Bibliothèque", "starred": "Favoris", "triage": "À trier",
-               "archived": "Archives", "trash": "Corbeille"}
+VIEW_LABELS = {"all": i18n.N_("Bibliothèque"), "starred": i18n.N_("Favoris"),
+               "triage": i18n.N_("À trier"), "archived": i18n.N_("Archives"),
+               "trash": i18n.N_("Corbeille")}
 
 
 def _since(request: Request | None) -> str | None:
@@ -358,7 +387,7 @@ def _view_counts() -> dict[str, int]:
 def _item_or_404(item_id: int) -> dict:
     it = db.get(item_id)
     if it is None:
-        raise HTTPException(404, "Cette fiche n'existe plus")
+        raise HTTPException(404, _("Cette fiche n'existe plus"))
     return it
 
 
@@ -405,17 +434,20 @@ def palette(request: Request, q: str = ""):
     """Items (words + meaning, like the search box) and actions matching what's typed."""
     waiting = len(db.new_items())
     actions = [
-        {"id": "add", "label": "Ajouter un lien", "icon": "plus"},
-        *([{"id": "run", "label": f"Analyser maintenant les {waiting} liens en attente",
-            "icon": "clock"}] if waiting else []),
-        {"id": "layout", "label": "Basculer entre liste et mosaïque", "icon": "grid"},
-        {"id": "theme", "label": "Changer de thème (automatique, clair, sombre)", "icon": "moon"},
-        {"id": "help", "label": "Voir les raccourcis clavier", "icon": "keyboard"},
-        {"id": "go", "label": "Aller aux favoris", "icon": "star", "href": "/?view=starred"},
-        {"id": "go", "label": "Aller à « À trier »", "icon": "inbox", "href": "/?view=triage"},
-        {"id": "go", "label": "Aller aux archives", "icon": "archive", "href": "/?view=archived"},
-        {"id": "go", "label": "Ouvrir la corbeille", "icon": "trash", "href": "/?view=trash"},
-        {"id": "go", "label": "Ouvrir les réglages", "icon": "settings", "href": "/reglages"},
+        {"id": "add", "label": _("Ajouter un lien"), "icon": "plus"},
+        *([{"id": "run", "label": ngettext("Analyser maintenant le lien en attente",
+                                           "Analyser maintenant les %(num)s liens en attente",
+                                           waiting), "icon": "clock"}] if waiting else []),
+        {"id": "layout", "label": _("Basculer entre liste et mosaïque"), "icon": "grid"},
+        {"id": "theme", "label": _("Changer de thème (automatique, clair, sombre)"),
+         "icon": "moon"},
+        {"id": "help", "label": _("Voir les raccourcis clavier"), "icon": "keyboard"},
+        {"id": "go", "label": _("Aller aux favoris"), "icon": "star", "href": "/?view=starred"},
+        {"id": "go", "label": _("Aller à « À trier »"), "icon": "inbox", "href": "/?view=triage"},
+        {"id": "go", "label": _("Aller aux archives"), "icon": "archive",
+         "href": "/?view=archived"},
+        {"id": "go", "label": _("Ouvrir la corbeille"), "icon": "trash", "href": "/?view=trash"},
+        {"id": "go", "label": _("Ouvrir les réglages"), "icon": "settings", "href": "/reglages"},
     ]
     if q.strip():
         actions = [a for a in actions if _fold(q.strip()) in _fold(a["label"])]
@@ -446,7 +478,7 @@ def queue_partial(request: Request, open: int = 0):
 def run_now_from_queue(request: Request):
     db.set_setting("run_now", "1")
     return toast(templates.TemplateResponse(request, "_queue.html", {"open": 1}),
-                 "Analyse lancée : les liens en attente passent maintenant.")
+                 _("Analyse lancée : les liens en attente passent maintenant."))
 
 
 @app.post("/items", response_class=HTMLResponse)
@@ -469,13 +501,13 @@ def _detail(request: Request, item_id: int, row: bool = True):
 @app.post("/items/{item_id}/retry", response_class=HTMLResponse)
 def retry(request: Request, item_id: int):
     db.requeue(item_id)
-    return toast(_detail(request, item_id), "Analyse relancée.")
+    return toast(_detail(request, item_id), _("Analyse relancée."))
 
 
 @app.post("/items/{item_id}/star", response_class=HTMLResponse)
 def star(request: Request, item_id: int):
     db.toggle(item_id, "starred")
-    msg = "Ajoutée aux favoris." if db.get(item_id)["starred"] else "Retirée des favoris."
+    msg = _("Ajoutée aux favoris.") if db.get(item_id)["starred"] else _("Retirée des favoris.")
     return toast(_detail(request, item_id), msg, undo=f"/items/{item_id}/star")
 
 
@@ -489,7 +521,7 @@ def archive(request: Request, item_id: int):
             db.update(x["id"], archived=it["archived"])
         if it["archived"] and x["video_path"]:
             storage.remove_video(db.get(x["id"]), "archive")  # archived: its video goes
-    return toast(_detail(request, item_id), "Archivée." if it["archived"] else "Désarchivée.",
+    return toast(_detail(request, item_id), _("Archivée.") if it["archived"] else _("Désarchivée."),
                  undo=f"/items/{item_id}/archive")
 
 
@@ -499,10 +531,10 @@ def recover_video(request: Request, item_id: int):
     _item_or_404(item_id)
     try:
         storage.recover(item_id)
-        flash, kind = "Vidéo récupérée.", "ok"
+        flash, kind = _("Vidéo récupérée."), "ok"
     except Exception as e:  # deleted by its author, private, network...
         log.warning("video recovery failed for #%s: %s", item_id, e)
-        flash = "Impossible de récupérer la vidéo : l'original n'est peut-être plus en ligne."
+        flash = _("Impossible de récupérer la vidéo : l'original n'est peut-être plus en ligne.")
         kind = "error"
     return toast(templates.TemplateResponse(
         request, "_detail.html", {"it": db.get(item_id), "oob_row": True, "flash": flash}),
@@ -517,7 +549,7 @@ def save_storage(request: Request, mode: str = Form(...), quota: float = Form(20
     try:
         storage.save(mode, quota, retention, protect)
     except ValueError as e:
-        raise HTTPException(422, "Réglage invalide") from e
+        raise HTTPException(422, _("Réglage invalide")) from e
     return templates.TemplateResponse(request, "_storage.html", {"saved": True})
 
 
@@ -531,7 +563,7 @@ def clean_now(request: Request):
 def save_notes(item_id: int, notes: str = Form("")):
     _item_or_404(item_id)
     db.update(item_id, notes=notes.strip() or None)
-    return HTMLResponse("Enregistré")
+    return HTMLResponse(_("Enregistré"))
 
 
 TAG_FIELDS = {"themes", "keywords"}
@@ -555,6 +587,15 @@ def edit_tags(request: Request, item_id: int, field: str,
                                       {"it": db.get(item_id), "field": field})
 
 
+@app.post("/reglages/langue")
+def set_language(lang: str = Form(...)):
+    """The interface language for this instance; the page reloads in it."""
+    if lang not in ("auto", *i18n.LANGS):
+        raise HTTPException(422, "Langue inconnue")
+    db.set_setting("ui_language", lang)
+    return Response(status_code=204, headers={"HX-Refresh": "true"})
+
+
 # ---------- Lightening the videos already kept (settings → Vidéos) ----------
 
 def _lighten_panel(request: Request, message: str = ""):
@@ -574,27 +615,42 @@ def lighten_panel(request: Request):
 @app.post("/reglages/videos/alleger", response_class=HTMLResponse)
 def lighten_start(request: Request):
     n = storage.lighten_start()
-    message = (f"Allègement lancé : {n} vidéo{'s' if n > 1 else ''} à reprendre." if n
-               else "Toutes les vidéos ont déjà été allégées.")
+    message = (ngettext("Allègement lancé : %(num)s vidéo à reprendre.",
+                        "Allègement lancé : %(num)s vidéos à reprendre.", n) if n
+               else _("Toutes les vidéos ont déjà été allégées."))
     return _lighten_panel(request, message)
 
 
 @app.post("/reglages/videos/alleger/arreter", response_class=HTMLResponse)
 def lighten_stop(request: Request):
     storage.lighten_stop()
-    return _lighten_panel(request, "Allègement arrêté. Les vidéos déjà traitées restent allégées.")
+    return _lighten_panel(request,
+                          _("Allègement arrêté. Les vidéos déjà traitées restent allégées."))
 
 
 # ---------- Several fiches at once (selection mode) ----------
 
-# action → (message, opposite action for "Annuler")
+# action → (message for one, for several, opposite action for "Annuler")
+N_ = i18n.N_
 BULK = {
-    "star": ("ajoutée{s} aux favoris", "unstar"), "unstar": ("retirée{s} des favoris", "star"),
-    "archive": ("archivée{s}", "unarchive"), "unarchive": ("désarchivée{s}", "archive"),
-    "trash": ("mise{s} à la corbeille", "restore"), "restore": ("restaurée{s}", "trash"),
-    "theme": ("rangée{s} dans « {v} »", "untheme"), "untheme": ("retirée{s} de « {v} »", "theme"),
-    "collection": ("ajoutée{s} à « {v} »", "uncollection"),
-    "uncollection": ("retirée{s} de « {v} »", "collection"),
+    "star": (N_("%(num)s fiche ajoutée aux favoris."),
+             N_("%(num)s fiches ajoutées aux favoris."), "unstar"),
+    "unstar": (N_("%(num)s fiche retirée des favoris."),
+               N_("%(num)s fiches retirées des favoris."), "star"),
+    "archive": (N_("%(num)s fiche archivée."), N_("%(num)s fiches archivées."), "unarchive"),
+    "unarchive": (N_("%(num)s fiche désarchivée."), N_("%(num)s fiches désarchivées."),
+                  "archive"),
+    "trash": (N_("%(num)s fiche mise à la corbeille."),
+              N_("%(num)s fiches mises à la corbeille."), "restore"),
+    "restore": (N_("%(num)s fiche restaurée."), N_("%(num)s fiches restaurées."), "trash"),
+    "theme": (N_("%(num)s fiche rangée dans « %(v)s »."),
+              N_("%(num)s fiches rangées dans « %(v)s »."), "untheme"),
+    "untheme": (N_("%(num)s fiche retirée de « %(v)s »."),
+                N_("%(num)s fiches retirées de « %(v)s »."), "theme"),
+    "collection": (N_("%(num)s fiche ajoutée à « %(v)s »."),
+                   N_("%(num)s fiches ajoutées à « %(v)s »."), "uncollection"),
+    "uncollection": (N_("%(num)s fiche retirée de « %(v)s »."),
+                     N_("%(num)s fiches retirées de « %(v)s »."), "collection"),
 }
 
 
@@ -608,10 +664,10 @@ async def bulk_action(request: Request):
     ids, action, value = field("ids"), field("action"), field("value")
     id_list = [int(x) for x in ids.split(",") if x.strip().isdigit()][:1000]
     if action not in BULK or not id_list:
-        raise HTTPException(422, "Action ou sélection inconnue")
+        raise HTTPException(422, _("Action ou sélection inconnue"))
     value = " ".join(value.split())
     if action in ("theme", "untheme", "collection", "uncollection") and not value:
-        raise HTTPException(422, "Nom manquant")
+        raise HTTPException(422, _("Nom manquant"))
     if action == "theme":  # same spelling as an existing theme
         value = next(iter(normalize_themes([value], db.known_themes())), value)
     if action in ("star", "unstar"):
@@ -629,8 +685,8 @@ async def bulk_action(request: Request):
         field = "themes" if "theme" in action else "collections"
         (db.remove_label if action.startswith("un") else db.add_label)(id_list, field, value)
     n = len(id_list)
-    message, opposite = BULK[action]
-    text = f"{_fiches(n)} " + message.format(s="s" if n > 1 else "", v=value) + "."
+    one, several, opposite = BULK[action]
+    text = ngettext(one, several, n, v=value)
     back = {"ids": ",".join(map(str, id_list)), "action": opposite, "value": value}
     undo = f"/items/lot?{urlencode(back)}"
     return toast(HTMLResponse('<div id="bulk-sink" hidden></div>'), text,
@@ -638,10 +694,6 @@ async def bulk_action(request: Request):
 
 
 # ---------- Managing themes (settings tab) ----------
-
-def _fiches(n: int) -> str:
-    return f"{n} fiche{'s' if n > 1 else ''}"
-
 
 def _themes_context() -> dict:
     from . import embeddings
@@ -671,8 +723,14 @@ def rename_theme(request: Request, old: str = Form(...), new: str = Form(...)):
     others = [t for t, _ in db.theme_usage() if t != old]
     target = next(iter(normalize_themes([new], others)), new)
     n = db.rename_theme(old, target)
-    verb = "fusionné dans" if target in others else "renommé en"
-    return _themes_panel(request, f"« {old} » {verb} « {target} » ({_fiches(n)}).")
+    if target in others:
+        message = ngettext("« %(a)s » fusionné dans « %(b)s » (%(num)s fiche).",
+                           "« %(a)s » fusionné dans « %(b)s » (%(num)s fiches).", n,
+                           a=old, b=target)
+    else:
+        message = ngettext("« %(a)s » renommé en « %(b)s » (%(num)s fiche).",
+                           "« %(a)s » renommé en « %(b)s » (%(num)s fiches).", n, a=old, b=target)
+    return _themes_panel(request, message)
 
 
 @app.post("/reglages/themes/fusionner", response_class=HTMLResponse)
@@ -680,13 +738,16 @@ def merge_theme(request: Request, source: str = Form(...), target: str = Form(..
     if not target or target == source:
         return _themes_panel(request)
     n = db.rename_theme(source, target)
-    return _themes_panel(request, f"« {source} » fusionné dans « {target} » ({_fiches(n)}).")
+    return _themes_panel(request, ngettext(
+        "« %(a)s » fusionné dans « %(b)s » (%(num)s fiche).",
+        "« %(a)s » fusionné dans « %(b)s » (%(num)s fiches).", n, a=source, b=target))
 
 
 @app.post("/reglages/themes/retirer", response_class=HTMLResponse)
 def remove_theme(request: Request, name: str = Form(...)):
     n = db.remove_theme(name)
-    return _themes_panel(request, f"Thème « {name} » retiré de {_fiches(n)}.")
+    return _themes_panel(request, ngettext("Thème « %(t)s » retiré de %(num)s fiche.",
+                                           "Thème « %(t)s » retiré de %(num)s fiches.", n, t=name))
 
 
 @app.post("/reglages/themes/garder", response_class=HTMLResponse)
@@ -704,10 +765,11 @@ def delete_item(item_id: int):
     _item_or_404(item_id)
     duplicates.release_group(item_id)  # its duplicates become standalone items again
     db.trash(item_id)
+    done = _("Fiche mise à la corbeille.")
+    stays = _("Elle y reste %(n)s jours avant d'être supprimée.", n=db.TRASH_DAYS)
     return toast(HTMLResponse(
-        f'<div class="empty"><p>Fiche mise à la corbeille.</p>'
-        f'<p class="hint">Elle y reste {db.TRASH_DAYS} jours avant d\'être supprimée.</p></div>'
-        f'<a id="row-{item_id}" hx-swap-oob="delete"></a>'), "Fiche mise à la corbeille.",
+        f'<div class="empty"><p>{escape(done)}</p><p class="hint">{escape(stays)}</p></div>'
+        f'<a id="row-{item_id}" hx-swap-oob="delete"></a>'), done,
         undo=f"/items/{item_id}/restaurer")
 
 
@@ -715,7 +777,7 @@ def delete_item(item_id: int):
 def restore_item(request: Request, item_id: int):
     _item_or_404(item_id)
     db.restore(item_id)
-    return toast(_detail(request, item_id), "Fiche restaurée.")
+    return toast(_detail(request, item_id), _("Fiche restaurée."))
 
 
 @app.post("/items/{item_id}/supprimer-definitivement", response_class=HTMLResponse)
@@ -724,9 +786,10 @@ def delete_forever(item_id: int):
     duplicates.release_group(item_id)
     db.delete(item_id)
     pipeline.delete_media(item_id)
+    gone = _("Fiche supprimée définitivement.")
     return toast(HTMLResponse(
-        '<div class="empty"><p>Fiche supprimée définitivement.</p></div>'
-        f'<a id="row-{item_id}" hx-swap-oob="delete"></a>'), "Fiche supprimée définitivement.")
+        f'<div class="empty"><p>{escape(gone)}</p></div>'
+        f'<a id="row-{item_id}" hx-swap-oob="delete"></a>'), gone)
 
 
 @app.get("/items/{item_id}/progression", response_class=HTMLResponse)
@@ -776,13 +839,15 @@ async def import_tiktok(request: Request, file: UploadFile, likes: bool = Form(F
     """TikTok data export (JSON): favorites always, likes only if asked (labelled apart)."""
     links = tiktok_export_links(json.loads(await file.read()))
     added = sum(queue_text(u)[0]["created"] for u in links["favorites"])
-    msg = f"Favoris : {len(links['favorites'])} trouvés, {added} nouveaux."
+    msg = _("Favoris : %(found)s trouvés, %(new)s nouveaux.", found=len(links["favorites"]),
+            new=added)
     if likes:
         added = sum(queue_text(u, LIKES_LABEL)[0]["created"] for u in links["likes"])
-        msg += f" J'aime : {len(links['likes'])} trouvés, {added} nouveaux."
+        msg += " " + _("J'aime : %(found)s trouvés, %(new)s nouveaux.", found=len(links["likes"]),
+                       new=added)
     else:
-        msg += f" ({len(links['likes'])} « J'aime » ignorés.)"
-    return HTMLResponse(f"<p>{msg}</p>")
+        msg += " " + _("(%(n)s « J'aime » ignorés.)", n=len(links["likes"]))
+    return HTMLResponse(f"<p>{escape(msg)}</p>")
 
 
 # Instagram "Download your information": read first, then add only what the user ticks.
@@ -795,8 +860,9 @@ async def import_instagram(request: Request, file: UploadFile):
     from . import imports
     found = imports.instagram_saved(file.filename or "", await file.read())
     if not found:
-        return HTMLResponse("<p>Aucune publication enregistrée trouvée dans ce fichier. Vérifie "
-                            "que l'export contient bien « Enregistrés ».</p>")
+        return HTMLResponse("<p>" + escape(_(
+            "Aucune publication enregistrée trouvée dans ce fichier. Vérifie que l'export "
+            "contient bien « Enregistrés ».")) + "</p>")
     db.set_setting(IG_PENDING, json.dumps(found, ensure_ascii=False))
     return templates.TemplateResponse(request, "_ig_import.html", {
         "groups": [(IG_NONE if k == imports.NO_COLLECTION else k, k, len(v))
@@ -808,7 +874,7 @@ async def import_instagram(request: Request, file: UploadFile):
 def import_instagram_confirm(groups: list[str] = Form(default=[])):
     pending = json.loads(db.get_setting(IG_PENDING) or "{}")
     if not pending:
-        return HTMLResponse("<p>Rien à ajouter : renvoie le fichier.</p>")
+        return HTMLResponse("<p>" + escape(_("Rien à ajouter : renvoie le fichier.")) + "</p>")
     seen, added = set(), 0
     for g in groups:
         name = "" if g == IG_NONE else g
@@ -818,18 +884,19 @@ def import_instagram_confirm(groups: list[str] = Form(default=[])):
             seen.add(url)
     db.set_setting(IG_PENDING, "")
     n = len(seen)
-    def pl(k: int) -> str:
-        return "s" if k > 1 else ""
-    resp = HTMLResponse(f"<p>{n} publication{pl(n)} choisie{pl(n)}, {added} nouvelle{pl(added)} "
-                        "(les autres étaient déjà là).</p>")
-    return toast(resp, f"{added} publication{pl(added)} Instagram ajoutée{pl(added)} à la file.")
+    chosen = ngettext("%(num)s publication choisie", "%(num)s publications choisies", n)
+    new = ngettext(", %(num)s nouvelle (les autres étaient déjà là).",
+                   ", %(num)s nouvelles (les autres étaient déjà là).", added)
+    resp = HTMLResponse(f"<p>{escape(chosen + new)}</p>")
+    return toast(resp, ngettext("%(num)s publication Instagram ajoutée à la file.",
+                                "%(num)s publications Instagram ajoutées à la file.", added))
 
 
 def _import_collection(url: str) -> dict:
     try:
         name, urls = pipeline.list_collection(url.strip())
     except Exception as e:
-        raise HTTPException(422, f"collection illisible : {e}") from e
+        raise HTTPException(422, _("collection illisible : %(e)s", e=e)) from e
     added = sum(queue_text(u, name)[0]["created"] for u in urls)
     return {"collection": name, "found": len(urls), "added": added}
 
@@ -837,8 +904,9 @@ def _import_collection(url: str) -> dict:
 @app.post("/import/collection", response_class=HTMLResponse)
 def import_collection_ui(url: str = Form(...)):
     r = _import_collection(url)
-    return HTMLResponse(f"<p>Collection « {r['collection']} » : {r['found']} vidéos, "
-                        f"{r['added']} nouvelles (les autres reçoivent l'étiquette).</p>")
+    return HTMLResponse("<p>" + escape(_(
+        "Collection « %(c)s » : %(found)s vidéos, %(new)s nouvelles (les autres reçoivent "
+        "l'étiquette).", c=r["collection"], found=r["found"], new=r["added"])) + "</p>")
 
 
 @app.post("/api/import/collection", dependencies=[Depends(require_token)])
@@ -873,8 +941,11 @@ def resummarize_confirm(request: Request):
 @app.post("/resummarize", response_class=HTMLResponse)
 def resummarize():
     n = db.resummarize_all()
-    return HTMLResponse(f"<p>{n} fiches remises en file. Les résumés se refont dans les "
-                        "minutes qui viennent, sans retélécharger les vidéos.</p>")
+    return HTMLResponse("<p>" + escape(ngettext(
+        "%(num)s fiche remise en file. Son résumé se refait dans les minutes qui viennent, "
+        "sans retélécharger la vidéo.",
+        "%(num)s fiches remises en file. Les résumés se refont dans les minutes qui viennent, "
+        "sans retélécharger les vidéos.", n)) + "</p>")
 
 
 # ---------- Processing mode (settings page) ----------
@@ -886,7 +957,7 @@ HHMM = re.compile(r"^([01]\d|2[0-3]):[0-5]\d$")
 def save_processing(request: Request, mode: str = Form(...), start: str = Form("02:00"),
                     end: str = Form("07:00")):
     if mode not in worker.MODES or not (HHMM.match(start) and HHMM.match(end)):
-        raise HTTPException(422, "Réglage invalide")
+        raise HTTPException(422, _("Réglage invalide"))
     db.set_setting("mode", mode)
     db.set_setting("window_start", start)
     db.set_setting("window_end", end)
@@ -945,7 +1016,7 @@ async def worker_result(item_id: int, meta: str = Form(...), transcript: str = F
     for f in files:
         name = Path(f.filename or "").name
         if not UPLOAD_NAME.match(name):
-            raise HTTPException(422, f"nom de fichier refusé : {name}")
+            raise HTTPException(422, _("nom de fichier refusé : %(name)s", name=name))
         with (dest / name).open("wb") as out:
             shutil.copyfileobj(f.file, out)
     video = dest / "video.mp4"
@@ -993,14 +1064,14 @@ def _ago(iso: str | None) -> str:
         return ""
     days = (datetime.now(UTC) - datetime.fromisoformat(iso)).days
     if days < 1:
-        return "aujourd'hui"
+        return _("aujourd'hui")
     if days < 14:
-        return "hier" if days == 1 else f"il y a {days} jours"
+        return _("hier") if days == 1 else _("il y a %(n)s jours", n=days)
     if days < 60:
-        return f"il y a {days // 7} semaines"
+        return _("il y a %(n)s semaines", n=days // 7)
     if days < 365:
-        return f"il y a {days // 30} mois"
-    return f"il y a {days // 365} an{'s' if days >= 730 else ''}"
+        return _("il y a %(n)s mois", n=days // 30)
+    return ngettext("il y a %(num)s an", "il y a %(num)s ans", days // 365)
 
 
 def _date_time(iso: str) -> str:
@@ -1015,11 +1086,13 @@ MONTHS_SHORT = ["janv.", "févr.", "mars", "avr.", "mai", "juin", "juil.", "aoû
 
 
 def _money(dollars: float) -> str:
-    if dollars == 0:
-        return "0 $"
-    if dollars < 0.01:  # per-item costs: show the useful digits (0,0012 $)
-        return f"{dollars:.4f} $".replace(".", ",")
-    return f"{dollars:.2f} $".replace(".", ",")
+    """0,0012 $ in French, $0.0012 in English (per-item costs keep their useful digits)."""
+    amount = "0" if dollars == 0 else i18n.num(dollars, 4 if dollars < 0.01 else 2)
+    return f"{amount} $" if i18n.current() == "fr" else f"${amount}"
+
+
+def _month_short(month: int) -> str:
+    return (MONTHS_EN if i18n.current() == "en" else MONTHS_SHORT)[month - 1]
 
 
 def usage_status() -> dict:
@@ -1039,7 +1112,7 @@ def usage_status() -> dict:
     months = []
     for key in sorted(set(measured) | set(untracked)):
         m, u = measured.get(key, {"cost": 0, "n": 0}), untracked.get(key, 0)
-        months.append({"label": f"{MONTHS_SHORT[int(key[5:7]) - 1]} {key[:4]}", "key": key,
+        months.append({"label": f"{_month_short(int(key[5:7]))} {key[:4]}", "key": key,
                        "cost": m["cost"] + u * avg, "n": m["n"] + u, "estimated": u})
     this_month = next((m for m in months if m["key"] == today.isoformat()[:7]), None)
     ledger = db.spend_by_month()
@@ -1052,7 +1125,8 @@ def usage_status() -> dict:
             if d >= weeks[k]:
                 counts[k] += 1
                 break
-    week_rows = [{"label": f"{w.day} {MONTHS_SHORT[w.month - 1]}", "n": n}
+    week_rows = [{"label": (f"{_month_short(w.month)} {w.day}" if i18n.current() == "en"
+                            else f"{w.day} {_month_short(w.month)}"), "n": n}
                  for w, n in zip(weeks, counts, strict=True)]
     total = sum(m["cost"] for m in months)
     return {

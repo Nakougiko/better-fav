@@ -1,10 +1,10 @@
 {# Step 2 of the Instagram import: what was found, ticked by group, nothing added yet. #}
 <form hx-post="/import/instagram/ajouter" hx-target="#instagram-result" class="stack ig-pick">
-  <p><strong>{{ total }} publication{{ "s" if total > 1 }}</strong> trouvée{{ "s" if total > 1 }}. Coche ce que tu veux ajouter :</p>
+  <p>{{ ngettext("<strong>%(num)s publication</strong> trouvée. Coche ce que tu veux ajouter :", "<strong>%(num)s publications</strong> trouvées. Coche ce que tu veux ajouter :", total)|safe }}</p>
   {% for value, name, n in groups %}
   <label class="check"><input type="checkbox" name="groups" value="{{ value }}" checked>
-    {% if name %}Collection « {{ name }} »{% else %}Enregistrées sans collection{% endif %} <span class="note">({{ n }})</span></label>
+    {% if name %}{{ _("Collection « %(c)s »", c=name) }}{% else %}{{ _("Enregistrées sans collection") }}{% endif %} <span class="note">({{ n }})</span></label>
   {% endfor %}
-  <p class="note">Le nom de la collection devient une étiquette, comme pour TikTok. Instagram demande souvent d'être connecté pour télécharger : sans fichier de cookies (<code>BF_COOKIES_FILE</code>), une partie des publications finira en erreur dans « À trier ».</p>
-  <button class="primary">Ajouter la sélection</button>
+  <p class="note">{{ _("Le nom de la collection devient une étiquette, comme pour TikTok. Instagram demande souvent d'être connecté pour télécharger : sans fichier de cookies (%(var)s), une partie des publications finira en erreur dans « À trier ».", var="BF_COOKIES_FILE") }}</p>
+  <button class="primary">{{ _("Ajouter la sélection") }}</button>
 </form>

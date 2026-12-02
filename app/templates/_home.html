@@ -1,19 +1,19 @@
 {# The detail panel when no item is open: a way in, instead of an empty half-screen. #}
 {% set waiting = new_items()|length %}
 {% set steps = [
-  (views.all > 0, "Ajouter ton premier lien", "Colle un lien TikTok ou Instagram.", "openAdd()", ""),
-  (get_setting("api_used") != "", "Installer le raccourci iPhone", "Pour envoyer une vidéo depuis le menu Partager.", "", "/reglages#appareils"),
-  (auth_mode() != "open", "Protéger l'accès", "Un mot de passe, ou ton proxy s'en charge déjà.", "", "/reglages#acces"),
-  (get_setting("mcp_last_used") != "", "Relier un assistant IA", "Pose des questions à ta bibliothèque depuis Claude ou Cursor.", "", "/reglages#assistant"),
+  (views.all > 0, _("Ajouter ton premier lien"), _("Colle un lien TikTok ou Instagram."), "openAdd()", ""),
+  (get_setting("api_used") != "", _("Installer le raccourci iPhone"), _("Pour envoyer une vidéo depuis le menu Partager."), "", "/reglages#appareils"),
+  (auth_mode() != "open", _("Protéger l'accès"), _("Un mot de passe, ou ton proxy s'en charge déjà."), "", "/reglages#acces"),
+  (get_setting("mcp_last_used") != "", _("Relier un assistant IA"), _("Pose des questions à ta bibliothèque depuis Claude ou Cursor."), "", "/reglages#assistant"),
 ] %}
 {% set done = steps|selectattr(0)|list|length %}
 <div class="home">
   {% if done < steps|length and get_setting("guide_hidden") != "1" %}
   <section class="guide" id="guide">
     <div class="guide-head">
-      <h2>Bien démarrer</h2>
-      <span class="note">{{ done }} sur {{ steps|length }}</span>
-      <button type="button" class="icon" hx-post="/accueil/masquer-guide" hx-target="#guide" hx-swap="outerHTML" aria-label="Masquer ce guide" title="Masquer">{{ icon("x", 16) }}</button>
+      <h2>{{ _("Bien démarrer") }}</h2>
+      <span class="note">{{ _("%(done)s sur %(total)s", done=done, total=steps|length) }}</span>
+      <button type="button" class="icon" hx-post="/accueil/masquer-guide" hx-target="#guide" hx-swap="outerHTML" aria-label="{{ _('Masquer ce guide') }}" title="{{ _('Masquer') }}">{{ icon("x", 16) }}</button>
     </div>
     <div class="guide-bar" aria-hidden="true"><span style="width: {{ (100 * done / steps|length)|round }}%"></span></div>
     <ul>
@@ -28,20 +28,20 @@
     </ul>
   </section>
   {% endif %}
-  <p class="home-stats"><strong>{{ views.all }}</strong> fiches, <strong>{{ views.starred }}</strong> en favori
-    {%- if waiting %}, <a href="#" onclick="openQueue(); return false">{{ waiting }} en attente d'analyse</a>{% endif %}.</p>
+  <p class="home-stats">{{ ngettext("<strong>%(num)s</strong> fiche", "<strong>%(num)s</strong> fiches", views.all)|safe }}, {{ _("<strong>%(n)s</strong> en favori", n=views.starred)|safe }}
+    {%- if waiting %}, <a href="#" onclick="openQueue(); return false">{{ _("%(n)s en attente d'analyse", n=waiting) }}</a>{% endif %}.</p>
   {% if recent %}
   <section>
-    <h2>Ajoutées récemment</h2>
+    <h2>{{ _("Ajoutées récemment") }}</h2>
     <div class="home-recent">{% for it in recent %}{% with home = True %}{% include "_card.html" %}{% endwith %}{% endfor %}</div>
   </section>
   {% endif %}
   {% with again = resurface() %}{% include "_again.html" %}{% endwith %}
   {% if themes %}
   <section>
-    <h2>Thèmes</h2>
+    <h2>{{ _("Thèmes") }}</h2>
     <div class="home-themes">{% for t, n in themes[:14] %}<a href="/?theme={{ t|urlencode }}"><span class="dot" style="background: {{ t|theme_color }}"></span>{{ t }}<span class="n">{{ n }}</span></a>{% endfor %}</div>
   </section>
   {% endif %}
-  <p class="hint"><kbd class="mod-k">Ctrl K</kbd> tout chercher et agir · <kbd>/</kbd> filtrer la liste · <kbd>j</kbd> <kbd>k</kbd> fiche suivante ou précédente</p>
+  <p class="hint"><kbd class="mod-k">Ctrl K</kbd> {{ _("tout chercher et agir") }} · <kbd>/</kbd> {{ _("filtrer la liste") }} · <kbd>j</kbd> <kbd>k</kbd> {{ _("fiche suivante ou précédente") }}</p>
 </div>

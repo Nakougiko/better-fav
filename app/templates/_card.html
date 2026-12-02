@@ -5,9 +5,9 @@
    {% if oob %}hx-swap-oob="outerHTML"{% endif %}>
   <span class="card-thumb">
     {% if thumb %}<img src="/media/{{ thumb }}" alt="" loading="lazy">{% endif %}
-    {% if it.group_size %}<span class="card-badge" title="Dit dans {{ it.group_size + 1 }} vidéos">×{{ it.group_size + 1 }}</span>{% endif %}
-    {% if it.status == "error" %}<span class="card-badge error">Erreur</span>{% endif %}
-    {% if it.starred %}<span class="card-star">{{ icon("star", 14, "Favori") }}</span>{% endif %}
+    {% if it.group_size %}<span class="card-badge" title="{{ _('Dit dans %(n)s vidéos', n=it.group_size + 1) }}">×{{ it.group_size + 1 }}</span>{% endif %}
+    {% if it.status == "error" %}<span class="card-badge error">{{ _("Erreur") }}</span>{% endif %}
+    {% if it.starred %}<span class="card-star">{{ icon("star", 14, _("Favori")) }}</span>{% endif %}
   </span>
   <span class="card-title">{{ it.title or it.url }}</span>
   {% if caption %}<span class="card-caption">{{ caption }}</span>{% endif %}

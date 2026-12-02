@@ -1,10 +1,10 @@
 {% set st = storage_status() %}{% set u = st.usage %}
 <div id="storage">
   <div class="usage">
-    <p><strong>{{ u.videos|size }}</strong> de vidéos ({{ u.count }}){% if st.quota %} sur {{ u.quota|size }} autorisés{% endif %}, plus {{ u.images|size }} d'images.
-      {% if u.protected %}Dont {{ u.protected|size }} de favoris protégés.{% endif %}</p>
+    <p>{{ _("<strong>%(size)s</strong> de vidéos (%(n)s)", size=u.videos|size, n=u.count)|safe }}{% if st.quota %}{{ _(" sur %(q)s autorisés", q=u.quota|size) }}{% endif %}{{ _(", plus %(i)s d'images.", i=u.images|size) }}
+      {% if u.protected %}{{ _("Dont %(p)s de favoris protégés.", p=u.protected|size) }}{% endif %}</p>
     {% if st.quota %}
-    <div class="bar" role="img" aria-label="{{ (100 * u.videos / u.quota)|round|int }} % du quota utilisé">
+    <div class="bar" role="img" aria-label="{{ _('%(n)s %% du quota utilisé', n=(100 * u.videos / u.quota)|round|int) }}">
       <span style="width: {{ [100, 100 * u.videos / u.quota]|min }}%"></span>
     </div>
     {% endif %}
@@ -13,12 +13,12 @@
   <form hx-post="/reglages/stockage" hx-target="#storage" hx-swap="outerHTML" class="stack"
         data-autosave hx-trigger="change delay:300ms, submit">
     <fieldset class="modes">
-      <legend class="sr-only">Qualité des vidéos gardées</legend>
+      <legend class="sr-only">{{ _("Qualité des vidéos gardées") }}</legend>
       {% for value, title, text in [
-        ("light", "Légère (recommandé)", "La plus petite version proposée par la plateforme, environ 540p : les textes à l'écran restent lisibles. En H.265 quand il est disponible, soit environ deux fois plus léger. Aucun calcul."),
-        ("compatible", "Compatible", "Même qualité en H.264, lisible par tous les navigateurs, mais plus lourd. À choisir si les vidéos ne se lisent pas chez toi (certains Linux ou très vieux navigateurs)."),
-        ("original", "Qualité d'origine", "La meilleure version disponible. Jusqu'à 5 fois plus lourd."),
-        ("none", "Ne pas garder les vidéos", "Seuls le texte, les images et le lien vers l'original sont gardés. Une vidéo peut être récupérée plus tard tant que l'original est en ligne."),
+        ("light", _("Légère (recommandé)"), _("La plus petite version proposée par la plateforme, environ 540p : les textes à l'écran restent lisibles. En H.265 quand il est disponible, soit environ deux fois plus léger. Aucun calcul.")),
+        ("compatible", _("Compatible"), _("Même qualité en H.264, lisible par tous les navigateurs, mais plus lourd. À choisir si les vidéos ne se lisent pas chez toi (certains Linux ou très vieux navigateurs).")),
+        ("original", _("Qualité d'origine"), _("La meilleure version disponible. Jusqu'à 5 fois plus lourd.")),
+        ("none", _("Ne pas garder les vidéos"), _("Seuls le texte, les images et le lien vers l'original sont gardés. Une vidéo peut être récupérée plus tard tant que l'original est en ligne.")),
       ] %}
       <label class="mode"><input type="radio" name="mode" value="{{ value }}" {{ "checked" if st.mode == value }}>
         <span><strong>{{ title }}</strong><br>{{ text }}</span></label>
@@ -26,28 +26,28 @@
     </fieldset>
 
     <div class="fields" data-show-when="mode=light|compatible|original">
-      <label>Espace maximum pour les vidéos
-        <span class="with-unit"><input type="number" name="quota" min="0" step="1" value="{{ st.quota|int }}"> Go</span>
-        <small>Au-delà, les vidéos les plus anciennes sont retirées. 0 = pas de limite.</small></label>
-      <label>Retirer les vidéos de plus de
+      <label>{{ _("Espace maximum pour les vidéos") }}
+        <span class="with-unit"><input type="number" name="quota" min="0" step="1" value="{{ st.quota|int }}"> {{ _("Go") }}</span>
+        <small>{{ _("Au-delà, les vidéos les plus anciennes sont retirées. 0 = pas de limite.") }}</small></label>
+      <label>{{ _("Retirer les vidéos de plus de") }}
         <select name="retention">
-          {% for days, label in [(0, "jamais"), (30, "1 mois"), (90, "3 mois"), (180, "6 mois"), (365, "1 an"), (730, "2 ans")] %}
+          {% for days, label in [(0, _("jamais")), (30, _("1 mois")), (90, _("3 mois")), (180, _("6 mois")), (365, _("1 an")), (730, _("2 ans"))] %}
           <option value="{{ days }}" {{ "selected" if st.retention == days }}>{{ label }}</option>
           {% endfor %}
         </select></label>
       <label class="check"><input type="checkbox" name="protect" value="true" {{ "checked" if st.protect }}>
-        Ne jamais retirer la vidéo des fiches ★ favorites</label>
+        {{ _("Ne jamais retirer la vidéo des fiches ★ favorites") }}</label>
     </div>
-    <p class="note">Retirer une vidéo ne touche pas à la fiche : résumé, points clés, transcription, images et lien restent. Archiver une fiche retire sa vidéo.</p>
-    <noscript><button>Enregistrer</button></noscript>
+    <p class="note">{{ _("Retirer une vidéo ne touche pas à la fiche : résumé, points clés, transcription, images et lien restent. Archiver une fiche retire sa vidéo.") }}</p>
+    <noscript><button>{{ _("Enregistrer") }}</button></noscript>
   </form>
 
   {% if cleaned %}
-    <p class="notice">{{ cleaned.count }} vidéo{{ "s" if cleaned.count > 1 }} retirée{{ "s" if cleaned.count > 1 }}, {{ cleaned.bytes|size }} libérés.</p>
+    <p class="notice">{{ ngettext("%(num)s vidéo retirée, %(b)s libérés.", "%(num)s vidéos retirées, %(b)s libérés.", cleaned.count, b=cleaned.bytes|size) }}</p>
   {% elif st.pending.count %}
     <div class="queue">
-      <p>Avec ces règles, <strong>{{ st.pending.count }} vidéo{{ "s" if st.pending.count > 1 }}</strong> ({{ st.pending.bytes|size }}) seront retirées au prochain passage (toutes les 10 minutes).</p>
-      <button hx-post="/reglages/nettoyer" hx-target="#storage" hx-swap="outerHTML">Retirer maintenant</button>
+      <p>{{ ngettext("Avec ces règles, <strong>%(num)s vidéo</strong> (%(b)s) sera retirée au prochain passage (toutes les 10 minutes).", "Avec ces règles, <strong>%(num)s vidéos</strong> (%(b)s) seront retirées au prochain passage (toutes les 10 minutes).", st.pending.count, b=st.pending.bytes|size)|safe }}</p>
+      <button hx-post="/reglages/nettoyer" hx-target="#storage" hx-swap="outerHTML">{{ _("Retirer maintenant") }}</button>
     </div>
   {% endif %}
 </div>

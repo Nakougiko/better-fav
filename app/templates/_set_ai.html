@@ -2,52 +2,52 @@
 <form id="set-ai" hx-post="/reglages/ia" hx-target="#set-ai" hx-swap="outerHTML" class="stack">
   {% set ap = ai_pause() %}
   {% if ap %}
-  <p class="alert">{% if ap.why == "credit" %}Le crédit du compte est épuisé : recharge-le chez ton fournisseur, puis clique « Tester ».{% else %}La clé est refusée : colle une nouvelle clé et enregistre.{% endif %} Les résumés sont en pause depuis le {{ ap.since|datetime }} ; un nouvel essai a lieu toutes les 30 minutes.</p>
+  <p class="alert">{% if ap.why == "credit" %}{{ _("Le crédit du compte est épuisé : recharge-le chez ton fournisseur, puis clique « Tester ».") }}{% else %}{{ _("La clé est refusée : colle une nouvelle clé et enregistre.") }}{% endif %} {{ _("Les résumés sont en pause depuis le %(d)s ; un nouvel essai a lieu toutes les 30 minutes.", d=ap.since|datetime) }}</p>
   {% endif %}
   {% if next_step %}<input type="hidden" name="next_step" value="{{ next_step }}">{% endif %}
   <fieldset class="modes">
-    <legend class="sr-only">Qui écrit les résumés</legend>
+    <legend class="sr-only">{{ _("Qui écrit les résumés") }}</legend>
     <label class="mode"><input type="radio" name="provider" value="anthropic" {{ "checked" if p == "anthropic" }}>
-      <span><strong>Claude (Anthropic)</strong><br>Recommandé. Lit aussi le texte affiché dans les vidéos. Avec Haiku, environ 0,001 $ par fiche.</span></label>
+      <span><strong>Claude (Anthropic)</strong><br>{{ _("Recommandé. Lit aussi le texte affiché dans les vidéos. Avec Haiku, environ %(cost)s $ par fiche.", cost=num(0.001)) }}</span></label>
     <label class="mode"><input type="radio" name="provider" value="openai" {{ "checked" if p == "openai" }}>
-      <span><strong>Serveur compatible OpenAI</strong><br>Ollama ou LM Studio sur ta machine (gratuit, plus lent), ou un service en ligne (Mistral, OpenRouter…).</span></label>
+      <span><strong>{{ _("Serveur compatible OpenAI") }}</strong><br>{{ _("Ollama ou LM Studio sur ta machine (gratuit, plus lent), ou un service en ligne (Mistral, OpenRouter…).") }}</span></label>
     <label class="mode"><input type="radio" name="provider" value="none" {{ "checked" if p == "none" }}>
-      <span><strong>Aucune</strong><br>Les fiches n'ont que la transcription, sans résumé ni thèmes. La recherche fonctionne quand même.</span></label>
+      <span><strong>{{ _("Aucune") }}</strong><br>{{ _("Les fiches n'ont que la transcription, sans résumé ni thèmes. La recherche fonctionne quand même.") }}</span></label>
   </fieldset>
   <div class="fields">
-    <label data-show-when="provider=anthropic">Clé API Anthropic
+    <label data-show-when="provider=anthropic">{{ _("Clé API Anthropic") }}
       <input type="password" name="anthropic_key" autocomplete="off"
-             placeholder="{% if config.anthropic_api_key %}Clé enregistrée : laisser vide pour la garder{% else %}sk-ant-…{% endif %}">
-      <small>À créer sur console.anthropic.com. Stockée chiffrée sur ce serveur.</small></label>
-    <label data-show-when="provider=anthropic|openai">Modèle
+             placeholder="{% if config.anthropic_api_key %}{{ _('Clé enregistrée : laisser vide pour la garder') }}{% else %}sk-ant-…{% endif %}">
+      <small>{{ _("À créer sur console.anthropic.com. Stockée chiffrée sur ce serveur.") }}</small></label>
+    <label data-show-when="provider=anthropic|openai">{{ _("Modèle") }}
       <input name="model" value="{{ config.llm_model }}" placeholder="claude-haiku-5-5"></label>
-    <details data-show-when="provider=openai" open><summary>Serveur compatible OpenAI</summary>
+    <details data-show-when="provider=openai" open><summary>{{ _("Serveur compatible OpenAI") }}</summary>
       <div class="fields">
-        <label>Adresse <input name="openai_url" value="{{ config.openai_base_url }}"></label>
-        <label>Clé (si le service en demande une)
+        <label>{{ _("Adresse") }} <input name="openai_url" value="{{ config.openai_base_url }}"></label>
+        <label>{{ _("Clé (si le service en demande une)") }}
           <input type="password" name="openai_key" autocomplete="off"
-                 placeholder="{% if config.openai_api_key %}Clé enregistrée : laisser vide pour la garder{% endif %}"></label>
-        <label class="check"><input type="checkbox" name="vision" value="true" {{ "checked" if config.openai_vision }}> Envoyer les images (le modèle doit les accepter)</label>
+                 placeholder="{% if config.openai_api_key %}{{ _('Clé enregistrée : laisser vide pour la garder') }}{% endif %}"></label>
+        <label class="check"><input type="checkbox" name="vision" value="true" {{ "checked" if config.openai_vision }}> {{ _("Envoyer les images (le modèle doit les accepter)") }}</label>
       </div>
     </details>
-    <label data-show-when="provider=anthropic|openai">Langue des résumés
+    <label data-show-when="provider=anthropic|openai">{{ _("Langue des résumés") }}
       <select name="summary_language">
-        {% for value, label in [("", "Celle de l'interface"), ("French", "Français"), ("English", "English"), ("Spanish", "Español"), ("German", "Deutsch"), ("Italian", "Italiano"), ("Portuguese", "Português")] %}
+        {% for value, label in [("", _("Celle de l'interface")), ("French", "Français"), ("English", "English"), ("Spanish", "Español"), ("German", "Deutsch"), ("Italian", "Italiano"), ("Portuguese", "Português")] %}
         <option value="{{ value }}" {{ "selected" if config.summary_language == value }}>{{ label }}</option>
         {% endfor %}
       </select></label>
-    <details data-show-when="provider=anthropic|openai"><summary>Prix du modèle (pour les estimations de coût)</summary>
+    <details data-show-when="provider=anthropic|openai"><summary>{{ _("Prix du modèle (pour les estimations de coût)") }}</summary>
       <div class="fields">
-        <label>Entrée, $ par million de tokens <input name="price_in" value="{{ config.llm_price_in }}" inputmode="decimal"></label>
-        <label>Sortie, $ par million de tokens <input name="price_out" value="{{ config.llm_price_out }}" inputmode="decimal"></label>
+        <label>{{ _("Entrée, $ par million de tokens") }} <input name="price_in" value="{{ config.llm_price_in }}" inputmode="decimal"></label>
+        <label>{{ _("Sortie, $ par million de tokens") }} <input name="price_out" value="{{ config.llm_price_out }}" inputmode="decimal"></label>
       </div>
     </details>
   </div>
   <div class="actions">
-    <button class="primary">{% if next_step %}Continuer{% else %}Enregistrer{% endif %}</button>
-    <button type="button" data-show-when="provider=anthropic|openai" hx-post="/reglages/ia/test" hx-target="#ai-test" hx-disabled-elt="this">Tester la connexion</button>
+    <button class="primary">{% if next_step %}{{ _("Continuer") }}{% else %}{{ _("Enregistrer") }}{% endif %}</button>
+    <button type="button" data-show-when="provider=anthropic|openai" hx-post="/reglages/ia/test" hx-target="#ai-test" hx-disabled-elt="this">{{ _("Tester la connexion") }}</button>
     <span id="ai-test" aria-live="polite"></span>
-    {% if saved %}<span class="flash ok">Enregistré.</span>{% endif %}
+    {% if saved %}<span class="flash ok">{{ _("Enregistré.") }}</span>{% endif %}
   </div>
-  <p class="note" data-show-when="provider=anthropic|openai">« Tester » vérifie la clé et le modèle enregistrés, sans rien facturer : enregistre d'abord.</p>
+  <p class="note" data-show-when="provider=anthropic|openai">{{ _("« Tester » vérifie la clé et le modèle enregistrés, sans rien facturer : enregistre d'abord.") }}</p>
 </form>

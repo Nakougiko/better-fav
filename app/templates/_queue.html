@@ -6,7 +6,7 @@
 {% set q = new_items() %}{% set s = queue_status() %}{% set err = s.counts.get("error", 0) %}
 {% set busy = q|selectattr("status", "equalto", "processing")|list %}
 {% set shown = 6 if q|length <= 6 else 5 %}
-{% set labels = {"download": "Téléchargement", "transcribe": "Transcription", "summarize": "Résumé"} %}
+{% set labels = {"download": _("Téléchargement"), "transcribe": _("Transcription"), "summarize": _("Résumé")} %}
 {% set order = ["download", "transcribe", "summarize"] %}
 {% macro who(it) -%}
   {%- set handle = it.author or (it.url.split("/@")[1].split("/")[0].split("?")[0] if "/@" in it.url else "") -%}
@@ -18,7 +18,7 @@
   <span class="w-text">
     <span class="w-who">{{ name }}</span>
     {% if it.status == "processing" %}
-    <span class="w-sub is-busy">{{ ("Sur " ~ it.worker) if it.worker and it.worker != "serveur" else labels.get(it.stage, "Analyse") }}…
+    <span class="w-sub is-busy">{{ _("Sur %(w)s", w=it.worker) if it.worker and it.worker != "serveur" else labels.get(it.stage, _("Analyse")) }}…
       <span class="mini-bar" aria-hidden="true"><span style="width: {{ ((order.index(it.stage) + 1) * 33) if it.stage in order else 10 }}%"></span></span></span>
     {% else %}
     <span class="w-sub">{{ SOURCES.get(it.source, it.source) }}</span>
@@ -29,34 +29,34 @@
      hx-get="/file" hx-trigger="every {{ 4 if busy else 15 }}s, queue-changed from:body" hx-swap="outerHTML">
   {% set ap = ai_pause() %}
   {% if ap %}
-  <p class="w-alert">{% if ap.why == "credit" %}Le crédit de ton compte IA est épuisé{% else %}Ton fournisseur d'IA refuse la clé{% endif %} : les résumés sont en pause. Les liens attendent sans rien perdre et repartent dès que c'est réglé. <a href="/reglages#ia">{{ "Voir les réglages" if ap.why == "credit" else "Changer la clé" }}</a></p>
+  <p class="w-alert">{% if ap.why == "credit" %}{{ _("Le crédit de ton compte IA est épuisé : les résumés sont en pause.") }}{% else %}{{ _("Ton fournisseur d'IA refuse la clé : les résumés sont en pause.") }}{% endif %} {{ _("Les liens attendent sans rien perdre et repartent dès que c'est réglé.") }} <a href="/reglages#ia">{{ _("Voir les réglages") if ap.why == "credit" else _("Changer la clé") }}</a></p>
   {% endif %}
   {% if downloader_status().trouble %}
-  <p class="w-alert">Les derniers téléchargements échouent : le téléchargeur est peut-être à mettre à jour. <a href="/reglages#avance">Voir les réglages</a></p>
+  <p class="w-alert">{{ _("Les derniers téléchargements échouent : le téléchargeur est peut-être à mettre à jour.") }} <a href="/reglages#avance">{{ _("Voir les réglages") }}</a></p>
   {% endif %}
   {% if q %}
-  <div class="w-head"><strong>{{ q|length }} en attente d'analyse</strong>
+  <div class="w-head"><strong>{{ _("%(n)s en attente d'analyse", n=q|length) }}</strong>
     <span class="w-when">
-      {%- if busy %}En cours
-      {%- elif s.heavy_now %}Imminente
-      {%- elif s.m.mode == "window" %}Entre {{ s.m.start }} et {{ s.m.end }}
-      {%- else %}Pas encore lancée{% endif %}</span></div>
+      {%- if busy %}{{ _("En cours") }}
+      {%- elif s.heavy_now %}{{ _("Imminente") }}
+      {%- elif s.m.mode == "window" %}{{ _("Entre %(start)s et %(end)s", start=s.m.start, end=s.m.end) }}
+      {%- else %}{{ _("Pas encore lancée") }}{% endif %}</span></div>
   <ul class="w-list">{% for it in q[:shown] %}{{ waiting_link(it) }}{% endfor %}</ul>
   {% if q|length > shown %}
   <details class="w-more">
-    <summary>Voir les {{ q|length - shown }} autres</summary>
+    <summary>{{ _("Voir les %(n)s autres", n=q|length - shown) }}</summary>
     <ul class="w-list">{% for it in q[shown:] %}{{ waiting_link(it) }}{% endfor %}</ul>
   </details>
   {% endif %}
   {% if not s.heavy_now and not busy %}
-  <button class="waiting-run" hx-post="/reglages/lancer-file" hx-target="#queue" hx-swap="outerHTML">{{ icon("play", 13) }}Analyser maintenant</button>
+  <button class="waiting-run" hx-post="/reglages/lancer-file" hx-target="#queue" hx-swap="outerHTML">{{ icon("play", 13) }}{{ _("Analyser maintenant") }}</button>
   {% endif %}
   {% elif s.pending.light %}
-  <p class="w-empty">{{ icon("clock", 16) }}{{ s.pending.light }} fiche{{ "s" if s.pending.light > 1 }} attend{{ "ent" if s.pending.light > 1 }} {{ "leur" if s.pending.light > 1 else "son" }} résumé.</p>
+  <p class="w-empty">{{ icon("clock", 16) }}{{ ngettext("%(num)s fiche attend son résumé.", "%(num)s fiches attendent leur résumé.", s.pending.light) }}</p>
   {% else %}
-  <p class="w-empty">{{ icon("check", 16) }}Rien en attente : {{ s.counts.get("done", 0) }} fiches à jour.</p>
+  <p class="w-empty">{{ icon("check", 16) }}{{ ngettext("Rien en attente : %(num)s fiche à jour.", "Rien en attente : %(num)s fiches à jour.", s.counts.get("done", 0)) }}</p>
   {% endif %}
   {% if err %}
-  <a class="w-err" href="/?view=triage">{{ err }} lien{{ "s" if err > 1 }} en erreur, à voir dans À trier</a>
+  <a class="w-err" href="/?view=triage">{{ ngettext("%(num)s lien en erreur, à voir dans À trier", "%(num)s liens en erreur, à voir dans À trier", err) }}</a>
   {% endif %}
 </div>

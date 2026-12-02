@@ -1,5 +1,5 @@
 {% if items %}
-<p class="pal-group">{{ "Fiches" if q.strip() else "Ajoutées récemment" }}</p>
+<p class="pal-group">{{ _("Fiches") if q.strip() else _("Ajoutées récemment") }}</p>
 {% for it in items %}{% set thumb = it.thumbs[1] if it.thumbs|length > 1 else (it.thumbs[0] if it.thumbs else None) %}
 <a class="opt" role="option" href="/f/{{ it.id }}" data-item="{{ it.id }}">
   <span class="pal-thumb">{% if thumb %}<img src="/media/{{ thumb }}" alt="" loading="lazy">{% endif %}</span>
@@ -9,9 +9,9 @@
 {% endfor %}
 {% endif %}
 {% if actions %}
-<p class="pal-group">Actions</p>
+<p class="pal-group">{{ _("Actions") }}</p>
 {% for a in actions %}
 <a class="opt" role="option" href="{{ a.href or '#' }}" data-action="{{ a.id }}">{{ icon(a.icon) }}<span class="pal-title">{{ a.label }}</span></a>
 {% endfor %}
 {% endif %}
-{% if not items and not actions %}<p class="pal-empty">Rien ne correspond à « {{ q }} ».</p>{% endif %}
+{% if not items and not actions %}<p class="pal-empty">{{ _("Rien ne correspond à « %(q)s ».", q=q) }}</p>{% endif %}

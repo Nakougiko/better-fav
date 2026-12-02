@@ -1,42 +1,42 @@
 {% set u = usage_status() %}{% set st = storage_status() %}{% set c = queue_status().counts %}
 <div class="usage-page">
   <div class="tiles">
-    <div class="tile"><span class="tile-label">Fiches prêtes</span><span class="tile-value">{{ c.get("done", 0) }}</span></div>
-    <div class="tile"><span class="tile-label">Coût de l'IA ce mois-ci</span><span class="tile-value">{{ u.month_cost }}</span><span class="tile-sub">estimé</span></div>
-    <div class="tile"><span class="tile-label">Coût de l'IA, au total</span><span class="tile-value">{{ u.total_cost }}</span><span class="tile-sub">{{ u.per_item }} par fiche en moyenne</span></div>
-    <div class="tile"><span class="tile-label">Espace des vidéos</span><span class="tile-value">{{ st.usage.videos|size }}</span>
-      <span class="tile-sub">{% if st.quota %}sur {{ st.usage.quota|size }}{% else %}sans limite{% endif %}</span></div>
+    <div class="tile"><span class="tile-label">{{ _("Fiches prêtes") }}</span><span class="tile-value">{{ c.get("done", 0) }}</span></div>
+    <div class="tile"><span class="tile-label">{{ _("Coût de l'IA ce mois-ci") }}</span><span class="tile-value">{{ u.month_cost }}</span><span class="tile-sub">{{ _("estimé") }}</span></div>
+    <div class="tile"><span class="tile-label">{{ _("Coût de l'IA, au total") }}</span><span class="tile-value">{{ u.total_cost }}</span><span class="tile-sub">{{ _("%(c)s par fiche en moyenne", c=u.per_item) }}</span></div>
+    <div class="tile"><span class="tile-label">{{ _("Espace des vidéos") }}</span><span class="tile-value">{{ st.usage.videos|size }}</span>
+      <span class="tile-sub">{% if st.quota %}{{ _("sur %(q)s", q=st.usage.quota|size) }}{% else %}{{ _("sans limite") }}{% endif %}</span></div>
   </div>
 
   <section class="set-card">
-    <h3>Fiches ajoutées, par semaine</h3>
-    <p class="note">{{ u.week_total }} sur les 8 dernières semaines.</p>
+    <h3>{{ _("Fiches ajoutées, par semaine") }}</h3>
+    <p class="note">{{ _("%(n)s sur les 8 dernières semaines.", n=u.week_total) }}</p>
     {% include "_bars_weeks.html" %}
   </section>
 
   <section class="set-card">
-    <h3>Coût des résumés, par mois d'ajout</h3>
+    <h3>{{ _("Coût des résumés, par mois d'ajout") }}</h3>
     {% if u.months %}
-    <p class="note">{{ u.total_cost }} au total, d'après ce que l'IA a lu et écrit pour chaque fiche et le prix du modèle (onglet Résumés, « Prix du modèle »).
-      {% if u.estimated %}{{ u.estimated }} fiches résumées avant que Better Fav compte cela sont estimées d'après la moyenne des {{ u.measured }} autres (≈).{% endif %}</p>
-    <div class="hbars" role="table" aria-label="Coût des résumés par mois">
+    <p class="note">{{ _("%(c)s au total, d'après ce que l'IA a lu et écrit pour chaque fiche et le prix du modèle (onglet Résumés, « Prix du modèle »).", c=u.total_cost) }}
+      {% if u.estimated %}{{ _("%(n)s fiches résumées avant que Better Fav compte cela sont estimées d'après la moyenne des %(m)s autres (≈).", n=u.estimated, m=u.measured) }}{% endif %}</p>
+    <div class="hbars" role="table" aria-label="{{ _('Coût des résumés par mois') }}">
       {% for m in u.months %}
       <div class="hbar" role="row">
         <span class="hbar-label" role="rowheader">{{ m.label }}</span>
-        <span class="hbar-track" role="cell" title="{{ m.label }} : {{ u.money(m.cost) }} pour {{ m.n }} fiche{{ 's' if m.n > 1 }}">
+        <span class="hbar-track" role="cell" title="{{ ngettext('%(label)s : %(cost)s pour %(num)s fiche', '%(label)s : %(cost)s pour %(num)s fiches', m.n, label=m.label, cost=u.money(m.cost)) }}">
           <span class="hbar-fill" style="width: {{ (100 * m.cost / u.max_cost)|round(1) }}%"></span></span>
         <span class="hbar-value" role="cell">{{ "≈ " if m.estimated }}{{ u.money(m.cost) }}</span>
       </div>
       {% endfor %}
     </div>
-    {% else %}<p class="note">Aucun résumé pour l'instant.</p>{% endif %}
-    {% if u.exact_since %}<p class="note">Depuis le {{ u.exact_since }}, chaque appel à l'IA est compté exactement (résumés, doublons, nouveaux résumés) : {{ u.exact }}. La facture de ton fournisseur reste la référence.</p>{% endif %}
+    {% else %}<p class="note">{{ _("Aucun résumé pour l'instant.") }}</p>{% endif %}
+    {% if u.exact_since %}<p class="note">{{ _("Depuis le %(d)s, chaque appel à l'IA est compté exactement (résumés, doublons, nouveaux résumés) : %(c)s. La facture de ton fournisseur reste la référence.", d=u.exact_since, c=u.exact) }}</p>{% endif %}
   </section>
 
   <section class="set-card">
-    <h3>Espace</h3>
+    <h3>{{ _("Espace") }}</h3>
     {% set q = st.usage.quota %}
-    <p class="note"><strong>{{ st.usage.videos|size }}</strong> de vidéos ({{ st.usage.count }}){% if st.quota %} sur {{ q|size }} autorisés{% endif %}, plus {{ st.usage.images|size }} d'images. Les règles se changent dans l'onglet Vidéos.</p>
-    {% if st.quota %}<div class="bar" role="img" aria-label="{{ (100 * st.usage.videos / q)|round|int }} % de l'espace autorisé"><span style="width: {{ [100, 100 * st.usage.videos / q]|min }}%"></span></div>{% endif %}
+    <p class="note">{{ _("<strong>%(size)s</strong> de vidéos (%(n)s)", size=st.usage.videos|size, n=st.usage.count)|safe }}{% if st.quota %}{{ _(" sur %(q)s autorisés", q=q|size) }}{% endif %}{{ _(", plus %(i)s d'images.", i=st.usage.images|size) }} {{ _("Les règles se changent dans l'onglet Vidéos.") }}</p>
+    {% if st.quota %}<div class="bar" role="img" aria-label="{{ _("%(n)s %% de l'espace autorisé", n=(100 * st.usage.videos / q)|round|int) }}"><span style="width: {{ [100, 100 * st.usage.videos / q]|min }}%"></span></div>{% endif %}
   </section>
 </div>

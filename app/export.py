@@ -18,6 +18,7 @@ from starlette.background import BackgroundTask
 
 from . import db
 from .config import settings
+from .i18n import _
 
 log = logging.getLogger(__name__)
 router = APIRouter()
@@ -68,14 +69,14 @@ def to_markdown(it: dict) -> str:
     if it["summary"]:
         lines += [it["summary"], ""]
     if it["key_points"]:
-        lines += ["## Points clés", ""] + [f"- {p}" for p in it["key_points"]] + [""]
+        lines += ["## " + _("Points clés"), ""] + [f"- {p}" for p in it["key_points"]] + [""]
     if it["notes"]:
-        lines += ["## Mes notes", "", it["notes"], ""]
-    lines += [f"[Voir l'original]({it['url']})", ""]
+        lines += ["## " + _("Mes notes"), "", it["notes"], ""]
+    lines += [f"[{_('Voir l’original')}]({it['url']})", ""]
     if it["screen_text"]:
-        lines += ["## Texte à l'écran", "", it["screen_text"], ""]
+        lines += ["## " + _("Texte à l'écran"), "", it["screen_text"], ""]
     if it["transcript"]:
-        lines += ["## Transcription", "", it["transcript"], ""]
+        lines += ["## " + _("Transcription"), "", it["transcript"], ""]
     return "\n".join(lines)
 
 

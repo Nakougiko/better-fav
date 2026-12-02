@@ -1,36 +1,36 @@
 {% set token = config.api_token %}{% set base = request.base_url|string|trim("/") %}
 <div id="set-devices" class="stack">
-  <h3>Ta clé de connexion</h3>
-  <p>Le raccourci iPhone et les assistants IA s'identifient avec cette clé. Garde-la pour toi, comme un mot de passe.</p>
+  <h3>{{ _("Ta clé de connexion") }}</h3>
+  <p>{{ _("Le raccourci iPhone et les assistants IA s'identifient avec cette clé. Garde-la pour toi, comme un mot de passe.") }}</p>
   {% if token %}
   <div class="key-row">
-    <input id="api-token" type="password" value="{{ token }}" readonly aria-label="Clé de connexion">
-    <button type="button" class="icon" onclick="toggleKey(this)" aria-label="Afficher la clé" title="Afficher">{{ icon("eye", 16) }}</button>
-    <button type="button" data-copy="#api-token">{{ icon("copy", 16) }}Copier</button>
+    <input id="api-token" type="password" value="{{ token }}" readonly aria-label="{{ _('Clé de connexion') }}">
+    <button type="button" class="icon" onclick="toggleKey(this)" aria-label="{{ _('Afficher la clé') }}" title="{{ _('Afficher') }}">{{ icon("eye", 16) }}</button>
+    <button type="button" data-copy="#api-token">{{ icon("copy", 16) }}{{ _("Copier") }}</button>
   </div>
   {% else %}
-  <p class="flash error">Pas encore de clé : le raccourci et les assistants IA ne peuvent pas se connecter.</p>
+  <p class="flash error">{{ _("Pas encore de clé : le raccourci et les assistants IA ne peuvent pas se connecter.") }}</p>
   {% endif %}
   <form hx-post="/reglages/jeton" hx-target="#set-devices" hx-swap="outerHTML"
-        {% if token %}hx-confirm="Créer une nouvelle clé ? Le raccourci iPhone et les assistants IA devront utiliser la nouvelle." data-confirm-label="Nouvelle clé"{% endif %}>
+        {% if token %}hx-confirm="{{ _('Créer une nouvelle clé ? Le raccourci iPhone et les assistants IA devront utiliser la nouvelle.') }}" data-confirm-label="{{ _('Nouvelle clé') }}"{% endif %}>
     {% if next_step %}<input type="hidden" name="next_step" value="{{ next_step }}">{% endif %}
-    <button class="{{ 'ghost' if token else 'primary' }}">{% if token %}Créer une nouvelle clé{% else %}Créer ma clé{% endif %}</button>
-    {% if new_token %}<span class="flash ok">Nouvelle clé créée.</span>{% endif %}
+    <button class="{{ 'ghost' if token else 'primary' }}">{% if token %}{{ _("Créer une nouvelle clé") }}{% else %}{{ _("Créer ma clé") }}{% endif %}</button>
+    {% if new_token %}<span class="flash ok">{{ _("Nouvelle clé créée.") }}</span>{% endif %}
   </form>
 
-  <h3>Partager depuis l'iPhone ou l'iPad</h3>
-  <p>Ajoute Better Fav au menu « Partager » de TikTok, Instagram et des autres apps.</p>
+  <h3>{{ _("Partager depuis l'iPhone ou l'iPad") }}</h3>
+  <p>{{ _("Ajoute Better Fav au menu « Partager » de TikTok, Instagram et des autres apps.") }}</p>
   <ol class="steps">
-    <li>Sur l'iPhone, ouvre <a href="https://www.icloud.com/shortcuts/c4b4243f82914a649f6630be7b6aaec8" target="_blank" rel="noopener">le raccourci Better Fav</a> et touche « Obtenir le raccourci ».</li>
-    <li>Dans l'app Raccourcis, ouvre-le et remplace :
-      <span class="kv"><code>https://your-server.example</code> par <code id="base-url">{{ base }}</code> <button type="button" class="ghost small" data-copy="#base-url">{{ icon("copy", 14) }}Copier</button></span>
-      <span class="kv"><code>YOUR-TOKEN</code> par ta clé (bouton « Copier » ci-dessus).</span></li>
-    <li>Dans TikTok : Partager, puis Better Fav. Une notification confirme l'ajout.</li>
+    <li>{{ _("Sur l'iPhone, ouvre %(link)s et touche « Obtenir le raccourci ».", link=('<a href="https://www.icloud.com/shortcuts/c4b4243f82914a649f6630be7b6aaec8" target="_blank" rel="noopener">' ~ _("le raccourci Better Fav")|e ~ '</a>')|safe) }}</li>
+    <li>{{ _("Dans l'app Raccourcis, ouvre-le et remplace :") }}
+      <span class="kv"><code>https://your-server.example</code> {{ _("par") }} <code id="base-url">{{ base }}</code> <button type="button" class="ghost small" data-copy="#base-url">{{ icon("copy", 14) }}{{ _("Copier") }}</button></span>
+      <span class="kv"><code>YOUR-TOKEN</code> {{ _("par ta clé (bouton « Copier » ci-dessus).") }}</span></li>
+    <li>{{ _("Dans TikTok : Partager, puis Better Fav. Une notification confirme l'ajout.") }}</li>
   </ol>
-  <p class="note"><a href="https://github.com/Nakougiko/better-fav/blob/main/docs/ios-shortcut.fr.md" target="_blank" rel="noopener">Guide pas à pas avec captures</a></p>
+  <p class="note"><a href="https://github.com/Nakougiko/better-fav/blob/main/docs/{{ 'ios-shortcut.fr.md' if lang() == 'fr' else 'ios-shortcut.md' }}" target="_blank" rel="noopener">{{ _("Guide pas à pas avec captures") }}</a></p>
 
   {% if next_step %}
-  <p class="note">Tu pourras aussi relier un assistant IA (Claude, Cursor…) plus tard, dans Réglages, onglet « Assistant IA ».</p>
-  <div class="actions"><button class="primary" hx-post="/bienvenue/fin">Terminer</button></div>
+  <p class="note">{{ _("Tu pourras aussi relier un assistant IA (Claude, Cursor…) plus tard, dans Réglages, onglet « Assistant IA ».") }}</p>
+  <div class="actions"><button class="primary" hx-post="/bienvenue/fin">{{ _("Terminer") }}</button></div>
   {% endif %}
 </div>

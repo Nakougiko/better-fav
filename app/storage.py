@@ -13,16 +13,17 @@ from pathlib import Path
 
 from . import db
 from .config import settings
+from .i18n import N_
 
 log = logging.getLogger(__name__)
 
 MODES = ("light", "compatible", "original", "none")
 # Why a video was removed (shown on the item page).
 REASONS = {
-    "archive": "à l'archivage de la fiche",
-    "retention": "après la durée de conservation",
-    "quota": "pour respecter le quota d'espace",
-    "none": "le réglage « ne pas garder les vidéos » était actif",
+    "archive": N_("à l'archivage de la fiche"),
+    "retention": N_("après la durée de conservation"),
+    "quota": N_("pour respecter le quota d'espace"),
+    "none": N_("le réglage « ne pas garder les vidéos » était actif"),
 }
 
 
@@ -165,7 +166,7 @@ def recover(item_id: int) -> None:
     from . import pipeline  # late import: pipeline imports this module
     it = db.get(item_id)
     if it is None:
-        raise ValueError("Cette fiche n'existe plus")
+        raise ValueError(N_("Cette fiche n'existe plus"))
     mode = storage_mode() if storage_mode() != "none" else "light"
     dest = settings.media_dir / str(item_id)
     tmp = dest / "recover"
@@ -173,7 +174,7 @@ def recover(item_id: int) -> None:
     try:
         _, video = pipeline.download(it["url"], tmp, mode)
         if video is None:
-            raise ValueError("Ce post ne contient pas de vidéo (photos seulement)")
+            raise ValueError(N_("Ce post ne contient pas de vidéo (photos seulement)"))
         final = dest / "video.mp4"
         video.replace(final)
     finally:

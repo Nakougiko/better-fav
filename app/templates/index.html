@@ -4,27 +4,27 @@
 {% macro theme_link(t, n) %}<li><a href="/?{{ f.query(theme='' if t == f.theme else t, q='') }}" {% if t == f.theme %}aria-current="true"{% endif %}>
   <span class="dot" style="background: {{ t|theme_color }}"></span><span class="label">{{ t }}</span><span class="n">{{ n }}</span></a></li>{% endmacro %}
 {% block body %}
-<a class="skip-link" href="#list">Aller aux fiches</a>
+<a class="skip-link" href="#list">{{ _("Aller aux fiches") }}</a>
 <div class="app">
 
   <aside class="side">
     <div class="side-top">
       <a class="brand" href="/"><svg viewBox="0 0 32 32" width="22" height="22" aria-hidden="true"><rect x="9" y="2" width="14" height="28" rx="3" fill="var(--accent)"/><rect x="12" y="13" width="8" height="4" fill="var(--marker)"/></svg>Better Fav</a>
-      <button class="icon add-mini" type="button" onclick="openAdd()" aria-label="Ajouter un lien">{{ icon("plus") }}</button>
+      <button class="icon add-mini" type="button" onclick="openAdd()" aria-label="{{ _('Ajouter un lien') }}">{{ icon("plus") }}</button>
       <button class="icon-btn filters-toggle" type="button" aria-expanded="false"
-              aria-controls="filters" onclick="toggleFilters(this)">Filtres
-        {%- set nw = new_items()|length %}{% if nw %} <b class="wait-badge" title="{{ nw }} en attente d'analyse">{{ nw }}</b>{% endif %}</button>
+              aria-controls="filters" onclick="toggleFilters(this)">{{ _("Filtres") }}
+        {%- set nw = new_items()|length %}{% if nw %} <b class="wait-badge" title="{{ _("%(n)s en attente d'analyse", n=nw) }}">{{ nw }}</b>{% endif %}</button>
     </div>
 
-    <button class="primary add-big" type="button" onclick="openAdd()">{{ icon("plus", 16) }}Ajouter un lien</button>
+    <button class="primary add-big" type="button" onclick="openAdd()">{{ icon("plus", 16) }}{{ _("Ajouter un lien") }}</button>
 
     <form class="search" role="search" action="/" hx-get="/items" hx-target="#list"
           hx-trigger="input changed delay:250ms from:input[name=q], search from:input[name=q], submit">
       <span class="search-field">
         {{ icon("search", 16) }}
-        <input type="search" name="q" value="{{ f.q }}" placeholder="Chercher…"
-               aria-label="Chercher" autocomplete="off">
-        <button type="button" class="kbd-btn" onclick="openPalette()" aria-label="Ouvrir la palette de commandes"><kbd class="mod-k">Ctrl K</kbd></button>
+        <input type="search" name="q" value="{{ f.q }}" placeholder="{{ _('Chercher…') }}"
+               aria-label="{{ _('Chercher') }}" autocomplete="off">
+        <button type="button" class="kbd-btn" onclick="openPalette()" aria-label="{{ _('Ouvrir la palette de commandes') }}"><kbd class="mod-k">Ctrl K</kbd></button>
       </span>
       <input type="hidden" name="view" value="{{ f.view }}">
       <input type="hidden" name="theme" value="{{ f.theme }}">
@@ -33,8 +33,8 @@
     </form>
 
     {# Phone: the filters as a row of chips that scrolls sideways. #}
-    <nav class="chips" aria-label="Filtres rapides" hx-boost="true">
-      {% for v, label in [("all", "Tout"), ("starred", "Favoris"), ("triage", "À trier"), ("archived", "Archives")] %}
+    <nav class="chips" aria-label="{{ _('Filtres rapides') }}" hx-boost="true">
+      {% for v, label in [("all", _("Tout")), ("starred", _("Favoris")), ("triage", _("À trier")), ("archived", _("Archives"))] %}
       <a href="/?{{ f.query(view=v, theme='', collection='', q='') }}"
          {% if f.view == v and not f.theme and not f.collection %}aria-current="page"{% endif %}>
         {%- if v == "starred" %}{{ icon("star", 15) }}{% endif %}{{ label }}
@@ -50,33 +50,33 @@
 
     <nav class="filters" id="filters" hx-boost="true">
       <ul class="views">
-        {% for v, label, ico in [("all", "Bibliothèque", "library"), ("starred", "Favoris", "star"), ("triage", "À trier", "inbox"), ("archived", "Archives", "archive")] %}
+        {% for v, label, ico in [("all", _("Bibliothèque"), "library"), ("starred", _("Favoris"), "star"), ("triage", _("À trier"), "inbox"), ("archived", _("Archives"), "archive")] %}
         <li><a href="/?{{ f.query(view=v, theme='', collection='') }}"
                {% if f.view == v and not f.theme and not f.collection %}aria-current="page"{% endif %}>
           {{ icon(ico) }}<span>{{ label }}</span><span class="n">{{ views[v] }}</span></a></li>
         {% endfor %}
         {% if views.trash or f.view == "trash" %}
-        <li><a href="/?view=trash" {% if f.view == "trash" %}aria-current="page"{% endif %}>{{ icon("trash") }}<span>Corbeille</span><span class="n">{{ views.trash }}</span></a></li>
+        <li><a href="/?view=trash" {% if f.view == "trash" %}aria-current="page"{% endif %}>{{ icon("trash") }}<span>{{ _("Corbeille") }}</span><span class="n">{{ views.trash }}</span></a></li>
         {% endif %}
       </ul>
 
       {% if themes %}
       <details class="side-group" data-fold="themes" open>
-        <summary><span>Thèmes</span>{{ icon("chevron-down", 14) }}</summary>
+        <summary><span>{{ _("Thèmes") }}</span>{{ icon("chevron-down", 14) }}</summary>
         <ul class="themes">{% for t, n in themes[:8] %}{{ theme_link(t, n) }}{% endfor %}</ul>
         {% if themes|length > 8 %}
         <details class="more-themes"{% if f.theme in themes[8:]|map(attribute=0)|list %} open{% endif %}>
-          <summary>Voir les {{ themes|length - 8 }} autres</summary>
+          <summary>{{ _("Voir les %(n)s autres", n=themes|length - 8) }}</summary>
           <ul class="themes">{% for t, n in themes[8:] %}{{ theme_link(t, n) }}{% endfor %}</ul>
         </details>
         {% endif %}
-        <a class="side-manage" href="/reglages#themes">Gérer les thèmes</a>
+        <a class="side-manage" href="/reglages#themes">{{ _("Gérer les thèmes") }}</a>
       </details>
       {% endif %}
 
       {% if collections %}
       <details class="side-group" data-fold="collections" open>
-        <summary><span>Collections</span>{{ icon("chevron-down", 14) }}</summary>
+        <summary><span>{{ _("Collections") }}</span>{{ icon("chevron-down", 14) }}</summary>
         <ul>
           {% for c, n in collections %}
           <li><a href="/?{{ f.query(collection='' if c == f.collection else c, q='') }}"
@@ -89,40 +89,40 @@
 
     <div class="side-foot">
       {% if auth_mode() == "open" %}
-      <p class="open-warning">Accès ouvert : toute personne qui joint ce serveur peut voir et modifier ta bibliothèque. <a href="/reglages#acces">Protéger</a></p>
+      <p class="open-warning">{{ _("Accès ouvert : toute personne qui joint ce serveur peut voir et modifier ta bibliothèque.") }} <a href="/reglages#acces">{{ _("Protéger") }}</a></p>
       {% endif %}
       <div class="foot-row">
-        <button type="button" class="foot-status" popovertarget="queue-pop" aria-label="File d'analyse">
+        <button type="button" class="foot-status" popovertarget="queue-pop" aria-label="{{ _("File d'analyse") }}">
           <span class="foot-line" hx-get="/status?short=1" hx-trigger="every 15s, queue-changed from:body" hx-swap="innerHTML">{% include "_status_short.html" %}</span>
           {{ icon("chevron-up", 14) }}</button>
         <div class="menu queue-pop" popover id="queue-pop">{% include "_queue.html" %}</div>
       </div>
-      <button type="button" class="account-btn" popovertarget="account-menu" aria-label="Menu du compte">
+      <button type="button" class="account-btn" popovertarget="account-menu" aria-label="{{ _('Menu du compte') }}">
         <svg viewBox="0 0 32 32" width="20" height="20" aria-hidden="true"><rect x="9" y="2" width="14" height="28" rx="3" fill="var(--accent)"/><rect x="12" y="13" width="8" height="4" fill="var(--marker)"/></svg>
-        <span class="account-name">Ma bibliothèque</span>{{ icon("chevron-up", 16) }}</button>
+        <span class="account-name">{{ _("Ma bibliothèque") }}</span>{{ icon("chevron-up", 16) }}</button>
       <div class="menu account-menu" popover id="account-menu">
-        <a href="/reglages">{{ icon("settings", 16) }}Réglages</a>
-        <a href="/reglages#utilisation">{{ icon("chart", 16) }}Utilisation</a>
-        <a href="/reglages#import">{{ icon("download", 16) }}Importer</a>
-        <button type="button" onclick="cycleTheme(true)">{{ icon("moon", 16) }}Thème : <span class="theme-label">automatique</span></button>
-        <button type="button" onclick="openHelp()">{{ icon("keyboard", 16) }}Raccourcis clavier</button>
+        <a href="/reglages">{{ icon("settings", 16) }}{{ _("Réglages") }}</a>
+        <a href="/reglages#utilisation">{{ icon("chart", 16) }}{{ _("Utilisation") }}</a>
+        <a href="/reglages#import">{{ icon("download", 16) }}{{ _("Importer") }}</a>
+        <button type="button" onclick="cycleTheme(true)">{{ icon("moon", 16) }}{{ _("Thème :") }} <span class="theme-label">{{ _("automatique") }}</span></button>
+        <button type="button" onclick="openHelp()">{{ icon("keyboard", 16) }}{{ _("Raccourcis clavier") }}</button>
         <hr>
-        <a href="https://github.com/Nakougiko/better-fav#readme" target="_blank" rel="noopener">{{ icon("help", 16) }}Aide et documentation</a>
-        <a href="https://github.com/Nakougiko/better-fav/commits/main" target="_blank" rel="noopener">{{ icon("gift", 16) }}Nouveautés</a>
+        <a href="https://github.com/Nakougiko/better-fav#readme" target="_blank" rel="noopener">{{ icon("help", 16) }}{{ _("Aide et documentation") }}</a>
+        <a href="https://github.com/Nakougiko/better-fav/commits/main" target="_blank" rel="noopener">{{ icon("gift", 16) }}{{ _("Nouveautés") }}</a>
         {% if auth_mode() == "password" %}
         <hr>
-        <form method="post" action="/logout"><button>{{ icon("logout", 16) }}Se déconnecter</button></form>
+        <form method="post" action="/logout"><button>{{ icon("logout", 16) }}{{ _("Se déconnecter") }}</button></form>
         {% endif %}
         <p class="menu-foot">Better Fav {{ app_version }}</p>
       </div>
     </div>
   </aside>
 
-  <section class="list" aria-label="Fiches">
+  <section class="list" aria-label="{{ _('Fiches') }}">
     <div id="list">{% include "_list.html" %}</div>
   </section>
 
-  <section class="detail" id="detail" aria-label="Fiche">
+  <section class="detail" id="detail" aria-label="{{ _('Fiche') }}">
     {% if current %}{% with it = current %}{% include "_detail.html" %}{% endwith %}
     {% else %}{% include "_home.html" %}{% endif %}
   </section>
@@ -131,58 +131,58 @@
 </div>
 
 {# Selection mode: what to do with the checked fiches. "Annuler" in the toast undoes it. #}
-<div class="bulk-bar" id="bulk-bar" role="toolbar" aria-label="Actions sur la sélection" hidden>
-  <span class="bulk-n"><b id="bulk-n">0</b> <span id="bulk-word">sélectionnée</span></span>
-  <button type="button" class="ghost" onclick="selectAll()">Tout</button>
+<div class="bulk-bar" id="bulk-bar" role="toolbar" aria-label="{{ _('Actions sur la sélection') }}" hidden>
+  <span class="bulk-n"><b id="bulk-n">0</b> <span id="bulk-word">{{ _("sélectionnée") }}</span></span>
+  <button type="button" class="ghost" onclick="selectAll()">{{ _("Tout") }}</button>
   {% if f.view == "trash" %}
-  <button type="button" data-needs aria-label="Restaurer" title="Restaurer" onclick="bulk('restore')">{{ icon("refresh", 16) }}<span class="bl">Restaurer</span></button>
+  <button type="button" data-needs aria-label="{{ _('Restaurer') }}" title="{{ _('Restaurer') }}" onclick="bulk('restore')">{{ icon("refresh", 16) }}<span class="bl">{{ _("Restaurer") }}</span></button>
   {% else %}
-  <button type="button" data-needs aria-label="Favori" title="Favori" onclick="bulk('star')">{{ icon("star", 16) }}<span class="bl">Favori</span></button>
+  <button type="button" data-needs aria-label="{{ _('Favori') }}" title="{{ _('Favori') }}" onclick="bulk('star')">{{ icon("star", 16) }}<span class="bl">{{ _("Favori") }}</span></button>
   {% if f.view == "archived" %}
-  <button type="button" data-needs aria-label="Désarchiver" title="Désarchiver" onclick="bulk('unarchive')">{{ icon("unarchive", 16) }}<span class="bl">Désarchiver</span></button>
+  <button type="button" data-needs aria-label="{{ _('Désarchiver') }}" title="{{ _('Désarchiver') }}" onclick="bulk('unarchive')">{{ icon("unarchive", 16) }}<span class="bl">{{ _("Désarchiver") }}</span></button>
   {% else %}
-  <button type="button" data-needs aria-label="Archiver" title="Archiver" onclick="bulk('archive')">{{ icon("archive", 16) }}<span class="bl">Archiver</span></button>
+  <button type="button" data-needs aria-label="{{ _('Archiver') }}" title="{{ _('Archiver') }}" onclick="bulk('archive')">{{ icon("archive", 16) }}<span class="bl">{{ _("Archiver") }}</span></button>
   {% endif %}
-  <button type="button" data-needs aria-label="Thème" title="Thème" popovertarget="bulk-theme">{{ icon("layers", 16) }}<span class="bl">Thème</span></button>
-  <button type="button" data-needs aria-label="Collection" title="Collection" popovertarget="bulk-collection">{{ icon("folder", 16) }}<span class="bl">Collection</span></button>
-  <button type="button" data-needs aria-label="Corbeille" title="Corbeille" class="danger-text" onclick="bulk('trash')">{{ icon("trash", 16) }}<span class="bl">Corbeille</span></button>
+  <button type="button" data-needs aria-label="{{ _('Thème') }}" title="{{ _('Thème') }}" popovertarget="bulk-theme">{{ icon("layers", 16) }}<span class="bl">{{ _("Thème") }}</span></button>
+  <button type="button" data-needs aria-label="{{ _('Collection') }}" title="{{ _('Collection') }}" popovertarget="bulk-collection">{{ icon("folder", 16) }}<span class="bl">{{ _("Collection") }}</span></button>
+  <button type="button" data-needs aria-label="{{ _('Corbeille') }}" title="{{ _('Corbeille') }}" class="danger-text" onclick="bulk('trash')">{{ icon("trash", 16) }}<span class="bl">{{ _("Corbeille") }}</span></button>
   {% endif %}
-  <button type="button" class="icon" onclick="setSelecting(false)" aria-label="Quitter la sélection" title="Quitter (Échap)">{{ icon("x", 18) }}</button>
+  <button type="button" class="icon" onclick="setSelecting(false)" aria-label="{{ _('Quitter la sélection') }}" title="{{ _('Quitter (Échap)') }}">{{ icon("x", 18) }}</button>
 </div>
 <div class="menu bulk-menu" popover id="bulk-theme">
   <form onsubmit="bulk('theme', this.v.value); this.closest('[popover]').hidePopover(); return false">
-    <label>Ranger dans le thème<input name="v" list="bulk-themes" required maxlength="40" autocomplete="off"></label>
+    <label>{{ _("Ranger dans le thème") }}<input name="v" list="bulk-themes" required maxlength="40" autocomplete="off"></label>
     <datalist id="bulk-themes">{% for t, n in themes %}<option value="{{ t }}">{% endfor %}</datalist>
-    <button class="primary">Ranger</button>
+    <button class="primary">{{ _("Ranger") }}</button>
   </form>
 </div>
 <div class="menu bulk-menu" popover id="bulk-collection">
   <form onsubmit="bulk('collection', this.v.value); this.closest('[popover]').hidePopover(); return false">
-    <label>Ajouter à la collection<input name="v" list="bulk-collections" required maxlength="60" autocomplete="off"></label>
+    <label>{{ _("Ajouter à la collection") }}<input name="v" list="bulk-collections" required maxlength="60" autocomplete="off"></label>
     <datalist id="bulk-collections">{% for c, n in collections %}<option value="{{ c }}">{% endfor %}</datalist>
-    <button class="primary">Ajouter</button>
+    <button class="primary">{{ _("Ajouter") }}</button>
   </form>
 </div>
 <div id="bulk-sink" hidden></div>
 
-<nav class="tabbar" aria-label="Navigation">
-  <a href="/" {% if f.view == "all" and not f.theme and not f.collection and not f.q %}aria-current="page"{% endif %}>{{ icon("library", 22) }}<span>Bibliothèque</span></a>
-  <button type="button" onclick="openPalette()">{{ icon("search", 22) }}<span>Chercher</span></button>
-  <button type="button" class="tab-add" onclick="openAdd()" aria-label="Ajouter un lien"><span class="plus">{{ icon("plus", 24) }}</span></button>
-  <a href="/?view=triage" {% if f.view == "triage" %}aria-current="page"{% endif %}>{{ icon("inbox", 22) }}<span>À trier</span>
+<nav class="tabbar" aria-label="{{ _('Navigation') }}">
+  <a href="/" {% if f.view == "all" and not f.theme and not f.collection and not f.q %}aria-current="page"{% endif %}>{{ icon("library", 22) }}<span>{{ _("Bibliothèque") }}</span></a>
+  <button type="button" onclick="openPalette()">{{ icon("search", 22) }}<span>{{ _("Chercher") }}</span></button>
+  <button type="button" class="tab-add" onclick="openAdd()" aria-label="{{ _('Ajouter un lien') }}"><span class="plus">{{ icon("plus", 24) }}</span></button>
+  <a href="/?view=triage" {% if f.view == "triage" %}aria-current="page"{% endif %}>{{ icon("inbox", 22) }}<span>{{ _("À trier") }}</span>
     {%- if views.triage %}<b class="tab-badge">{{ views.triage }}</b>{% endif %}</a>
-  <a href="/reglages">{{ icon("settings", 22) }}<span>Réglages</span></a>
+  <a href="/reglages">{{ icon("settings", 22) }}<span>{{ _("Réglages") }}</span></a>
 </nav>
 
 <dialog class="dialog add-dialog" id="add-dialog" aria-labelledby="add-title">
   <form hx-post="/items" hx-target="#add-result" hx-on::before-request="addSent(this)" hx-on::after-swap="addDone(this)">
-    <h2 id="add-title">Ajouter un lien</h2>
-    <p class="note">Une vidéo ou un post (TikTok, Instagram, YouTube…). Il sera analysé selon tes réglages.</p>
-    <input type="url" name="url" required placeholder="https://…" aria-label="Lien à ajouter" autocomplete="off">
+    <h2 id="add-title">{{ _("Ajouter un lien") }}</h2>
+    <p class="note">{{ _("Une vidéo ou un post (TikTok, Instagram, YouTube…). Il sera analysé selon tes réglages.") }}</p>
+    <input type="url" name="url" required placeholder="https://…" aria-label="{{ _('Lien à ajouter') }}" autocomplete="off">
     <div id="add-result" aria-live="polite"></div>
     <div class="dialog-actions">
-      <button type="button" onclick="this.closest('dialog').close()">Fermer</button>
-      <button class="primary">Ajouter</button>
+      <button type="button" onclick="this.closest('dialog').close()">{{ _("Fermer") }}</button>
+      <button class="primary">{{ _("Ajouter") }}</button>
     </div>
   </form>
 </dialog>
@@ -193,28 +193,28 @@
 
 <dialog class="dialog help-dialog" id="help-dialog" aria-labelledby="help-title">
   <form method="dialog">
-    <h2 id="help-title">Raccourcis clavier</h2>
+    <h2 id="help-title">{{ _("Raccourcis clavier") }}</h2>
     <dl class="keys">
-      <dt><kbd class="mod-k">Ctrl K</kbd></dt><dd>Tout chercher et agir (palette)</dd>
-      <dt><kbd>/</kbd></dt><dd>Filtrer la liste</dd>
-      <dt><kbd>j</kbd> <kbd>k</kbd></dt><dd>Fiche suivante, précédente</dd>
-      <dt><kbd>n</kbd></dt><dd>Ajouter un lien</dd>
-      <dt><kbd>s</kbd></dt><dd>Mettre la fiche ouverte en favori (ou l'en retirer)</dd>
-      <dt><kbd>Échap</kbd></dt><dd>Fermer la fiche, la palette ou une fenêtre</dd>
-      <dt><kbd>?</kbd></dt><dd>Cette aide</dd>
+      <dt><kbd class="mod-k">Ctrl K</kbd></dt><dd>{{ _("Tout chercher et agir (palette)") }}</dd>
+      <dt><kbd>/</kbd></dt><dd>{{ _("Filtrer la liste") }}</dd>
+      <dt><kbd>j</kbd> <kbd>k</kbd></dt><dd>{{ _("Fiche suivante, précédente") }}</dd>
+      <dt><kbd>n</kbd></dt><dd>{{ _("Ajouter un lien") }}</dd>
+      <dt><kbd>s</kbd></dt><dd>{{ _("Mettre la fiche ouverte en favori (ou l'en retirer)") }}</dd>
+      <dt><kbd>{{ _("Échap") }}</kbd></dt><dd>{{ _("Fermer la fiche, la palette ou une fenêtre") }}</dd>
+      <dt><kbd>?</kbd></dt><dd>{{ _("Cette aide") }}</dd>
     </dl>
-    <div class="dialog-actions"><button class="primary" value="ok">Fermer</button></div>
+    <div class="dialog-actions"><button class="primary" value="ok">{{ _("Fermer") }}</button></div>
   </form>
 </dialog>
 
-<dialog class="palette" id="palette" aria-label="Palette de commandes">
+<dialog class="palette" id="palette" aria-label="{{ _('Palette de commandes') }}">
   <div class="pal-input">
     {{ icon("search") }}
-    <input type="text" name="q" enterkeyhint="go" placeholder="Chercher une fiche ou une action…" aria-label="Chercher une fiche ou une action"
+    <input type="text" name="q" enterkeyhint="go" placeholder="{{ _('Chercher une fiche ou une action…') }}" aria-label="{{ _('Chercher une fiche ou une action') }}"
            autocomplete="off" hx-get="/palette" hx-trigger="input changed delay:150ms" hx-target="#pal-results">
-    <kbd>Échap</kbd>
+    <kbd>{{ _("Échap") }}</kbd>
   </div>
-  <div id="pal-results" role="listbox" aria-label="Résultats"></div>
-  <div class="pal-foot"><span><kbd>↑</kbd> <kbd>↓</kbd> naviguer</span><span><kbd>Entrée</kbd> ouvrir</span><span class="pal-hint">Recherche par mots et par sens</span></div>
+  <div id="pal-results" role="listbox" aria-label="{{ _('Résultats') }}"></div>
+  <div class="pal-foot"><span><kbd>↑</kbd> <kbd>↓</kbd> {{ _("naviguer") }}</span><span><kbd>{{ _("Entrée") }}</kbd> {{ _("ouvrir") }}</span><span class="pal-hint">{{ _("Recherche par mots et par sens") }}</span></div>
 </dialog>
 {% endblock %}

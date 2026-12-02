@@ -1,11 +1,11 @@
 {% set s = queue_status() %}{% set waiting = s.pending.heavy + s.pending.light %}
-{{ s.counts.get("done", 0) }} fiches{% if s.busy %}, {{ s.busy|length }} en analyse{% endif %}{% if waiting %}, {{ waiting }} en attente{% endif %}{% if s.counts.get("error") %}, {{ s.counts.error }} en erreur{% endif %}
+{{ ngettext("%(num)s fiche", "%(num)s fiches", s.counts.get("done", 0)) }}{% if s.busy %}, {{ _("%(n)s en analyse", n=s.busy|length) }}{% endif %}{% if waiting %}, {{ _("%(n)s en attente", n=waiting) }}{% endif %}{% if s.counts.get("error") %}, {{ _("%(n)s en erreur", n=s.counts.error) }}{% endif %}
 {%- if s.pending.heavy and not s.heavy_now %}
-<br>{% if s.m.mode == "window" %}Analyse prévue entre {{ s.m.start }} et {{ s.m.end }}{% else %}En attente d'un lancement ou d'un PC{% endif %}
+<br>{% if s.m.mode == "window" %}{{ _("Analyse prévue entre %(start)s et %(end)s", start=s.m.start, end=s.m.end) }}{% else %}{{ _("En attente d'un lancement ou d'un PC") }}{% endif %}
 {%- endif %}
 {%- if ai_pause() %}
-<br><a class="trouble" href="/reglages#ia">Résumés en pause : {{ "le crédit IA est épuisé" if ai_pause().why == "credit" else "la clé IA est refusée" }}.</a>
+<br><a class="trouble" href="/reglages#ia">{{ _("Résumés en pause : le crédit IA est épuisé.") if ai_pause().why == "credit" else _("Résumés en pause : la clé IA est refusée.") }}</a>
 {%- endif %}
 {%- if downloader_status().trouble %}
-<br><a class="trouble" href="/reglages#avance">Les derniers téléchargements échouent : le téléchargeur est peut-être à mettre à jour.</a>
+<br><a class="trouble" href="/reglages#avance">{{ _("Les derniers téléchargements échouent : le téléchargeur est peut-être à mettre à jour.") }}</a>
 {%- endif %}

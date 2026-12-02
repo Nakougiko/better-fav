@@ -1,56 +1,56 @@
 <form id="set-advanced" hx-post="/reglages/avance" hx-target="#set-advanced" hx-swap="outerHTML" class="stack"
       data-autosave hx-trigger="change delay:300ms, submit">
   <div class="fields">
-    <label>Adresse de Better Fav sur Internet
-      <input name="public_url" value="{{ config.public_url }}" placeholder="https://fav.exemple.com">
-      <small>Facultatif : si elle est renseignée, l'assistant IA met un lien vers chaque fiche dans ses réponses.</small></label>
-    <label>Fuseau horaire
+    <label>{{ _("Adresse de Better Fav sur Internet") }}
+      <input name="public_url" value="{{ config.public_url }}" placeholder="https://fav.example.com">
+      <small>{{ _("Facultatif : si elle est renseignée, l'assistant IA met un lien vers chaque fiche dans ses réponses.") }}</small></label>
+    <label>{{ _("Fuseau horaire") }}
       <input name="timezone" value="{{ config.timezone }}" placeholder="Europe/Paris">
-      <small>Pour la plage d'analyse (onglet Analyse).</small></label>
+      <small>{{ _("Pour la plage d'analyse (onglet Analyse).") }}</small></label>
   </div>
   {% set d = downloader_status() %}
   <div class="fields">
     <label class="check"><input type="checkbox" name="auto_update" value="true" {{ "checked" if d.auto }}>
-      Rester compatible avec TikTok et Instagram (mises à jour automatiques)</label>
-    <small>Ces sites changent souvent : Better Fav vérifie chaque jour s'il faut mettre à jour ses outils de téléchargement, et redémarre tout seul quand rien n'est en cours.
-      {% if d.pending %}Une mise à jour est prête : redémarrage dès que la file est calme.{% endif %}</small>
+      {{ _("Rester compatible avec TikTok et Instagram (mises à jour automatiques)") }}</label>
+    <small>{{ _("Ces sites changent souvent : Better Fav vérifie chaque jour s'il faut mettre à jour ses outils de téléchargement, et redémarre tout seul quand rien n'est en cours.") }}
+      {% if d.pending %}{{ _("Une mise à jour est prête : redémarrage dès que la file est calme.") }}{% endif %}</small>
   </div>
 
   <details class="tech">
-    <summary>Réglages techniques</summary>
-    <p class="note">Les valeurs par défaut conviennent dans la plupart des cas.</p>
+    <summary>{{ _("Réglages techniques") }}</summary>
+    <p class="note">{{ _("Les valeurs par défaut conviennent dans la plupart des cas.") }}</p>
     <div class="fields">
-      <label>Vidéos analysées en même temps
+      <label>{{ _("Vidéos analysées en même temps") }}
         <input type="number" name="workers" min="1" max="4" value="{{ config.workers }}">
-        <small>Plus de vidéos en parallèle accélère surtout les téléchargements. 2 par défaut.</small></label>
-      <label>Précision de la transcription
+        <small>{{ _("Plus de vidéos en parallèle accélère surtout les téléchargements. 2 par défaut.") }}</small></label>
+      <label>{{ _("Précision de la transcription") }}
         <select name="whisper_model">
-          {% for m, label in [("tiny", "Très rapide, approximative"), ("base", "Rapide"), ("small", "Équilibrée (recommandé)"), ("medium", "Précise, lente"), ("large-v3", "La plus précise, très lente")] %}
+          {% for m, label in [("tiny", _("Très rapide, approximative")), ("base", _("Rapide")), ("small", _("Équilibrée (recommandé)")), ("medium", _("Précise, lente")), ("large-v3", _("La plus précise, très lente"))] %}
           <option value="{{ m }}" {{ "selected" if config.whisper_model == m }}>{{ label }}</option>
           {% endfor %}
         </select>
-        <small>Modèle Whisper utilisé : {{ config.whisper_model }}.</small></label>
-      <label>Images lues par vidéo
+        <small>{{ _("Modèle Whisper utilisé : %(m)s.", m=config.whisper_model) }}</small></label>
+      <label>{{ _("Images lues par vidéo") }}
         <input type="number" name="frames" min="1" max="10" value="{{ config.frames_per_video }}">
-        <small>Elles servent à lire le texte affiché à l'écran. 6 par défaut.</small></label>
-      <label>Recherche par le sens : exigence
+        <small>{{ _("Elles servent à lire le texte affiché à l'écran. 6 par défaut.") }}</small></label>
+      <label>{{ _("Recherche par le sens : exigence") }}
         <input type="number" name="semantic_min" min="0" max="0.9" step="0.05" value="{{ config.semantic_min }}">
-        <small>Plus haut : moins de résultats, mais plus proches. 0,35 par défaut.</small></label>
-      <label>Fiches proches : exigence
+        <small>{{ _("Plus haut : moins de résultats, mais plus proches. %(v)s par défaut.", v=num(0.35, 2)) }}</small></label>
+      <label>{{ _("Fiches proches : exigence") }}
         <input type="number" name="similar_min" min="0.5" max="0.95" step="0.01" value="{{ config.similar_min }}">
-        <small>Plus haut : moins de suggestions, plus sûres. 0,70 par défaut.</small></label>
-      <label>Doublons possibles : exigence
+        <small>{{ _("Plus haut : moins de suggestions, plus sûres. %(v)s par défaut.", v=num(0.70, 2)) }}</small></label>
+      <label>{{ _("Doublons possibles : exigence") }}
         <input type="number" name="duplicate_min" min="0.7" max="0.99" step="0.01" value="{{ config.duplicate_min }}">
-        <small>À partir de cette ressemblance, deux fiches sont proposées comme doublons (jamais regroupées sans ton accord). 0,85 par défaut.</small></label>
+        <small>{{ _("À partir de cette ressemblance, deux fiches sont proposées comme doublons (jamais regroupées sans ton accord). %(v)s par défaut.", v=num(0.85, 2)) }}</small></label>
     </div>
-    <p class="note">Outils de téléchargement : yt-dlp {{ d.versions["yt-dlp"] }}, gallery-dl {{ d.versions["gallery-dl"] }}.{% if d.checked %} Vérifié le {{ d.checked }}.{% endif %}</p>
-    <div class="actions"><button type="button" hx-post="/reglages/maj" hx-target="#set-advanced" hx-swap="outerHTML" hx-disabled-elt="this">Vérifier les mises à jour maintenant</button></div>
+    <p class="note">{{ _("Outils de téléchargement : yt-dlp %(y)s, gallery-dl %(g)s.", y=d.versions["yt-dlp"], g=d.versions["gallery-dl"]) }}{% if d.checked %} {{ _("Vérifié le %(d)s.", d=d.checked) }}{% endif %}</p>
+    <div class="actions"><button type="button" hx-post="/reglages/maj" hx-target="#set-advanced" hx-swap="outerHTML" hx-disabled-elt="this">{{ _("Vérifier les mises à jour maintenant") }}</button></div>
   </details>
   {% if update %}
-    {% if update.failed %}<p class="flash error">Vérification impossible (pas d'accès à Internet ?).</p>
-    {% elif update.installed %}<p class="flash ok">Mise à jour installée : redémarrage dès que la file est calme.</p>
-    {% else %}<p class="flash ok">Tout est à jour.</p>{% endif %}
+    {% if update.failed %}<p class="flash error">{{ _("Vérification impossible (pas d'accès à Internet ?).") }}</p>
+    {% elif update.installed %}<p class="flash ok">{{ _("Mise à jour installée : redémarrage dès que la file est calme.") }}</p>
+    {% else %}<p class="flash ok">{{ _("Tout est à jour.") }}</p>{% endif %}
   {% endif %}
   {% if error %}<p class="flash error">{{ error }}</p>{% endif %}
-  <noscript><button>Enregistrer</button></noscript>
+  <noscript><button>{{ _("Enregistrer") }}</button></noscript>
 </form>

@@ -3,6 +3,23 @@
 All notable changes to Better Fav. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/)
 and the project uses [Semantic Versioning](https://semver.org/).
 
+## [Unreleased]
+
+### Added
+- English interface: from the browser's language, or Settings → Advanced. French stays the
+  source; translations live in `app/locales/`.
+- Settings → Themes: rename, merge and remove themes, with suggestions for themes that look
+  alike (same word, or same meaning).
+- Selection mode: favourite, archive, file under a theme or collection, or trash several
+  items at once, with Undo.
+- Import of Instagram saved posts from the data export (.zip, JSON or HTML), choosing which
+  collections to add.
+- Lighten the videos already kept: each one is downloaded again in its lightest version and
+  replaces the old one only if clearly smaller, one at a time during analysis hours.
+
+### Fixed
+- Tests no longer leave the AI provider set after saving the summary settings.
+
 ## [0.1.0] - 2026-12-02
 
 First public release.

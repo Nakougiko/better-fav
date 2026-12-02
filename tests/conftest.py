@@ -25,6 +25,16 @@ def database():
     db.init()
 
 
+@pytest.fixture(autouse=True)
+def no_llm():
+    """A test that saves the AI settings must not leave them on: the next one would call
+    the provider's API for real."""
+    yield
+    from app import runtime
+    for name in ("llm_provider", "anthropic_api_key", "openai_api_key"):
+        runtime.reset(name)
+
+
 @pytest.fixture(scope="session")
 def app():
     from app.main import app as fastapi_app
@@ -34,7 +44,8 @@ def app():
 @pytest.fixture(scope="session")
 def _running(app):
     # One app start for the whole session: the MCP session manager can only run once.
-    with TestClient(app, follow_redirects=False) as c:
+    # A French browser: French is the interface's source language (English has its own test).
+    with TestClient(app, follow_redirects=False, headers={"Accept-Language": "fr"}) as c:
         yield c
 
 

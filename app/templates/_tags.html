@@ -2,15 +2,15 @@
   {% for t in it[field] %}
   <span class="tag">
     {% if field == "keywords" %}<a href="/?q={{ t|urlencode }}">{{ t }}</a>{% else %}<a href="/?theme={{ t|urlencode }}">{{ t }}</a>{% endif %}
-    <button type="button" class="tag-x" aria-label="Retirer {{ t }}" title="Retirer"
+    <button type="button" class="tag-x" aria-label="{{ _('Retirer %(t)s', t=t) }}" title="{{ _('Retirer') }}"
             hx-post="/items/{{ it.id }}/tags/{{ field }}" hx-vals='{"remove": {{ t|tojson }}}'
             hx-target="#tags-{{ field }}-{{ it.id }}" hx-swap="outerHTML">×</button>
   </span>
   {% endfor %}
   <form class="tag-add" hx-post="/items/{{ it.id }}/tags/{{ field }}"
         hx-target="#tags-{{ field }}-{{ it.id }}" hx-swap="outerHTML">
-    <input name="add" placeholder="{{ 'Ajouter un thème' if field == 'themes' else 'Ajouter un mot-clé' }}"
-           aria-label="{{ 'Ajouter un thème' if field == 'themes' else 'Ajouter un mot-clé' }}"
+    {% set add_label = _("Ajouter un thème") if field == "themes" else _("Ajouter un mot-clé") %}
+    <input name="add" placeholder="{{ add_label }}" aria-label="{{ add_label }}"
            {% if field == "themes" %}list="known-themes"{% endif %} autocomplete="off">
   </form>
 </div>

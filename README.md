@@ -27,8 +27,11 @@ un seul conteneur.
   seule fiche.
 - **Interroge-la depuis ton assistant IA.** Better Fav est un serveur MCP : Claude, Cursor ou
   VS Code peuvent chercher dans tes favoris.
+- **Une bibliothèque qui reste rangée.** Renomme et fusionne les thèmes, agis sur plusieurs
+  fiches à la fois, importe tes « Enregistrés » Instagram et allège les vidéos déjà gardées.
 - **Tes données restent chez toi.** SQLite sur ton disque, export Markdown et JSON,
   sauvegarde quotidienne.
+- **En français ou en anglais**, selon ton navigateur ou **Réglages → Avancé**.
 
 | Une fiche | Sur téléphone |
 | --- | --- |

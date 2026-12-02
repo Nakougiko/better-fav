@@ -2,6 +2,11 @@
 
 const isPhone = () => window.matchMedia("(max-width: 759px)").matches;
 
+// Interface texts in the page's language: window.T (set by the server) maps each French
+// text to its translation; {name} placeholders are filled from `values`.
+const tr = (text, values = {}) =>
+  ((window.T && window.T[text]) || text.split("§")[0]).replace(/\{(\w+)\}/g, (_, k) => values[k] ?? "");
+
 function toggleFilters(btn) {
   const open = document.body.classList.toggle("filters-open");
   btn.setAttribute("aria-expanded", open);
@@ -91,7 +96,7 @@ function toast(text, kind = "ok", undo = "", undoTarget = "") {
   t.append(msg);
   if (undo) {  // a toggle: "Annuler" sends it again and shows the restored detail
     const b = document.createElement("button");
-    b.textContent = "Annuler";
+    b.textContent = tr("Annuler§défaire");
     b.onclick = () => {
       t.remove();
       const id = (undo.match(/\/items\/(\d+)\//) || [])[1];
@@ -124,7 +129,7 @@ function askConfirm(text, label, danger) {
   if (!dlg?.showModal) return Promise.resolve(window.confirm(text));
   dlg.querySelector("#confirm-text").textContent = text;
   const ok = dlg.querySelector("#confirm-ok");
-  ok.textContent = label || "Confirmer";
+  ok.textContent = label || tr("Confirmer");
   ok.className = danger ? "danger-solid" : "primary";
   dlg.returnValue = "";
   dlg.showModal();
@@ -155,7 +160,7 @@ document.addEventListener("click", e => {
 document.addEventListener("htmx:beforeRequest", e => e.detail.elt.closest?.(".menu")?.hidePopover?.());
 
 // Opening an item: a skeleton if the answer takes more than a blink.
-const SKELETON = `<div class="item skeleton" aria-busy="true" aria-label="Chargement">
+const SKELETON = `<div class="item skeleton" aria-busy="true" aria-label="${tr("Chargement")}">
   <div class="sk sk-bar"></div><div class="sk sk-title"></div><div class="sk sk-meta"></div>
   <div class="sk-body"><div class="sk sk-media"></div><div class="sk-lines">
   <div class="sk sk-line"></div><div class="sk sk-line"></div><div class="sk sk-line short"></div>
@@ -174,10 +179,10 @@ const quiet = e => !!e.detail.elt?.matches?.("[hx-trigger*=every]");
 document.addEventListener("htmx:responseError", e => {
   if (quiet(e)) return;
   const s = e.detail.xhr.status;
-  toast(s === 404 ? "Cette fiche n'existe plus." : `Ça n'a pas marché (erreur ${s}).`, "error");
+  toast(s === 404 ? tr("Cette fiche n'existe plus.") : tr("Ça n'a pas marché (erreur {s}).", { s }), "error");
 });
 document.addEventListener("htmx:sendError", e => {
-  if (!quiet(e)) toast("Le serveur ne répond pas : vérifie ta connexion.", "error");
+  if (!quiet(e)) toast(tr("Le serveur ne répond pas : vérifie ta connexion."), "error");
 });
 
 // ---------- Lot 2: add dialog, layout, palette ----------
@@ -380,13 +385,13 @@ document.addEventListener("touchend", () => {
 document.addEventListener("htmx:beforeSwap", e => {
   const form = e.detail.requestConfig?.elt;
   if (!form?.matches?.("form[data-autosave]") || !e.detail.xhr || e.detail.xhr.status >= 400) return;
-  if (e.detail.xhr.responseText.includes("flash error")) toast("Pas enregistré : voir le message dans le formulaire.", "error");
-  else toast("Enregistré.");
+  if (e.detail.xhr.responseText.includes("flash error")) toast(tr("Pas enregistré : voir le message dans le formulaire."), "error");
+  else toast(tr("Enregistré."));
 });
 
 // ---------- Lot 5: theme, help, view transitions ----------
 
-const THEMES = { auto: ["monitor", "automatique"], light: ["sun", "clair"], dark: ["moon", "sombre"] };
+const THEMES = { auto: ["monitor", tr("automatique")], light: ["sun", tr("clair")], dark: ["moon", tr("sombre")] };
 const currentTheme = () => document.documentElement.dataset.theme || "auto";
 function setTheme(t) {
   if (t === "auto") delete document.documentElement.dataset.theme;
@@ -398,14 +403,14 @@ function cycleTheme(say) {
   const order = ["auto", "light", "dark"];
   const next = order[(order.indexOf(currentTheme()) + 1) % 3];
   setTheme(next);
-  if (say) toast(`Thème ${THEMES[next][1]}.`);
+  if (say) toast(tr("Thème {name}.", { name: THEMES[next][1] }));
 }
 // The sidebar button shows the current theme's icon; the settings switch its choice.
 function paintThemeControls() {
   const t = currentTheme();
   document.querySelectorAll(".theme-btn").forEach(b => {
-    b.setAttribute("aria-label", `Thème : ${THEMES[t][1]}`);
-    b.title = `Thème : ${THEMES[t][1]} (cliquer pour changer)`;
+    b.setAttribute("aria-label", tr("Thème : {name}", { name: THEMES[t][1] }));
+    b.title = tr("Thème : {name} (cliquer pour changer)", { name: THEMES[t][1] });
     const tpl = document.querySelector(`.theme-seg [data-theme-pick=${t}] svg`)?.outerHTML;
     if (tpl) b.innerHTML = tpl;
   });
@@ -466,18 +471,18 @@ document.addEventListener("click", e => {
     // The button itself says it worked, for two seconds (plus a toast).
     if (!b.dataset.label) b.dataset.label = b.innerHTML;
     b.classList.add("copied");
-    b.innerHTML = `<svg class="ico" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg>Copié`;
+    b.innerHTML = `<svg class="ico" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg>${tr("Copié")}`;
     clearTimeout(b._t);
     b._t = setTimeout(() => { b.innerHTML = b.dataset.label; b.classList.remove("copied"); }, 2000);
-    toast("Copié dans le presse-papiers.");
-  }, () => toast("Copie impossible : sélectionne le texte et copie-le à la main.", "error"));
+    toast(tr("Copié dans le presse-papiers."));
+  }, () => toast(tr("Copie impossible : sélectionne le texte et copie-le à la main."), "error"));
 });
 
 function toggleKey(btn) {
   const input = document.getElementById("api-token");
   const shown = input.type === "text";
   input.type = shown ? "password" : "text";
-  btn.setAttribute("aria-label", shown ? "Afficher la clé" : "Masquer la clé");
+  btn.setAttribute("aria-label", shown ? tr("Afficher la clé") : tr("Masquer la clé"));
 }
 
 // A row of buttons that shows one panel (the MCP client picker).
@@ -502,7 +507,7 @@ document.addEventListener("htmx:afterSwap", e => {
   const n = Number(q.dataset.n || 0);
   if (n < waitingCount) {
     const k = waitingCount - n;
-    toast(k > 1 ? `${k} fiches sont prêtes.` : "Une fiche est prête.");
+    toast(k > 1 ? tr("{n} fiches sont prêtes.", { n: k }) : tr("Une fiche est prête."));
     if (!document.querySelector(".search input[name=q]")?.value) htmx.ajax("GET", "/items" + location.search, { target: "#list" });
   }
   waitingCount = n;
@@ -572,7 +577,7 @@ function paintPicked() {
   if (!bar) return;
   bar.hidden = !on;
   document.getElementById("bulk-n").textContent = picked.size;
-  document.getElementById("bulk-word").textContent = picked.size > 1 ? "sélectionnées" : "sélectionnée";
+  document.getElementById("bulk-word").textContent = picked.size > 1 ? tr("sélectionnées") : tr("sélectionnée");
   bar.querySelectorAll("[data-needs]").forEach(b => { b.disabled = !picked.size; });
 }
 document.addEventListener("click", e => {

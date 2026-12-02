@@ -2,6 +2,8 @@
 never specific topics. They are the filters of the page, so few and stable is the goal."""
 import unicodedata
 
+from .i18n import N_
+
 MAX_THEMES = 2
 MAX_WORDS = 3  # "Impression 3D" ok, "Bambu Lab A1 mini tips" is a topic, not a theme
 
@@ -62,9 +64,9 @@ def similar_pairs(counts: list[tuple[str, int]], ignored: set[str],
             if pair_key(a, b) in ignored:
                 continue
             if _stem(a) == _stem(b):
-                why = "même mot"
+                why = N_("même mot")
             elif vectors is not None and float(vectors[i] @ vectors[j]) >= min_sim:
-                why = "même sens"
+                why = N_("même sens")
             else:
                 continue
             small, big = (a, b) if n[a] <= n[b] else (b, a)

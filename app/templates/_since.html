@@ -1,9 +1,10 @@
 {# "Since your last visit": what became ready while the viewer was away (in the app only). #}
 {% if ready %}
-<section class="since" aria-label="Depuis ta dernière visite">
+<section class="since" aria-label="{{ _('Depuis ta dernière visite') }}">
   <div class="since-head">
-    <p><strong>Depuis ta dernière visite,</strong> {{ ready|length }}{{ "+" if ready|length == 12 }} fiche{{ "s" if ready|length > 1 }} {{ "sont prêtes" if ready|length > 1 else "est prête" }}.</p>
-    <button type="button" class="icon" onclick="markSeen(true)" aria-label="Masquer" title="Masquer">{{ icon("x", 16) }}</button>
+    {% set n = ready|length %}
+    <p><strong>{{ _("Depuis ta dernière visite,") }}</strong> {{ ngettext("%(num)s fiche est prête.", "%(num)s fiches sont prêtes.", n) if n < 12 else _("12 fiches ou plus sont prêtes.") }}</p>
+    <button type="button" class="icon" onclick="markSeen(true)" aria-label="{{ _('Masquer') }}" title="{{ _('Masquer') }}">{{ icon("x", 16) }}</button>
   </div>
   <div class="since-items">
     {% for it in ready[:8] %}{% set thumb = it.thumbs[1] if it.thumbs|length > 1 else (it.thumbs[0] if it.thumbs else None) %}

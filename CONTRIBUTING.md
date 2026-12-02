@@ -40,7 +40,9 @@ The CI runs both on every pull request.
 ## Guidelines
 
 - The interface is written in French, in plain words: name things by what people do, not by
-  how they are built.
+  how they are built. Every text goes through `_()` or `ngettext()` (see `app/i18n.py`) and
+  gets its English translation in `app/locales/en.json`; `tests/test_i18n.py` fails on a
+  missing one. A new language is a new `app/locales/<code>.json`.
 - A setting only shows its fields when the chosen option uses them.
 - Keep it generic: no addresses, machine names or personal details in code, texts or docs.
 - One topic per pull request, with a short description of what changes for the user.
