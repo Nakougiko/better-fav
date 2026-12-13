@@ -58,6 +58,22 @@ def test_grouping_keeps_only_what_the_duplicate_adds(library):
     assert mcp_server._brief(db.get(a))["said_in_videos"] == 2
 
 
+def test_mcp_similar_and_recent_favorites_hide_archived_posts(library):
+    a, b, c, d = library
+    assert [s["id"] for s in mcp_server.similar_favorites(a)] == [b, c]
+    assert {a, b, c, d} <= {s["id"] for s in mcp_server.recent_favorites(limit=25)}
+    db.update(b, archived=1)
+    assert [s["id"] for s in mcp_server.similar_favorites(a)] == [c]
+    assert b not in {s["id"] for s in mcp_server.recent_favorites(limit=25)}
+
+
+def test_mcp_lists_collections_with_their_size(library):
+    a, b, c, d = library
+    for i in (a, c):
+        db.update(i, collections=["Mise en page"])
+    assert {"collection": "Mise en page", "posts": 2} in mcp_server.list_collections()
+
+
 def test_principal_can_be_swapped_and_duplicates_detached(library):
     a, b, c, d = library
     duplicates.group(a, b)
