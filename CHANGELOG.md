@@ -5,6 +5,8 @@ and the project uses [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [0.2.0] - 2026-12-13
+
 ### Added
 - English interface: from the browser's language, or Settings → Advanced. French stays the
   source; translations live in `app/locales/`.
@@ -20,6 +22,8 @@ and the project uses [Semantic Versioning](https://semver.org/).
 ### Changed
 - Docker image: `latest` is now the last release, `edge` the current state of `main`, and each
   release keeps its own tag (`X.Y.Z`).
+- MCP: every tool states explicitly that it only reads the library.
+- Updated dependencies, including yt-dlp and gallery-dl.
 
 ### Fixed
 - Tests no longer leave the AI provider set after saving the summary settings.
