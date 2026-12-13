@@ -1,0 +1,19 @@
+# Behind a Traefik reverse proxy, for a stack manager such as Komodo or Portainer (the
+# simple version is compose.yaml at the root). Set in .env, next to this file:
+#   APP_HOST   the domain, e.g. fav.example.com
+#   DATA_DIR   where the library is kept on the host
+#   IMAGE_TAG  optional: a version (0.2.0) instead of the latest release
+# plus the BF_* settings (see .env.example).
+services:
+  better-fav:
+    image: ghcr.io/nakougiko/better-fav:${IMAGE_TAG:-latest}
+    restart: unless-stopped
+    env_file: .env
+    security_opt:
+      - no-new-privileges:true
+    volumes:
+      - ${DATA_DIR:?set DATA_DIR in .env}:/data
+    labels:
+      - traefik.enable=true
+      - traefik.http.routers.better-fav.rule=Host(`${APP_HOST:?set APP_HOST in .env}`)
+      - traefik.http.services.better-fav.loadbalancer.server.port=8000
