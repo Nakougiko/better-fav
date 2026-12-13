@@ -5,6 +5,20 @@ and the project uses [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [0.3.0] - 2026-12-13
+
+### Added
+- MCP: `browse_favorites` goes through a whole theme, a collection or the library page by
+  page, `view_images` shows the pictures of a post, and `search_favorites` has an `offset`.
+
+### Changed
+- Search forgives plurals, feminine endings and small words ("des dashboards animés" finds
+  "animation"), and a word of the title counts more than one said in passing. When fewer than
+  five posts have every word, those with at least half of them follow.
+
+### Fixed
+- Search by meaning stayed off after a restart until a new post was saved.
+
 ## [0.2.0] - 2026-12-13
 
 ### Added

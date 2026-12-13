@@ -1,6 +1,8 @@
 """SQLite storage + FTS5 full-text search. One connection per call: simple and thread-safe."""
 import json
+import re
 import sqlite3
+import unicodedata
 from contextlib import contextmanager
 from datetime import UTC, datetime, timedelta
 
@@ -58,6 +60,8 @@ CREATE TABLE IF NOT EXISTS embeddings (           -- semantic search vectors (fl
 # Columns searched by full-text search (indexed as their raw text / JSON text).
 FTS_COLS = ["title", "author", "description", "summary", "transcript",
             "themes", "keywords", "key_points", "collections", "screen_text", "notes"]
+# Their weight when ranking, same order: a word of the title says more than one in passing.
+FTS_WEIGHTS = "10, 1, 2, 4, 1, 3, 6, 4, 1, 2, 4"
 
 
 def _fts_sql() -> str:
@@ -271,10 +275,26 @@ def resummarize_all() -> int:
         return cur.rowcount
 
 
-def _fts_query(q: str) -> str:
-    # Each word becomes a quoted prefix term: robust against FTS syntax characters.
-    words = [w.replace('"', "") for w in q.split()]
-    return " ".join(f'"{w}"*' for w in words if w)
+# Words that say nothing about the subject, in the two languages of the interface (no accents).
+STOPWORDS = frozenset(
+    "a au aux avec ce ces comment dans de des du elle en est et faire il je la le les leur ma "
+    "mes mon ne nos notre on ou par pas plus pour quand que quel quelle quels quelles qui quoi "
+    "sa sans se ses son sur ta tes ton tu un une vos votre "
+    "an and are at by do for from how in is it my of or that the this to what with you "
+    "your".split())
+ENDING = re.compile(r"(ees|ee|es|e|s|x)$")  # plural and feminine: "animées" finds "animation"
+
+
+def _terms(q: str) -> list[str]:
+    """The query as FTS terms, one per meaningful word: a quoted prefix, without its plural
+    or feminine ending. Quotes make them safe against FTS syntax characters."""
+    plain = "".join(c for c in unicodedata.normalize("NFKD", q.lower())
+                    if not unicodedata.combining(c))
+    words = list(dict.fromkeys(re.findall(r"\w+", plain)))
+    words = [w for w in words if len(w) > 1 and w not in STOPWORDS] or words
+    stems = [ENDING.sub("", w) for w in words]
+    return list(dict.fromkeys(f'"{s if len(s) >= 4 else w}"*'
+                              for s, w in zip(stems, words, strict=True)))
 
 
 # Sidebar views. Archived items only ever show up in "archived" (and never reach the agent).
@@ -295,36 +315,59 @@ VIEWS = {
 MARK_ON, MARK_OFF = "\x02", "\x03"
 
 
+FEW = 5  # below this many posts with every word of the query, those with half of them help
+
+
 def search(q: str = "", theme: str = "", collection: str = "", view: str = "all",
            limit: int = 200, offset: int = 0, ids: list[int] | None = None,
-           grouped: bool = False, oldest: bool = False, count_only: bool = False):
-    """Items of a view, filtered. With a query: ranked by relevance (bm25), and each item
-    carries `match`, the passage that matched with MARK_ON/MARK_OFF around the terms."""
+           grouped: bool = False, oldest: bool = False, count_only: bool = False,
+           after_id: int = 0):
+    """Items of a view, filtered. With a query: those having all its words, ranked by
+    relevance (bm25); when fewer than FEW do, those having at least half of them follow.
+    Each item carries `match`, the passage that matched with MARK_ON/MARK_OFF around the
+    terms."""
     # group_size: how many duplicates are folded under this item.
     cols = "items.*, (SELECT COUNT(*) FROM items g WHERE g.group_id = items.id) AS group_size"
     sql, args = "", []
     where = [VIEWS.get(view, VIEWS["all"])]
     if grouped:  # include folded duplicates (the caller maps them to their principal)
         where[0] = where[0].replace("items.group_id IS NULL", "1")
-    if q.strip():
+    terms = _terms(q)
+    if q.strip() and not terms:  # only punctuation: nothing to look for
+        return 0 if count_only else []
+    if terms:
         cols += (f", snippet(items_fts, -1, '{MARK_ON}', '{MARK_OFF}', '…', 14) AS match")
         sql += " JOIN items_fts ON items_fts.rowid = items.id"
         where.append("items_fts MATCH ?")
-        args.append(_fts_query(q))
+        args.append(" OR ".join(terms))
+    found = " + ".join(["(items.id IN (SELECT rowid FROM items_fts WHERE items_fts MATCH ?))"]
+                       * len(terms))  # how many of the words this item has
     for col, val in (("themes", theme), ("collections", collection)):
         if val:
             where.append(f"EXISTS (SELECT 1 FROM json_each(items.{col}) WHERE value = ?)")
             args.append(val)
+    if after_id:
+        where.append("items.id > ?")
+        args.append(after_id)
     if ids is not None:  # restrict to these items (semantic search candidates)
         where.append(f"items.id IN ({','.join('?' * len(ids)) or 'NULL'})")
         args += ids
+    count = f"SELECT COUNT(*) FROM items{sql} WHERE "
+    if len(terms) > 1:
+        where.append(f"{found} >= ?")
+        args += [*terms, len(terms)]
+        with connect() as c:
+            if c.execute(count + " AND ".join(where), args).fetchone()[0] < FEW:
+                args[-1] = (len(terms) + 1) // 2
     if count_only:  # same filters, just how many
         with connect() as c:
-            return c.execute(f"SELECT COUNT(*) FROM items{sql} WHERE " + " AND ".join(where),
-                             args).fetchone()[0]
+            return c.execute(count + " AND ".join(where), args).fetchone()[0]
     sql = f"SELECT {cols} FROM items{sql} WHERE " + " AND ".join(where)
-    sql += " ORDER BY " + ("bm25(items_fts)" if q.strip()
-                           else "items.id" if oldest else "items.id DESC")
+    if terms:
+        sql += f" ORDER BY {found} DESC, bm25(items_fts, {FTS_WEIGHTS})"
+        args += terms
+    else:
+        sql += " ORDER BY " + ("items.id" if oldest else "items.id DESC")
     sql += " LIMIT ? OFFSET ?"
     args += [limit, offset]
     with connect() as c:

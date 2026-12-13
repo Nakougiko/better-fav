@@ -91,9 +91,11 @@ def embed_pending() -> int:
 
 
 def loop(stop: threading.Event) -> None:
-    """Background thread: keeps vectors up to date (new items, edited notes or tags)."""
+    """Background thread: keeps vectors up to date (new items, edited notes or tags).
+    Loads the model first, even with nothing to embed: searches need it after a restart."""
     while not stop.is_set():
         try:
+            _model()
             if embed_pending():
                 continue  # more may be waiting: no pause
         except Exception:  # model download failed, disk full...: retry later

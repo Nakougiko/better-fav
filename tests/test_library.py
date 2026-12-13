@@ -1,7 +1,8 @@
 """Library: search, themes, storage rules, processing rules."""
+import threading
 from datetime import UTC, datetime, timedelta
 
-from app import db, storage
+from app import db, embeddings, storage
 from app.config import settings
 from app.themes import normalize_themes
 from app.worker import explain, in_window
@@ -13,6 +14,40 @@ def new_item(**fields) -> int:
     item_id, _ = db.add_url(f"https://www.tiktok.com/@t/video/{next(_n)}", "tiktok")
     db.update(item_id, status="done", **fields)
     return item_id
+
+
+def test_search_forgives_endings_small_words_and_a_missing_word():
+    ids = {}
+    for name, text in (("both", "zzpanneau zzanimation"), ("one", "zzpanneau fixe")):
+        ids[name], _ = db.add_url(f"https://www.tiktok.com/@soft.{name}/video/1", "tiktok")
+        db.update(ids[name], status="done", title=text, transcript="")
+    try:
+        # Plural, feminine and small words aside; every word first, then part of them.
+        assert [h["id"] for h in db.search("des zzpanneaux zzanimés")] == [ids["both"], ids["one"]]
+        assert db.search("des zzpanneaux zzanimés", count_only=True) == 2
+        assert [h["id"] for h in db.search("l'zzanimation")] == [ids["both"]]
+        assert db.search('"" - ?!') == []
+        # Enough posts with every word: the partial ones would only be noise.
+        for n in range(db.FEW):
+            extra, _ = db.add_url(f"https://www.tiktok.com/@soft.extra/video/{n}", "tiktok")
+            db.update(extra, status="done", title="zzpanneau zzanimation", transcript="")
+            ids[n] = extra
+        assert ids["one"] not in [h["id"] for h in db.search("zzpanneau zzanimé")]
+    finally:
+        for item_id in ids.values():
+            db.delete(item_id)
+
+
+def test_search_by_meaning_works_after_a_restart_with_nothing_new(monkeypatch):
+    stop, loaded = threading.Event(), []
+
+    def nothing_new(*_):
+        stop.set()  # one round is enough
+        return []
+    monkeypatch.setattr(embeddings, "_model", lambda: loaded.append(True))
+    monkeypatch.setattr(db, "items_to_embed", nothing_new)
+    embeddings.loop(stop)
+    assert loaded
 
 
 def test_full_text_search_finds_words_in_the_transcript_and_marks_them():

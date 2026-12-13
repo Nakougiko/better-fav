@@ -92,8 +92,9 @@ set your server address and token in its first two actions. Full guide:
 ## AI assistants (MCP)
 
 Better Fav serves [MCP](https://modelcontextprotocol.io) at `/mcp`, protected by the API
-token. Tools: `search_favorites`, `get_favorite`, `list_themes`, `list_collections`,
-`recent_favorites` (read-only; archived and deleted items are hidden). **Settings → AI
+token. Tools: `search_favorites`, `browse_favorites` (go through a whole theme),
+`get_favorite`, `view_images` (see a post's pictures), `similar_favorites`, `list_themes`,
+`list_collections`, `recent_favorites` (read-only; archived and deleted items are hidden). **Settings → AI
 assistant** gives the ready-to-copy setup for each app. For Claude Code:
 
 ```sh

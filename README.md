@@ -98,8 +98,9 @@ complet : [français](docs/ios-shortcut.fr.md) · [English](docs/ios-shortcut.md
 ## Assistants IA (MCP)
 
 Better Fav sert le protocole [MCP](https://modelcontextprotocol.io) sur `/mcp`, protégé par la
-clé d'API. Outils : `search_favorites`, `get_favorite`, `list_themes`, `list_collections`,
-`recent_favorites` (lecture seule ; les fiches archivées ou à la corbeille sont masquées).
+clé d'API. Outils : `search_favorites`, `browse_favorites` (parcourir tout un thème),
+`get_favorite`, `view_images` (voir les images d'une fiche), `similar_favorites`,
+`list_themes`, `list_collections`, `recent_favorites` (lecture seule ; les fiches archivées ou à la corbeille sont masquées).
 **Réglages → Assistant IA** donne la configuration prête à copier pour chaque application.
 Pour Claude Code :
 
