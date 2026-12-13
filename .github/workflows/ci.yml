@@ -3,6 +3,7 @@ name: CI
 on:
   push:
     branches: [main]
+    tags: ['v*']
   pull_request:
   workflow_dispatch:
 
@@ -37,8 +38,16 @@ jobs:
       packages: write
     steps:
       - uses: actions/checkout@v7
-      - name: Image name (ghcr.io needs lowercase)
-        run: echo "IMAGE=ghcr.io/${GITHUB_REPOSITORY,,}" >> "$GITHUB_ENV"
+      # A vX.Y.Z tag publishes X.Y.Z, X.Y and latest; main publishes edge.
+      - uses: docker/metadata-action@v6
+        id: meta
+        with:
+          images: ghcr.io/${{ github.repository }}
+          tags: |
+            type=semver,pattern={{version}}
+            type=semver,pattern={{major}}.{{minor}}
+            type=edge,branch=main
+            type=sha,format=long,prefix=
       - uses: docker/setup-buildx-action@v4
       - uses: docker/login-action@v4
         with:
@@ -49,8 +58,33 @@ jobs:
         with:
           context: .
           push: true
-          tags: |
-            ${{ env.IMAGE }}:latest
-            ${{ env.IMAGE }}:${{ github.sha }}
+          tags: ${{ steps.meta.outputs.tags }}
+          labels: ${{ steps.meta.outputs.labels }}
           cache-from: type=gha
           cache-to: type=gha,mode=max
+
+  # A vX.Y.Z tag asks the maintainer's own server to update, once its image is published.
+  # Does nothing without the two secrets (forks). Pre-releases (v1.2.0-rc.1) are not deployed.
+  deploy:
+    needs: image
+    if: startsWith(github.ref, 'refs/tags/v') && !contains(github.ref_name, '-')
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions: {}
+    steps:
+      - name: Ask for the deployment
+        env:
+          URL: ${{ secrets.DEPLOY_WEBHOOK_URL }}
+          SECRET: ${{ secrets.DEPLOY_WEBHOOK_SECRET }}
+        run: |
+          if [ -z "$URL" ] || [ -z "$SECRET" ]; then
+            echo "::warning::No DEPLOY_WEBHOOK_* secrets: image published, nothing to deploy."
+            exit 0
+          fi
+          # Signed like a GitHub webhook (HMAC); "main" is the branch the server follows.
+          body='{"ref":"refs/heads/main"}'
+          signature=$(printf '%s' "$body" | openssl dgst -sha256 -hmac "$SECRET" | awk '{print $NF}')
+          curl -fsS --retry 3 --max-time 30 -X POST "$URL" \
+            -H 'Content-Type: application/json' \
+            -H "X-Hub-Signature-256: sha256=$signature" \
+            --data "$body"

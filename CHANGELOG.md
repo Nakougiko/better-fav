@@ -17,6 +17,10 @@ and the project uses [Semantic Versioning](https://semver.org/).
 - Lighten the videos already kept: each one is downloaded again in its lightest version and
   replaces the old one only if clearly smaller, one at a time during analysis hours.
 
+### Changed
+- Docker image: `latest` is now the last release, `edge` the current state of `main`, and each
+  release keeps its own tag (`X.Y.Z`).
+
 ### Fixed
 - Tests no longer leave the AI provider set after saving the summary settings.
 

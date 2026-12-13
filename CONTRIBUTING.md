@@ -37,6 +37,12 @@ uv run pytest -q
 
 The CI runs both on every pull request.
 
+## Releases
+
+Pushing a `vX.Y.Z` tag on `main` publishes the image as `X.Y.Z`, `X.Y` and `latest`. Between
+releases, `main` is published as `edge`. Before tagging, set the same version in
+`pyproject.toml` (then `uv lock`) and move the `[Unreleased]` notes of `CHANGELOG.md` under it.
+
 ## Guidelines
 
 - The interface is written in French, in plain words: name things by what people do, not by
