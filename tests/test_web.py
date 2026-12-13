@@ -74,8 +74,12 @@ def test_mcp_server_needs_the_token_and_lists_its_tools(client):
     headers = {"Accept": "application/json, text/event-stream"}
     assert client.post("/mcp", json=body, headers=headers).status_code == 401
     r = client.post("/mcp", json=body, headers={**headers, **TOKEN})
-    tools = {t["name"] for t in r.json()["result"]["tools"]}
-    assert {"search_favorites", "get_favorite", "list_themes"} <= tools
+    tools = {t["name"]: t["annotations"] for t in r.json()["result"]["tools"]}
+    assert set(tools) == {"search_favorites", "get_favorite", "similar_favorites",
+                          "list_themes", "list_collections", "recent_favorites"}
+    for hints in tools.values():
+        assert hints == {"readOnlyHint": True, "destructiveHint": False,
+                         "idempotentHint": True, "openWorldHint": False}
 
 
 def test_new_links_wait_in_the_queue_not_in_the_list(client):

@@ -25,6 +25,12 @@ mcp = MCPServer(
 )
 
 
+# Every tool only reads the local library. All four hints are explicit: clients assume the
+# worst for a missing one, and some directories refuse the tool.
+READ_ONLY = {"readOnlyHint": True, "destructiveHint": False, "idempotentHint": True,
+             "openWorldHint": False}
+
+
 def _page(item_id: int) -> str | None:
     return f"{settings.public_url.rstrip('/')}/f/{item_id}" if settings.public_url else None
 
@@ -52,7 +58,7 @@ def _brief(it: dict, related: int = 3) -> dict:
     return out
 
 
-@mcp.tool(annotations={"readOnlyHint": True}, structured_output=False)
+@mcp.tool(annotations=READ_ONLY, structured_output=False)
 def search_favorites(
     query: Annotated[str, Field(description="What to look for, in natural language or "
                                             "keywords, any language (e.g. 'landing page "
@@ -68,7 +74,7 @@ def search_favorites(
     return [_brief(it) for it in search.find(query, theme, collection, view, limit)]
 
 
-@mcp.tool(annotations={"readOnlyHint": True}, structured_output=False)
+@mcp.tool(annotations=READ_ONLY, structured_output=False)
 def get_favorite(item_id: Annotated[int, Field(description="id from search_favorites")]) -> dict:
     """One saved post in full: everything from search_favorites plus the caption, the text
     shown on screen and the complete audio transcript."""
@@ -80,7 +86,7 @@ def get_favorite(item_id: Annotated[int, Field(description="id from search_favor
             "transcript": it["transcript"], "duration_seconds": it["duration"]}
 
 
-@mcp.tool(annotations={"readOnlyHint": True}, structured_output=False)
+@mcp.tool(annotations=READ_ONLY, structured_output=False)
 def similar_favorites(
     item_id: Annotated[int, Field(description="id from search_favorites")],
     limit: Annotated[int, Field(ge=1, le=10)] = 5,
@@ -90,19 +96,19 @@ def similar_favorites(
     return [_brief(s, related=0) for s in duplicates.similar(item_id, k=limit)]
 
 
-@mcp.tool(annotations={"readOnlyHint": True}, structured_output=False)
+@mcp.tool(annotations=READ_ONLY, structured_output=False)
 def list_themes() -> list[dict]:
     """The broad themes of the library with their number of posts (to browse or filter)."""
     return [{"theme": t, "posts": n} for t, n in db.theme_counts()]
 
 
-@mcp.tool(annotations={"readOnlyHint": True}, structured_output=False)
+@mcp.tool(annotations=READ_ONLY, structured_output=False)
 def list_collections() -> list[dict]:
     """The user's collections (as named on the original platform) with their size."""
     return [{"collection": c, "posts": n} for c, n in db.collection_counts()]
 
 
-@mcp.tool(annotations={"readOnlyHint": True}, structured_output=False)
+@mcp.tool(annotations=READ_ONLY, structured_output=False)
 def recent_favorites(limit: Annotated[int, Field(ge=1, le=25)] = 10) -> list[dict]:
     """The most recently saved posts."""
     return [_brief(it) for it in db.search(limit=limit) if it["status"] == "done"]
