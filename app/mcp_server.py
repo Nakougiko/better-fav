@@ -3,7 +3,7 @@ the library. Served by the same app at /mcp, protected by the same token as the 
 Archived items are invisible here."""
 from typing import Annotated
 
-from mcp.server.mcpserver import MCPServer
+from mcp.server.mcpserver import Image, MCPServer
 from mcp.server.transport_security import TransportSecuritySettings
 from pydantic import Field
 
@@ -20,7 +20,10 @@ mcp = MCPServer(
         "or keywords; results are ranked by meaning and exact words. Base your answer on the "
         "key points and summaries, and give the original link of the posts you rely on. "
         "A post 'said_in_videos' N times is advice repeated by several creators: worth "
-        "saying. 'related' lists other posts on the same topic: mention them when useful."
+        "saying. 'related' lists other posts on the same topic: mention them when useful. "
+        "To go through a whole theme or the whole library, page through browse_favorites. "
+        "When the look matters (design, interfaces, places, recipes), view_images shows the "
+        "post's pictures: summaries describe them poorly."
     ),
 )
 
@@ -33,6 +36,13 @@ READ_ONLY = {"readOnlyHint": True, "destructiveHint": False, "idempotentHint": T
 
 def _page(item_id: int) -> str | None:
     return f"{settings.public_url.rstrip('/')}/f/{item_id}" if settings.public_url else None
+
+
+def _visible(item_id: int) -> dict:
+    it = db.get(item_id)
+    if it is None or it["archived"] or it["deleted_at"]:
+        raise ValueError(f"No saved post with id {item_id}")
+    return it
 
 
 def _brief(it: dict, related: int = 3) -> dict:
@@ -67,20 +77,63 @@ def search_favorites(
     collection: Annotated[str, Field(description="Optional: only this collection")] = "",
     starred_only: Annotated[bool, Field(description="Only items the user starred")] = False,
     limit: Annotated[int, Field(ge=1, le=25)] = 8,
+    offset: Annotated[int, Field(ge=0, description="Skip this many results: the next page "
+                                                   "of the same search")] = 0,
 ) -> list[dict]:
     """Search the saved posts. Returns the best matches with their summary, key points,
-    themes, keywords and original link. Use get_favorite for the full transcript."""
+    themes, keywords and original link, most relevant first: the last ones may be loosely
+    related. Use get_favorite for the full transcript."""
     view = "starred" if starred_only else "all"
-    return [_brief(it) for it in search.find(query, theme, collection, view, limit)]
+    return [_brief(it) for it in search.find(query, theme, collection, view, limit, offset)]
+
+
+@mcp.tool(annotations=READ_ONLY, structured_output=False)
+def browse_favorites(
+    theme: Annotated[str, Field(description="Optional: only this theme (see list_themes)")] = "",
+    collection: Annotated[str, Field(description="Optional: only this collection")] = "",
+    starred_only: Annotated[bool, Field(description="Only items the user starred")] = False,
+    after_id: Annotated[int, Field(ge=0, description="Only posts with a greater id, e.g. the "
+                                                     "last one already processed")] = 0,
+    limit: Annotated[int, Field(ge=1, le=100)] = 50,
+    offset: Annotated[int, Field(ge=0, description="next_offset of the previous page")] = 0,
+) -> dict:
+    """Every saved post of a theme, a collection or the whole library, oldest first, as short
+    lines (id, title, author, themes, date): to review everything without missing any. Search
+    ranks and cuts, this does not. `total` is the full count, `next_offset` the next page
+    (absent on the last one). Then get_favorite for those worth reading."""
+    filters = {"theme": theme, "collection": collection, "after_id": after_id,
+               "view": "starred" if starred_only else "all"}
+    total = db.search(**filters, count_only=True)
+    items = db.search(**filters, limit=limit, offset=offset, oldest=True)
+    out = {"total": total, "posts": [
+        {"id": it["id"], "title": it["title"], "author": it["author"], "source": it["source"],
+         "themes": it["themes"], "saved_on": it["created_at"][:10]} for it in items]}
+    if offset + len(items) < total and items:
+        out["next_offset"] = offset + len(items)
+    return out
+
+
+@mcp.tool(annotations=READ_ONLY, structured_output=False)
+def view_images(
+    item_id: Annotated[int, Field(description="id from search_favorites")],
+    limit: Annotated[int, Field(ge=1, le=12)] = 6,
+) -> list:
+    """The pictures of one saved post: frames spread over the video in order, or the photos
+    of a photo post. To see a design, a place or a result that the summary only describes."""
+    it = _visible(item_id)
+    paths = [p for p in (settings.media_dir / t for t in it["thumbs"]) if p.is_file()]
+    if not paths:
+        raise ValueError(f"No picture kept for post {item_id}")
+    shown = paths[:limit]
+    return [f"{it['title']} ({len(shown)} of {len(paths)} pictures)",
+            *(Image(path=p) for p in shown)]
 
 
 @mcp.tool(annotations=READ_ONLY, structured_output=False)
 def get_favorite(item_id: Annotated[int, Field(description="id from search_favorites")]) -> dict:
     """One saved post in full: everything from search_favorites plus the caption, the text
     shown on screen and the complete audio transcript."""
-    it = db.get(item_id)
-    if it is None or it["archived"] or it["deleted_at"]:
-        raise ValueError(f"No saved post with id {item_id}")
+    it = _visible(item_id)
     return {**_brief(it, related=5), "caption": it["description"],
             "screen_text": it["screen_text"],
             "transcript": it["transcript"], "duration_seconds": it["duration"]}

@@ -1,4 +1,5 @@
 """HTTP: sharing API, access control, onboarding, settings, MCP."""
+import json
 import sqlite3
 
 from conftest import TOKEN
@@ -76,10 +77,47 @@ def test_mcp_server_needs_the_token_and_lists_its_tools(client):
     r = client.post("/mcp", json=body, headers={**headers, **TOKEN})
     tools = {t["name"]: t["annotations"] for t in r.json()["result"]["tools"]}
     assert set(tools) == {"search_favorites", "get_favorite", "similar_favorites",
-                          "list_themes", "list_collections", "recent_favorites"}
+                          "list_themes", "list_collections", "recent_favorites",
+                          "browse_favorites", "view_images"}
     for hints in tools.values():
         assert hints == {"readOnlyHint": True, "destructiveHint": False,
                          "idempotentHint": True, "openWorldHint": False}
+
+
+def test_mcp_browses_a_whole_theme_and_shows_the_pictures(client):
+    from app import db
+
+    def call(name, **arguments):
+        r = client.post("/mcp", headers={"Accept": "application/json, text/event-stream", **TOKEN},
+                        json={"jsonrpc": "2.0", "id": 1, "method": "tools/call",
+                              "params": {"name": name, "arguments": arguments}})
+        return r.json()["result"]
+
+    ids = []
+    for n in range(3):
+        item_id, _ = db.add_url(f"https://www.tiktok.com/@browse/video/{n}", "tiktok")
+        db.update(item_id, status="done", title=f"Parcours {n}", transcript="", themes=["Zzbrowse"])
+        ids.append(item_id)
+    picture = settings.media_dir / str(ids[0]) / "frame1.jpg"
+    picture.parent.mkdir(parents=True, exist_ok=True)
+    picture.write_bytes(b"fake jpeg")
+    db.update(ids[0], thumbs=[f"{ids[0]}/frame1.jpg", f"{ids[0]}/gone.jpg"])
+    try:
+        page = json.loads(call("browse_favorites", theme="Zzbrowse", limit=2)["content"][0]["text"])
+        assert (page["total"], page["next_offset"]) == (3, 2)
+        assert [p["id"] for p in page["posts"]] == ids[:2]
+        page = json.loads(call("browse_favorites", theme="Zzbrowse",
+                               after_id=ids[1])["content"][0]["text"])
+        assert [p["id"] for p in page["posts"]] == ids[2:] and "next_offset" not in page
+
+        text, image = call("view_images", item_id=ids[0])["content"]
+        assert "1 of 1" in text["text"] and image["mimeType"] == "image/jpeg"
+        assert call("view_images", item_id=ids[1])["isError"]
+        db.update(ids[0], archived=1)  # archived: hidden from assistants, pictures included
+        assert call("view_images", item_id=ids[0])["isError"]
+    finally:
+        for item_id in ids:
+            db.delete(item_id)
 
 
 def test_new_links_wait_in_the_queue_not_in_the_list(client):
@@ -98,8 +136,6 @@ def test_new_links_wait_in_the_queue_not_in_the_list(client):
 
 
 def test_actions_answer_with_a_toast(client):
-    import json
-
     from app import db
     item_id, _ = db.add_url("https://www.tiktok.com/@toast/video/7772", "tiktok")
     try:
