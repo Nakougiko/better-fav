@@ -15,6 +15,7 @@ and the project uses [Semantic Versioning](https://semver.org/).
 - Icons from Phosphor, typographic apostrophes in every page.
 
 ### Fixed
+- "Manage themes" in the sidebar opens the Themes tab alone, instead of every setting at once.
 - The `s` shortcut (favourite the open item) did nothing in English.
 - The open item lost its mark in the list after being added to the favourites.
 - Phone: the selection bar and the weekly chart went past the edge of the screen.
