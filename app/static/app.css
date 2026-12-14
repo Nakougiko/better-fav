@@ -737,6 +737,7 @@ body:not(.tabs-ready) .settings .set-panel { margin-bottom: 40px; }
   padding: 20px; margin-bottom: 16px;  }
 .set-card h3 { margin: 0 0 6px; font-size: 15px; }
 .set-panel > .skip { text-align: left; }
+.set-version { margin-top: 24px; font-size: 14px; color: var(--muted); }
 @media (max-width: 759px) {
   .settings { padding: max(10px, env(safe-area-inset-top)) 16px 48px; }
   .set-head { margin-bottom: 8px; }

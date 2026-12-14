@@ -5,6 +5,11 @@ and the project uses [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [0.4.1] - 2026-12-14
+
+### Added
+- The version number is shown at the bottom of the settings.
+
 ## [0.4.0] - 2026-12-14
 
 ### Changed
