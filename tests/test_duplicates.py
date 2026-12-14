@@ -105,4 +105,4 @@ def test_grouping_from_the_suggestions_says_what_happened(client, library, monke
         raise RuntimeError("AI down")
     monkeypatch.setattr(duplicates, "group", boom)
     r = client.post("http://testserver/doublons/regrouper", data={"a": a, "c": c, "b": c})
-    assert "rien n'a changé" in r.text
+    assert "rien n’a changé" in r.text

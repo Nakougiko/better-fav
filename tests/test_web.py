@@ -434,3 +434,15 @@ def test_lightening_redownloads_and_keeps_only_smaller_videos(client, monkeypatc
             db.delete(i)
         db.set_setting(storage.LIGHTEN, "")
         db.set_setting(storage.LIGHTENED, "")
+
+
+def test_settings_links_are_never_boosted():
+    """A boosted link swaps the body without running the script that sets up the tabs:
+    every settings panel would show at once."""
+    import re
+    from pathlib import Path
+
+    page = Path("app/templates/index.html").read_text(encoding="utf-8")
+    for nav in re.findall(r'<nav[^>]*hx-boost="true".*?</nav>', page, re.S):
+        for link in re.findall(r'<a [^>]*href="/reglages[^>]*>', nav):
+            assert 'hx-boost="false"' in link

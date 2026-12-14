@@ -1,15 +1,13 @@
-{# One item as a mosaic tile (the list's "grid" layout, and the home panel). #}
+{# One item as a mosaic tile (the list's "grid" layout). #}
 {% set thumb = it.thumbs[1] if it.thumbs|length > 1 else (it.thumbs[0] if it.thumbs else None) %}
-<a class="card-it{{ ' is-current' if current and current.id == it.id }}"{% if not home %} id="row-{{ it.id }}"{% endif %}
+<a class="card-it{{ ' is-starred' if it.starred }}{{ ' is-current' if current and current.id == it.id }}" id="row-{{ it.id }}"
    href="/f/{{ it.id }}" hx-get="/items/{{ it.id }}" hx-target="#detail" hx-push-url="/f/{{ it.id }}" hx-swap="innerHTML transition:true"
    {% if oob %}hx-swap-oob="outerHTML"{% endif %}>
   <span class="card-thumb">
     {% if thumb %}<img src="/media/{{ thumb }}" alt="" loading="lazy">{% endif %}
     {% if it.group_size %}<span class="card-badge" title="{{ _('Dit dans %(n)s vidéos', n=it.group_size + 1) }}">×{{ it.group_size + 1 }}</span>{% endif %}
     {% if it.status == "error" %}<span class="card-badge error">{{ _("Erreur") }}</span>{% endif %}
-    {% if it.starred %}<span class="card-star">{{ icon("star", 14, _("Favori")) }}</span>{% endif %}
   </span>
-  <span class="card-title">{{ it.title or it.url }}</span>
-  {% if caption %}<span class="card-caption">{{ caption }}</span>{% endif %}
+  <span class="card-title"><span class="hl">{{ it.title or it.url }}</span>{% if it.starred %}<span class="sr-only"> {{ _("Favori") }}</span>{% endif %}</span>
   {% if it.match %}<span class="row-match">{{ it.match|marked }}</span>{% endif %}
 </a>

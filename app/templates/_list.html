@@ -5,7 +5,7 @@
     <h2>{% if f.q %}« {{ f.q }} »{% elif f.theme %}{{ f.theme }}{% elif f.collection %}{{ f.collection }}{% else %}{{ _(VIEW_LABELS[f.view]) }}{% endif %}</h2>
     <span class="note">{{ ngettext("%(num)s fiche", "%(num)s fiches", total) }}
       {%- if f.q %}{{ _(", par pertinence") }}{% elif f.sort == "old" %}{{ _(", les plus anciennes d'abord") }}{% else %}{{ _(", les plus récentes d'abord") }}{% endif %}
-      {%- if (f.theme or f.collection) and not f.q %} · <a href="/?{{ f.query(theme='', collection='') }}">{{ _("retirer le filtre") }}</a>{% endif %}</span>
+      {%- if (f.theme or f.collection) and not f.q %} <a href="/?{{ f.query(theme='', collection='') }}">{{ _("retirer le filtre") }}</a>{% endif %}</span>
   </div>
   <button class="icon select-toggle" type="button" data-select-toggle aria-pressed="false"
           onclick="setSelecting(!document.body.classList.contains('selecting'))"
@@ -26,7 +26,7 @@
 </header>
 {% include "_since.html" %}
 {% if f.view == "triage" %}<div hx-get="/doublons" hx-trigger="load" hx-swap="outerHTML"></div>{% endif %}
-<div class="{{ 'cards' if grid else 'rows' }}">
+<div class="{{ 'cards' if grid else 'rows' }}" data-view="{{ f.view }}">
 {% endif %}
 {% for it in items %}{% include "_row.html" %}{% else %}
 {% if first %}

@@ -5,7 +5,7 @@ const isPhone = () => window.matchMedia("(max-width: 759px)").matches;
 // Interface texts in the page's language: window.T (set by the server) maps each French
 // text to its translation; {name} placeholders are filled from `values`.
 const tr = (text, values = {}) =>
-  ((window.T && window.T[text]) || text.split("§")[0]).replace(/\{(\w+)\}/g, (_, k) => values[k] ?? "");
+  ((window.T && window.T[text]) || text.split("§")[0]).replace(/'/g, "’").replace(/\{(\w+)\}/g, (_, k) => values[k] ?? "");
 
 function toggleFilters(btn) {
   const open = document.body.classList.toggle("filters-open");
@@ -29,6 +29,8 @@ function markCurrent() {
 document.addEventListener("htmx:afterSwap", e => {
   if (e.detail.target.id !== "detail") return;
   markCurrent();
+  // The stroke is drawn when the item has just been kept, not each time it opens.
+  if (e.detail.requestConfig.path?.endsWith("/star")) document.querySelector("#detail h1.is-starred")?.classList.add("just-starred");
   document.body.classList.toggle("show-detail", !!document.querySelector("#detail .item"));
   // A new item opens at its top (not where the previous one was scrolled).
   if (e.detail.requestConfig.verb === "get") {
@@ -36,6 +38,9 @@ document.addEventListener("htmx:afterSwap", e => {
     if (isPhone()) window.scrollTo(0, 0);
   }
 });
+
+// The list's row is replaced after the item: it has to be marked again.
+document.addEventListener("htmx:afterSettle", e => { if (e.detail.target.id === "detail") markCurrent(); });
 
 // Back/forward: HTMX restores the page content but not <body>'s class.
 document.addEventListener("htmx:historyRestore", () => {
@@ -51,7 +56,7 @@ document.addEventListener("keydown", e => {
   }
   if (e.key === "?") { e.preventDefault(); openHelp(); return; }
   if (e.key === "n") { e.preventDefault(); openAdd(); return; }
-  if (e.key === "s") { document.querySelector("#detail .item-bar button[aria-label=Favori]")?.click(); return; }
+  if (e.key === "s") { document.querySelector("#detail [data-key=s]")?.click(); return; }
   if (e.key === "/") {
     e.preventDefault();
     if (isPhone()) document.body.classList.remove("show-detail");
@@ -471,7 +476,7 @@ document.addEventListener("click", e => {
     // The button itself says it worked, for two seconds (plus a toast).
     if (!b.dataset.label) b.dataset.label = b.innerHTML;
     b.classList.add("copied");
-    b.innerHTML = `<svg class="ico" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg>${tr("Copié")}`;
+    b.innerHTML = `<svg class="ico" width="14" height="14" viewBox="0 0 256 256" fill="currentColor" aria-hidden="true"><path d="M232.49,80.49l-128,128a12,12,0,0,1-17,0l-56-56a12,12,0,1,1,17-17L96,183,215.51,63.51a12,12,0,0,1,17,17Z"/></svg>${tr("Copié")}`;
     clearTimeout(b._t);
     b._t = setTimeout(() => { b.innerHTML = b.dataset.label; b.classList.remove("copied"); }, 2000);
     toast(tr("Copié dans le presse-papiers."));

@@ -92,13 +92,15 @@ def N_(message: str) -> str:
 
 # ---------- For Jinja's i18n extension (it fills the placeholders itself) ----------
 
-def raw_gettext(message: str) -> str:
-    return _translate(message)
+# The sources keep the keyboard's straight apostrophe; pages show the typographic one.
+
+def page_gettext(message: str) -> str:
+    return _translate(message).replace("'", "’")
 
 
-def raw_ngettext(singular: str, plural: str, num: int) -> str:
+def page_ngettext(singular: str, plural: str, num: int) -> str:
     one = num == 1 if current() == "en" else num <= 1
-    return _translate(singular if one else plural)
+    return page_gettext(singular if one else plural)
 
 
 # ---------- Texts written by app.js ----------

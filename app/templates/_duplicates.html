@@ -8,7 +8,7 @@
       {% else %}{{ _("l'autre vidéo n'apporte rien de nouveau.") }}{% endif %}</p>
     <a href="/f/{{ h.id }}" hx-get="/items/{{ h.id }}" hx-target="#detail" hx-push-url="/f/{{ h.id }}">{{ _("Voir le groupe") }}</a>
   </div>
-  {# The folded post leaves the list; the principal's row gets its "×N" badge; the
+  {# The folded post leaves the list; the principal's row says "Dit dans N vidéos"; the
      detail panel shows the group (wide screens: it's right there). #}
   <div id="row-{{ o.id }}" hx-swap-oob="delete"></div>
   {% with it = h, oob = True %}{% include "_row.html" %}{% endwith %}
@@ -24,7 +24,7 @@
         {% for it in (a, b) %}
         <a href="/f/{{ it.id }}" hx-get="/items/{{ it.id }}" hx-target="#detail" hx-push-url="/f/{{ it.id }}">
           {{ it.title or it.url }}
-          {% if sizes.get(it.id) %}<span class="group-badge">{{ _("groupe de %(n)s", n=sizes[it.id] + 1) }}</span>{% endif %}
+          {% if sizes.get(it.id) %}<span class="note">{{ _("groupe de %(n)s", n=sizes[it.id] + 1) }}</span>{% endif %}
         </a>
         {% endfor %}
       </div>

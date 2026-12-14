@@ -9,10 +9,10 @@
       {% for p in pairs %}
       <li>
         <span class="theme-pair-names">
-          <span class="theme-name"><span class="dot" style="background: {{ p.source|theme_color }}"></span>{{ p.source }} <span class="n">{{ p.n_source }}</span></span>
+          <span class="theme-name">{{ p.source }} <span class="n">{{ p.n_source }}</span></span>
           <span class="note">{{ _("et") }}</span>
-          <span class="theme-name"><span class="dot" style="background: {{ p.target|theme_color }}"></span>{{ p.target }} <span class="n">{{ p.n_target }}</span></span>
-          <span class="pill">{{ _(p.why) }}</span>
+          <span class="theme-name">{{ p.target }} <span class="n">{{ p.n_target }}</span></span>
+          <span class="note">{{ _(p.why) }}</span>
         </span>
         <span class="theme-pair-actions">
           <button class="small" hx-post="/reglages/themes/fusionner" hx-target="#set-themes" hx-swap="outerHTML"
@@ -33,7 +33,6 @@
     <ul class="theme-admin">
       {% for t, n in counts %}
       <li>
-        <span class="dot" style="background: {{ t|theme_color }}"></span>
         <form class="theme-rename" hx-post="/reglages/themes/renommer" hx-target="#set-themes" hx-swap="outerHTML">
           <input type="hidden" name="old" value="{{ t }}">
           <input type="text" name="new" value="{{ t }}" aria-label="{{ _('Nom du thème %(t)s', t=t) }}" maxlength="40" required>

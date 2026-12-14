@@ -42,7 +42,7 @@ from . import themes as theme_policy
 from .config import settings
 from .feedback import toast
 from .i18n import _, ngettext
-from .icons import icon
+from .icons import icon, logo
 from .themes import normalize_themes
 
 logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s: %(message)s")
@@ -102,7 +102,7 @@ app.mount("/static", StaticFiles(directory=Path(__file__).parent / "static"), na
 templates = Jinja2Templates(directory=Path(__file__).parent / "templates")
 # Every interface text goes through _() / ngettext() (French source, see app/i18n.py).
 templates.env.add_extension("jinja2.ext.i18n")
-templates.env.install_gettext_callables(i18n.raw_gettext, i18n.raw_ngettext, newstyle=True)
+templates.env.install_gettext_callables(i18n.page_gettext, i18n.page_ngettext, newstyle=True)
 templates.env.globals.update(lang=i18n.current, LANGS=i18n.LANGS, js_texts=i18n.js_texts,
                              num=i18n.num,
                              ui_language=i18n.choice)
@@ -346,12 +346,6 @@ def layout_of(request: Request | None) -> str:
     return "grid" if request and request.cookies.get("layout") == "grid" else "list"
 
 
-def theme_color(name: str) -> str:
-    """A stable colour per theme (its dot in the sidebar and on the home panel)."""
-    hue = int(hashlib.md5(name.encode()).hexdigest()[:4], 16) % 360
-    return f"hsl({hue} 55% 50%)"
-
-
 def _list_context(f: Filters, offset: int = 0, request: Request | None = None) -> dict:
     """The list's items; on the first page also its header (count), its wrapper and,
     on the plain library, what became ready since the last visit."""
@@ -370,7 +364,6 @@ def _page(request: Request, f: Filters, current: dict | None = None):
         **_list_context(f, request=request), "current": current, "themes": db.theme_counts(),
         "collections": db.collection_counts(), "views": views,
         "counts": db.status_counts(),
-        "recent": [] if current else db.search(limit=4),
     })
 
 
@@ -1149,7 +1142,6 @@ def downloader_status() -> dict:
 templates.env.globals.update(group_members=db.group_members)
 templates.env.globals.update(downloader_status=downloader_status,
                              backup_status=export.backup_status)
-templates.env.filters["theme_color"] = theme_color
 templates.env.globals.update(layout_of=layout_of, VIEW_LABELS=VIEW_LABELS,
                              get_setting=db.get_setting,
                              resurface=db.resurface,
@@ -1157,7 +1149,7 @@ templates.env.globals.update(layout_of=layout_of, VIEW_LABELS=VIEW_LABELS,
 templates.env.filters["datetime"] = _date_time
 templates.env.filters["ago"] = _ago
 templates.env.globals.update(usage_status=usage_status, app_version=_app_version())
-templates.env.globals.update(asset_v=ASSET_V, icon=icon, queue_status=queue_status,
+templates.env.globals.update(asset_v=ASSET_V, icon=icon, logo=logo, queue_status=queue_status,
                              new_items=db.new_items,
                              config=settings,
                              storage_status=storage_status, auth_mode=auth.mode,
