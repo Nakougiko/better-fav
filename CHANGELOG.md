@@ -5,6 +5,8 @@ and the project uses [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [0.4.0] - 2026-12-14
+
 ### Changed
 - New look, ink and highlighter: yellow now only means "kept" or "found". The title of a
   favourite is highlighted, with the stroke drawn when you keep it; the words a search found
