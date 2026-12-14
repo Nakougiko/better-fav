@@ -8,6 +8,8 @@
 ] %}
 {% set done = steps|selectattr(0)|list|length %}
 <div class="home">
+  <p class="home-stats">{{ ngettext("<strong>%(num)s</strong> fiche", "<strong>%(num)s</strong> fiches", views.all)|safe }}, {{ _("<strong>%(n)s</strong> en favori", n=views.starred)|safe }}
+    {%- if waiting %}, <a href="#" onclick="openQueue(); return false">{{ _("%(n)s en attente d'analyse", n=waiting) }}</a>{% endif %}.</p>
   {% if done < steps|length and get_setting("guide_hidden") != "1" %}
   <section class="guide" id="guide">
     <div class="guide-head">
@@ -15,33 +17,21 @@
       <span class="note">{{ _("%(done)s sur %(total)s", done=done, total=steps|length) }}</span>
       <button type="button" class="icon" hx-post="/accueil/masquer-guide" hx-target="#guide" hx-swap="outerHTML" aria-label="{{ _('Masquer ce guide') }}" title="{{ _('Masquer') }}">{{ icon("x", 16) }}</button>
     </div>
-    <div class="guide-bar" aria-hidden="true"><span style="width: {{ (100 * done / steps|length)|round }}%"></span></div>
     <ul>
-      {% for ok, title, text, js, href in steps %}
-      <li class="{{ 'ok' if ok }}">
-        <span class="guide-check">{% if ok %}{{ icon("check", 14) }}{% endif %}</span>
-        {% if ok %}<span><strong>{{ title }}</strong></span>
-        {% elif js %}<button type="button" class="guide-link" onclick="{{ js }}"><strong>{{ title }}</strong><span>{{ text }}</span></button>
-        {% else %}<a class="guide-link" href="{{ href }}"><strong>{{ title }}</strong><span>{{ text }}</span></a>{% endif %}
-      </li>
+      {% for ok, title, text, js, href in steps if not ok %}
+      <li>{% if js %}<button type="button" class="guide-link" onclick="{{ js }}"><strong>{{ title }}</strong><span>{{ text }}</span></button>
+        {%- else %}<a class="guide-link" href="{{ href }}"><strong>{{ title }}</strong><span>{{ text }}</span></a>{% endif %}</li>
       {% endfor %}
     </ul>
   </section>
   {% endif %}
-  <p class="home-stats">{{ ngettext("<strong>%(num)s</strong> fiche", "<strong>%(num)s</strong> fiches", views.all)|safe }}, {{ _("<strong>%(n)s</strong> en favori", n=views.starred)|safe }}
-    {%- if waiting %}, <a href="#" onclick="openQueue(); return false">{{ _("%(n)s en attente d'analyse", n=waiting) }}</a>{% endif %}.</p>
-  {% if recent %}
-  <section>
-    <h2>{{ _("Ajoutées récemment") }}</h2>
-    <div class="home-recent">{% for it in recent %}{% with home = True %}{% include "_card.html" %}{% endwith %}{% endfor %}</div>
-  </section>
-  {% endif %}
   {% with again = resurface() %}{% include "_again.html" %}{% endwith %}
   {% if themes %}
-  <section>
+  {# The sidebar lists them too: only shown where it is folded (see app.css). #}
+  <section class="home-themes-block">
     <h2>{{ _("Thèmes") }}</h2>
-    <div class="home-themes">{% for t, n in themes[:14] %}<a href="/?theme={{ t|urlencode }}"><span class="dot" style="background: {{ t|theme_color }}"></span>{{ t }}<span class="n">{{ n }}</span></a>{% endfor %}</div>
+    <div class="home-themes">{% for t, n in themes[:14] %}<a href="/?theme={{ t|urlencode }}">{{ t }}<span class="n">{{ n }}</span></a>{% endfor %}</div>
   </section>
   {% endif %}
-  <p class="hint"><kbd class="mod-k">Ctrl K</kbd> {{ _("tout chercher et agir") }} · <kbd>/</kbd> {{ _("filtrer la liste") }} · <kbd>j</kbd> <kbd>k</kbd> {{ _("fiche suivante ou précédente") }}</p>
+  <p class="hint keys-hint"><span><kbd class="mod-k">Ctrl K</kbd> {{ _("tout chercher et agir") }}</span> <span><kbd>/</kbd> {{ _("filtrer la liste") }}</span> <span><kbd>j</kbd> <kbd>k</kbd> {{ _("fiche suivante ou précédente") }}</span></p>
 </div>

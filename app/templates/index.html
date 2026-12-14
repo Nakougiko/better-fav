@@ -1,15 +1,15 @@
 {% extends "base.html" %}
-{% block title %}{{ current.title ~ " · " if current and current.title else "" }}Better Fav{% endblock %}
+{% block title %}{{ current.title ~ " | " if current and current.title else "" }}Better Fav{% endblock %}
 {% block body_class %}{{ "show-detail" if current }}{{ " layout-grid" if layout_of(request) == "grid" }}{% endblock %}
 {% macro theme_link(t, n) %}<li><a href="/?{{ f.query(theme='' if t == f.theme else t, q='') }}" {% if t == f.theme %}aria-current="true"{% endif %}>
-  <span class="dot" style="background: {{ t|theme_color }}"></span><span class="label">{{ t }}</span><span class="n">{{ n }}</span></a></li>{% endmacro %}
+  <span class="label">{{ t }}</span><span class="n">{{ n }}</span></a></li>{% endmacro %}
 {% block body %}
 <a class="skip-link" href="#list">{{ _("Aller aux fiches") }}</a>
 <div class="app">
 
   <aside class="side">
     <div class="side-top">
-      <a class="brand" href="/"><svg viewBox="0 0 32 32" width="22" height="22" aria-hidden="true"><rect x="9" y="2" width="14" height="28" rx="3" fill="var(--accent)"/><rect x="12" y="13" width="8" height="4" fill="var(--marker)"/></svg>Better Fav</a>
+      <a class="brand" href="/">{{ logo(22) }}Better Fav</a>
       <button class="icon add-mini" type="button" onclick="openAdd()" aria-label="{{ _('Ajouter un lien') }}">{{ icon("plus") }}</button>
       <button class="icon-btn filters-toggle" type="button" aria-expanded="false"
               aria-controls="filters" onclick="toggleFilters(this)">{{ _("Filtres") }}
@@ -41,7 +41,7 @@
         {%- if v == "triage" and views.triage %}<b class="chip-n">{{ views.triage }}</b>{% endif %}</a>
       {% endfor %}
       {% for t, n in themes %}
-      <a href="/?{{ f.query(theme='' if t == f.theme else t, q='') }}" {% if t == f.theme %}aria-current="true"{% endif %}><span class="dot" style="background: {{ t|theme_color }}"></span>{{ t }}</a>
+      <a href="/?{{ f.query(theme='' if t == f.theme else t, q='') }}" {% if t == f.theme %}aria-current="true"{% endif %}>{{ t }}</a>
       {% endfor %}
       {% for c, n in collections %}
       <a href="/?{{ f.query(collection='' if c == f.collection else c, q='') }}" {% if c == f.collection %}aria-current="true"{% endif %}>{{ icon("folder", 15) }}{{ c }}</a>
@@ -98,7 +98,7 @@
         <div class="menu queue-pop" popover id="queue-pop">{% include "_queue.html" %}</div>
       </div>
       <button type="button" class="account-btn" popovertarget="account-menu" aria-label="{{ _('Menu du compte') }}">
-        <svg viewBox="0 0 32 32" width="20" height="20" aria-hidden="true"><rect x="9" y="2" width="14" height="28" rx="3" fill="var(--accent)"/><rect x="12" y="13" width="8" height="4" fill="var(--marker)"/></svg>
+        {{ icon("settings") }}
         <span class="account-name">{{ _("Ma bibliothèque") }}</span>{{ icon("chevron-up", 16) }}</button>
       <div class="menu account-menu" popover id="account-menu">
         <a href="/reglages">{{ icon("settings", 16) }}{{ _("Réglages") }}</a>

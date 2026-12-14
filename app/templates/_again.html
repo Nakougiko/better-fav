@@ -1,10 +1,33 @@
-{# "À ressortir": favourites to look at again (never opened first). "D'autres" draws a new set. #}
+{# "À ressortir": favourites to look at again (never opened first). "D'autres" draws a new set.
+   One is shown in full, the others as lines: one idea to go back to, not a wall of tiles. #}
+{% macro open(it) %}href="/f/{{ it.id }}" hx-get="/items/{{ it.id }}" hx-target="#detail" hx-push-url="/f/{{ it.id }}" hx-swap="innerHTML transition:true"{% endmacro %}
+{% macro seen(it) %}{{ _("Ouverte %(when)s", when=it.opened_at|ago) if it.opened_at else _("Jamais ouverte") }}{% endmacro %}
+{% macro cover(it) %}{% if it.thumbs %}<img src="/media/{{ it.thumbs[1] if it.thumbs|length > 1 else it.thumbs[0] }}" alt="" loading="lazy">{% endif %}{% endmacro %}
 {% if again %}
 <section id="again" aria-labelledby="again-title">
   <div class="home-h">
     <h2 id="again-title">{{ _("À ressortir") }}</h2>
-    <button type="button" class="link-btn" hx-get="/accueil/ressortir" hx-target="#again" hx-swap="outerHTML">{{ icon("refresh", 14) }}{{ _("D'autres") }}</button>
+    <button type="button" class="ghost small" hx-get="/accueil/ressortir" hx-target="#again" hx-swap="outerHTML">{{ icon("refresh", 14) }}{{ _("D'autres") }}</button>
   </div>
-  <div class="home-recent">{% for it in again %}{% with home = True, caption = _("Ouverte %(when)s", when=it.opened_at|ago) if it.opened_at else _("Jamais ouverte") %}{% include "_card.html" %}{% endwith %}{% endfor %}</div>
+  {% set it = again[0] %}
+  <a class="again-lead{{ ' is-starred' if it.starred }}" {{ open(it) }}>
+    <span class="again-cover">{{ cover(it) }}</span>
+    <span class="again-text">
+      <strong class="again-title"><span class="hl">{{ it.title or it.url }}</span></strong>
+      {% if it.summary %}<span class="again-summary">{{ it.summary }}</span>{% endif %}
+      {% if it.key_points %}<span class="again-points">{% for p in it.key_points[:3] %}<span>{{ p }}</span>{% endfor %}</span>{% endif %}
+      <span class="note">{{ seen(it) }}</span>
+    </span>
+  </a>
+  {% if again|length > 1 %}
+  <div class="again-rest">
+    {% for it in again[1:] %}
+    <a class="{{ 'is-starred' if it.starred }}" {{ open(it) }}>
+      <span class="thumb">{{ cover(it) }}</span>
+      <span class="row-body"><span class="row-title"><span class="hl">{{ it.title or it.url }}</span></span><span class="note">{{ seen(it) }}</span></span>
+    </a>
+    {% endfor %}
+  </div>
+  {% endif %}
 </section>
 {% endif %}

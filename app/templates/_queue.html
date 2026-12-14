@@ -2,7 +2,7 @@
    analysis and where it stands. Refreshed while open or not (it feeds the "N fiches sont
    prêtes" toast), faster while something is being analysed.
    No picture exists before the analysis (getting one would cost an extra request to the
-   platform per link), so each link gets its initial on a tint of its own. #}
+   platform per link), so each link gets its initial. #}
 {% set q = new_items() %}{% set s = queue_status() %}{% set err = s.counts.get("error", 0) %}
 {% set busy = q|selectattr("status", "equalto", "processing")|list %}
 {% set shown = 6 if q|length <= 6 else 5 %}
@@ -14,7 +14,7 @@
 {%- endmacro %}
 {% macro waiting_link(it) %}{% set name = who(it) %}
 <li><a href="/f/{{ it.id }}" hx-get="/items/{{ it.id }}" hx-target="#detail" hx-push-url="/f/{{ it.id }}">
-  <span class="w-avatar" style="--tint: {{ name|theme_color }}" aria-hidden="true">{{ name.lstrip("@")[:1]|upper }}</span>
+  <span class="w-avatar" aria-hidden="true">{{ name.lstrip("@")[:1]|upper }}</span>
   <span class="w-text">
     <span class="w-who">{{ name }}</span>
     {% if it.status == "processing" %}

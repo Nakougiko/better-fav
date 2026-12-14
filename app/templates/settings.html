@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% block title %}{{ _("Réglages") }} · Better Fav{% endblock %}
+{% block title %}{{ _("Réglages") }} | Better Fav{% endblock %}
 {% block body %}
 {# Real tabs: one panel at a time, the tab kept in the URL (#ia, #avance...) so existing
    links still land on the right one. Without JavaScript every panel simply shows. #}
@@ -14,11 +14,11 @@
 
   <div class="set-layout">
     <nav class="set-tabs" role="tablist" aria-label="{{ _('Sections des réglages') }}">
-      {% for id, label, ico in [("acces", _("Accès"), "lock"), ("ia", _("Résumés"), "sparkles"), ("videos", _("Vidéos"), "video"),
+      {% for id, label, ico in [("acces", _("Accès"), "lock"), ("ia", _("Résumés"), "text"), ("videos", _("Vidéos"), "video"),
                                 ("analyse", _("Analyse"), "clock"), ("themes", _("Thèmes"), "layers"), ("appareils", _("Connexions"), "smartphone"),
                                 ("assistant", _("Assistant IA"), "bot"), ("import", _("Import"), "download"),
                                 ("export", _("Export"), "upload"), ("utilisation", _("Utilisation"), "chart"),
-                                ("avance", _("Avancé"), "settings")] %}
+                                ("avance", _("Avancé"), "sliders")] %}
       <a href="#{{ id }}" id="tab-{{ id }}" role="tab" aria-controls="{{ id }}" aria-selected="false">{{ icon(ico) }}<span>{{ label }}</span></a>
       {% endfor %}
     </nav>

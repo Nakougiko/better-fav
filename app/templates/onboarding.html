@@ -1,10 +1,10 @@
 {% extends "base.html" %}
-{% block title %}{{ _("Bienvenue") }} · Better Fav{% endblock %}
+{% block title %}{{ _("Bienvenue") }} | Better Fav{% endblock %}
 {% block body %}
 {% set titles = {"securite": _("Protéger l'accès"), "ia": _("Choisir l'IA des résumés"), "videos": _("Vidéos et analyse"), "appareils": _("Connecter tes appareils")} %}
 {% set i = steps.index(step) %}
 <main class="page">
-  <h1 class="brand-title"><svg viewBox="0 0 32 32" width="28" height="28" aria-hidden="true"><rect x="9" y="2" width="14" height="28" rx="3" fill="var(--accent)"/><rect x="12" y="13" width="8" height="4" fill="var(--marker)"/></svg>Better Fav</h1>
+  <h1 class="brand-title">{{ logo(28) }}Better Fav</h1>
   <ol class="progress" aria-label="{{ _('Étapes') }}">
     {% for s in steps %}<li {% if s == step %}aria-current="step"{% elif loop.index0 < i %}class="done"{% endif %}>{{ titles[s] }}</li>{% endfor %}
   </ol>

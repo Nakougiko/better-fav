@@ -5,6 +5,20 @@ and the project uses [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Changed
+- New look, ink and highlighter: yellow now only means "kept" or "found". The title of a
+  favourite is highlighted, with the stroke drawn when you keep it; the words a search found
+  still are. The rest of the interface is neutral, in light and dark.
+- The home panel puts one item to look at again forward, with its summary and key points,
+  instead of two rows of equal tiles. Recent items are in the list next to it.
+- The font is served by Better Fav itself: pages no longer call Google Fonts.
+- Icons from Phosphor, typographic apostrophes in every page.
+
+### Fixed
+- The `s` shortcut (favourite the open item) did nothing in English.
+- The open item lost its mark in the list after being added to the favourites.
+- Phone: the selection bar and the weekly chart went past the edge of the screen.
+
 ## [0.3.0] - 2026-12-13
 
 ### Added

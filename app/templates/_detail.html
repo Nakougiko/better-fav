@@ -3,8 +3,8 @@
   <div class="item-bar">
     <a class="icon back" href="/" onclick="return closeDetail()" aria-label="{{ _('Retour à la liste') }}">{{ icon("chevron-left", 22) }}</a>
     <span class="crumb">{{ it.themes|join(", ") }}</span>
-    <button class="icon wide-only{{ ' on' if it.starred }}" hx-post="/items/{{ it.id }}/star" hx-target="#detail"
-            aria-pressed="{{ 'true' if it.starred else 'false' }}" aria-label="{{ _('Favori') }}" title="{{ _('Favori') }}">{{ icon("star") }}</button>
+    <button class="icon wide-only{{ ' on' if it.starred }}" data-key="s" hx-post="/items/{{ it.id }}/star" hx-target="#detail"
+            aria-pressed="{{ 'true' if it.starred else 'false' }}" aria-label="{{ _('Favori') }}" title="{{ _('Favori') }}">{{ icon("star-fill" if it.starred else "star") }}</button>
     <button class="icon wide-only" hx-post="/items/{{ it.id }}/archive" hx-target="#detail"
             {% set arch = _("Désarchiver") if it.archived else _("Archiver") %}aria-label="{{ arch }}" title="{{ arch }}">{{ icon("unarchive" if it.archived else "archive") }}</button>
     <a class="icon wide-only" href="{{ it.url }}" target="_blank" rel="noopener" aria-label="{{ _("Ouvrir l'original") }}" title="{{ _("Ouvrir l'original") }}">{{ icon("external") }}</a>
@@ -21,12 +21,12 @@
   </div>
 
   <header class="item-head">
-    <h1>{{ it.title or it.url }}</h1>
+    <h1{% if it.starred %} class="is-starred"{% endif %}><span class="hl">{{ it.title or it.url }}</span></h1>
     <p class="item-meta">
       {% if it.author %}<span class="author">{{ it.author }}</span>{% endif %}
-      <span class="pill">{{ SOURCES.get(it.source, it.source) }}</span>
+      <span>{{ SOURCES.get(it.source, it.source) }}</span>
       <span>{{ _("ajouté le %(d)s", d=it.created_at|date) }}</span>
-      {% if members %}<span class="group-badge">{{ _("Dit dans %(n)s vidéos", n=members|length + 1) }}</span>{% endif %}
+      {% if members %}<span>{{ _("Dit dans %(n)s vidéos", n=members|length + 1) }}</span>{% endif %}
     </p>
     {% if flash %}<p class="notice">{{ flash }}</p>{% endif %}
     {% if it.video_removed and not it.video_path %}
@@ -140,8 +140,8 @@
   </div>
 
   <nav class="item-dock" aria-label="{{ _('Actions sur la fiche') }}">
-    <button class="{{ 'on' if it.starred }}" hx-post="/items/{{ it.id }}/star" hx-target="#detail"
-            aria-pressed="{{ 'true' if it.starred else 'false' }}">{{ icon("star", 22) }}<span>{{ _("Favori") }}</span></button>
+    <button class="{{ 'on' if it.starred }}" data-key="s" hx-post="/items/{{ it.id }}/star" hx-target="#detail"
+            aria-pressed="{{ 'true' if it.starred else 'false' }}">{{ icon("star-fill" if it.starred else "star", 22) }}<span>{{ _("Favori") }}</span></button>
     <button type="button" onclick="focusNotes({{ it.id }})">{{ icon("pencil", 22) }}<span>{{ _("Note") }}</span></button>
     <button hx-post="/items/{{ it.id }}/archive" hx-target="#detail">{{ icon("unarchive" if it.archived else "archive", 22) }}<span>{{ _("Désarchiver") if it.archived else _("Archiver") }}</span></button>
     <a href="{{ it.url }}" target="_blank" rel="noopener">{{ icon("external", 22) }}<span>{{ _("Original") }}</span></a>
