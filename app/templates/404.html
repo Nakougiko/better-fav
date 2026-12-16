@@ -1,0 +1,9 @@
+{% extends "base.html" %}
+{% block title %}{{ _("Page introuvable") }} | Better Fav{% endblock %}
+{% block body %}
+<main class="page narrow stack">
+  <h1>{{ _("Cette page n’existe pas.") }}</h1>
+  <p>{{ _("Le lien est peut-être ancien ou incomplet.") }}</p>
+  <p><a class="primary" href="/">{{ _("Retourner à Better Fav") }}</a></p>
+</main>
+{% endblock %}

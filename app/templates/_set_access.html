@@ -1,5 +1,5 @@
 {% set m = auth_mode() %}{% if next_step and m == "open" and not has_password() %}{% set m = "password" %}{% endif %}
-<form id="set-access" hx-post="/reglages/acces" hx-target="#set-access" hx-swap="outerHTML" class="stack">
+<form id="set-access" hx-post="/reglages/acces" hx-target="#set-access" hx-swap="outerHTML" hx-disabled-elt="find button[type=submit]" class="stack">
   {% if next_step %}<input type="hidden" name="next_step" value="{{ next_step }}">{% endif %}
   <fieldset class="modes">
     <legend class="sr-only">{{ _("Protection des pages") }}</legend>

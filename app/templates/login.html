@@ -3,12 +3,12 @@
 {% block body %}
 <main class="page narrow">
   <h1 class="brand-title">{{ logo(28) }}Better Fav</h1>
-  <form method="post" action="/login" class="stack card">
+  <form method="post" action="/login" class="stack card" onsubmit="this.querySelector('button[type=submit]').disabled=true">
     <input type="hidden" name="next" value="{{ next }}">
     <label class="fields">{{ _("Mot de passe") }}
       <input type="password" name="password" autocomplete="current-password" autofocus required></label>
     {% if error %}<p class="flash error">{{ _("Mot de passe incorrect.") }}</p>{% endif %}
-    <button class="primary">{{ _("Se connecter") }}</button>
+    <button class="primary" type="submit">{{ _("Se connecter") }}</button>
     <p class="note">{{ _("Cet appareil restera connecté pendant un an.") }}</p>
   </form>
 </main>

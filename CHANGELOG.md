@@ -5,6 +5,14 @@ and the project uses [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Added
+- Link preview metadata, a private-by-default branded share card, install icons and a web app manifest.
+- A branded HTML 404 page for regular browser navigation.
+
+### Improved
+- Toasts pause while hovered or while the tab is hidden; theme changes avoid transition flashes.
+- Touch targets, viewport sizing and pending-submit feedback on forms.
+
 ## [0.4.1] - 2026-12-14
 
 ### Added
