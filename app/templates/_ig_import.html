@@ -1,5 +1,5 @@
 {# Step 2 of the Instagram import: what was found, ticked by group, nothing added yet. #}
-<form hx-post="/import/instagram/ajouter" hx-target="#instagram-result" class="stack ig-pick">
+<form hx-post="/import/instagram/ajouter" hx-target="#instagram-result" hx-disabled-elt="find button[type=submit]" class="stack ig-pick">
   <p>{{ ngettext("<strong>%(num)s publication</strong> trouvée. Coche ce que tu veux ajouter :", "<strong>%(num)s publications</strong> trouvées. Coche ce que tu veux ajouter :", total)|safe }}</p>
   {% for value, name, n in groups %}
   <label class="check"><input type="checkbox" name="groups" value="{{ value }}" checked>

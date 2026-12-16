@@ -11,7 +11,7 @@
   {% else %}
   <p class="flash error">{{ _("Pas encore de clé : le raccourci et les assistants IA ne peuvent pas se connecter.") }}</p>
   {% endif %}
-  <form hx-post="/reglages/jeton" hx-target="#set-devices" hx-swap="outerHTML"
+  <form hx-post="/reglages/jeton" hx-target="#set-devices" hx-swap="outerHTML" hx-disabled-elt="find button[type=submit]"
         {% if token %}hx-confirm="{{ _('Créer une nouvelle clé ? Le raccourci iPhone et les assistants IA devront utiliser la nouvelle.') }}" data-confirm-label="{{ _('Nouvelle clé') }}"{% endif %}>
     {% if next_step %}<input type="hidden" name="next_step" value="{{ next_step }}">{% endif %}
     <button class="{{ 'ghost' if token else 'primary' }}">{% if token %}{{ _("Créer une nouvelle clé") }}{% else %}{{ _("Créer ma clé") }}{% endif %}</button>

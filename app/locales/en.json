@@ -689,5 +689,10 @@
  "Échec : requête invalide (le corps doit être du JSON avec un champ url)": "Failed: invalid request (the body must be JSON with a url field)",
  "Équilibrée (recommandé)": "Balanced (recommended)",
  "Étapes": "Steps",
- "Étapes de l'analyse": "Analysis steps"
+ "Étapes de l'analyse": "Analysis steps",
+ "Cette page n’existe pas.": "This page does not exist.",
+ "Le lien est peut-être ancien ou incomplet.": "The link may be old or incomplete.",
+ "Page introuvable": "Page not found",
+ "Retourner à Better Fav": "Return to Better Fav",
+ "Ta bibliothèque privée de vidéos TikTok enregistrées. Retrouve, organise et garde tes favoris chez toi.": "Your private library for saved TikTok videos. Find, organize and keep your favourites at home."
 }

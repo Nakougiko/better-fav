@@ -1,5 +1,5 @@
 {% set p = config.llm_provider %}
-<form id="set-ai" hx-post="/reglages/ia" hx-target="#set-ai" hx-swap="outerHTML" class="stack">
+<form id="set-ai" hx-post="/reglages/ia" hx-target="#set-ai" hx-swap="outerHTML" hx-disabled-elt="find button[type=submit]" class="stack">
   {% set ap = ai_pause() %}
   {% if ap %}
   <p class="alert">{% if ap.why == "credit" %}{{ _("Le crédit du compte est épuisé : recharge-le chez ton fournisseur, puis clique « Tester ».") }}{% else %}{{ _("La clé est refusée : colle une nouvelle clé et enregistre.") }}{% endif %} {{ _("Les résumés sont en pause depuis le %(d)s ; un nouvel essai a lieu toutes les 30 minutes.", d=ap.since|datetime) }}</p>

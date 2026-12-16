@@ -103,7 +103,7 @@ function toast(text, kind = "ok", undo = "", undoTarget = "") {
     const b = document.createElement("button");
     b.textContent = tr("Annuler§défaire");
     b.onclick = () => {
-      t.remove();
+      dismiss();
       const id = (undo.match(/\/items\/(\d+)\//) || [])[1];
       const relist = () => {  // the row left the list (trash, swipe): put the list back
         if (id && !document.getElementById("row-" + id)) htmx.ajax("GET", "/items" + location.search, { target: "#list" });
@@ -120,8 +120,38 @@ function toast(text, kind = "ok", undo = "", undoTarget = "") {
   }
   box.append(t);
   const stay = kind === "error" ? 6000 : undo ? 5000 : 3000;
-  setTimeout(() => t.classList.add("is-leaving"), stay);
-  setTimeout(() => t.remove(), stay + 400);
+  let remaining = stay, started = 0, leaveTimer, removeTimer;
+  const pause = () => {
+    if (!leaveTimer) return;
+    clearTimeout(leaveTimer);
+    clearTimeout(removeTimer);
+    leaveTimer = removeTimer = null;
+    remaining = Math.max(0, remaining - (Date.now() - started));
+    t.classList.remove("is-leaving");
+  };
+  const resume = () => {
+    if (leaveTimer || document.hidden || t.matches(":hover") || !t.isConnected) return;
+    started = Date.now();
+    leaveTimer = setTimeout(() => {
+      leaveTimer = null;
+      t.classList.add("is-leaving");
+      removeTimer = setTimeout(dismiss, 400);
+    }, remaining);
+  };
+  function dismiss() {
+    clearTimeout(leaveTimer);
+    clearTimeout(removeTimer);
+    leaveTimer = removeTimer = null;
+    document.removeEventListener("visibilitychange", onVisibility);
+    t.removeEventListener("mouseenter", pause);
+    t.removeEventListener("mouseleave", resume);
+    t.remove();
+  }
+  const onVisibility = () => document.hidden ? pause() : resume();
+  t.addEventListener("mouseenter", pause);
+  t.addEventListener("mouseleave", resume);
+  document.addEventListener("visibilitychange", onVisibility);
+  resume();
 }
 
 // Sent by the server in HX-Trigger: {"toast": {"text": ..., "kind": ..., "undo": ...}}.
@@ -399,11 +429,18 @@ document.addEventListener("htmx:beforeSwap", e => {
 const THEMES = { auto: ["monitor", tr("automatique")], light: ["sun", tr("clair")], dark: ["moon", tr("sombre")] };
 const currentTheme = () => document.documentElement.dataset.theme || "auto";
 function setTheme(t) {
+  document.documentElement.classList.add("theme-switching");
   if (t === "auto") delete document.documentElement.dataset.theme;
   else document.documentElement.dataset.theme = t;
   try { t === "auto" ? localStorage.removeItem("theme") : localStorage.setItem("theme", t); } catch (e) {}
+  const dark = t === "dark" || (t === "auto" && matchMedia("(prefers-color-scheme: dark)").matches);
+  document.querySelector("#theme-color")?.setAttribute("content", dark ? "#1b1c19" : "#f1f2ee");
   paintThemeControls();
+  requestAnimationFrame(() => requestAnimationFrame(() => document.documentElement.classList.remove("theme-switching")));
 }
+matchMedia("(prefers-color-scheme: dark)").addEventListener?.("change", () => {
+  if (currentTheme() === "auto") setTheme("auto");
+});
 function cycleTheme(say) {
   const order = ["auto", "light", "dark"];
   const next = order[(order.indexOf(currentTheme()) + 1) % 3];

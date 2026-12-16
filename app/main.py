@@ -223,6 +223,9 @@ async def http_error(request: Request, exc: HTTPException):
         return JSONResponse({"ok": False, "message": _("Échec : %(msg)s", msg=msg),
                              "detail": exc.detail},
                             status_code=exc.status_code)
+    if (exc.status_code == 404 and request.method in {"GET", "HEAD"}
+            and not request.headers.get("HX-Request")):
+        return templates.TemplateResponse(request, "404.html", {}, status_code=404)
     return await http_exception_handler(request, exc)
 
 

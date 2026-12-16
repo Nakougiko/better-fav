@@ -176,7 +176,7 @@
 </nav>
 
 <dialog class="dialog add-dialog" id="add-dialog" aria-labelledby="add-title">
-  <form hx-post="/items" hx-target="#add-result" hx-on::before-request="addSent(this)" hx-on::after-swap="addDone(this)">
+  <form hx-post="/items" hx-target="#add-result" hx-disabled-elt="find button[type=submit]" hx-on::before-request="addSent(this)" hx-on::after-swap="addDone(this)">
     <h2 id="add-title">{{ _("Ajouter un lien") }}</h2>
     <p class="note">{{ _("Une vidéo ou un post (TikTok, Instagram, YouTube…). Il sera analysé selon tes réglages.") }}</p>
     <input type="url" name="url" required placeholder="https://…" aria-label="{{ _('Lien à ajouter') }}" autocomplete="off">
