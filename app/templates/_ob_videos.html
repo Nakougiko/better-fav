@@ -1,5 +1,5 @@
 {% set st = storage_status() %}{% set q = queue_status() %}
-<form hx-post="/reglages/videos" hx-disabled-elt="find button[type=submit]" class="stack">
+<form hx-post="/reglages/videos" hx-disabled-elt="find button:not([type=button])" class="stack">
   <input type="hidden" name="next_step" value="appareils">
   <h3>{{ _("Qualité des vidéos gardées") }}</h3>
   <fieldset class="modes">

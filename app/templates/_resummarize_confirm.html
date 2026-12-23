@@ -13,7 +13,7 @@
     {% endif %}
     <p class="note">{{ _("Tes notes, favoris et archives sont gardés. Les thèmes et mots-clés modifiés à la main sont recalculés.") }}</p>
     <div class="actions">
-      <button class="primary" hx-post="/resummarize" hx-target="#resum-result">{{ _("Oui, refaire les %(n)s résumés", n=e.n) }}</button>
+      <button class="primary" hx-post="/resummarize" hx-target="#resum-result" hx-disabled-elt="this">{{ _("Oui, refaire les %(n)s résumés", n=e.n) }}</button>
       <button type="button" onclick="document.getElementById('resum-result').innerHTML = ''">{{ _("Annuler") }}</button>
     </div>
   {% endif %}

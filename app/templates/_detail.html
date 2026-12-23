@@ -3,19 +3,19 @@
   <div class="item-bar">
     <a class="icon back" href="/" onclick="return closeDetail()" aria-label="{{ _('Retour à la liste') }}">{{ icon("chevron-left", 22) }}</a>
     <span class="crumb">{{ it.themes|join(", ") }}</span>
-    <button class="icon wide-only{{ ' on' if it.starred }}" data-key="s" hx-post="/items/{{ it.id }}/star" hx-target="#detail"
+    <button class="icon wide-only{{ ' on' if it.starred }}" data-key="s" hx-post="/items/{{ it.id }}/star" hx-target="#detail" hx-disabled-elt="this"
             aria-pressed="{{ 'true' if it.starred else 'false' }}" aria-label="{{ _('Favori') }}" title="{{ _('Favori') }}">{{ icon("star-fill" if it.starred else "star") }}</button>
-    <button class="icon wide-only" hx-post="/items/{{ it.id }}/archive" hx-target="#detail"
+    <button class="icon wide-only" hx-post="/items/{{ it.id }}/archive" hx-target="#detail" hx-disabled-elt="this"
             {% set arch = _("Désarchiver") if it.archived else _("Archiver") %}aria-label="{{ arch }}" title="{{ arch }}">{{ icon("unarchive" if it.archived else "archive") }}</button>
     <a class="icon wide-only" href="{{ it.url }}" target="_blank" rel="noopener" aria-label="{{ _("Ouvrir l'original") }}" title="{{ _("Ouvrir l'original") }}">{{ icon("external") }}</a>
     <button class="icon" popovertarget="menu-{{ it.id }}" aria-label="{{ _("Plus d'actions") }}" title="{{ _("Plus d'actions") }}">{{ icon("more") }}</button>
     <div class="menu" popover id="menu-{{ it.id }}">
       {% if it.status == "error" %}
-      <button hx-post="/items/{{ it.id }}/retry" hx-target="#detail">{{ icon("refresh", 16) }}{{ _("Relancer l'analyse") }}</button>
+      <button hx-post="/items/{{ it.id }}/retry" hx-target="#detail" hx-disabled-elt="this">{{ icon("refresh", 16) }}{{ _("Relancer l'analyse") }}</button>
       {% endif %}
       <a href="{{ it.url }}" target="_blank" rel="noopener">{{ icon("external", 16) }}{{ _("Ouvrir l'original") }}</a>
       {% if not it.deleted_at %}
-      <button class="danger" hx-delete="/items/{{ it.id }}" hx-target="#detail">{{ icon("trash", 16) }}{{ _("Mettre à la corbeille") }}</button>
+      <button class="danger" hx-delete="/items/{{ it.id }}" hx-target="#detail" hx-disabled-elt="this">{{ icon("trash", 16) }}{{ _("Mettre à la corbeille") }}</button>
       {% endif %}
     </div>
   </div>
@@ -36,7 +36,7 @@
     {% if it.group_id %}
     <div class="notice">{{ _("Doublon de") }} <a href="/f/{{ it.group_id }}" hx-get="/items/{{ it.group_id }}" hx-target="#detail" hx-push-url="/f/{{ it.group_id }}">{{ _("cette fiche") }}</a>{{ _(" : ne sont gardés ici que les points qu'elle ajoute.") }}
       <div class="actions"><button hx-post="/groupes/{{ it.id }}/principale" hx-target="#detail" hx-disabled-elt="this">{{ _("En faire la fiche principale") }}</button>
-        <button hx-post="/groupes/{{ it.id }}/detacher" hx-target="#detail">{{ _("Ce n'est pas un doublon") }}</button></div></div>
+        <button hx-post="/groupes/{{ it.id }}/detacher" hx-target="#detail" hx-disabled-elt="this">{{ _("Ce n'est pas un doublon") }}</button></div></div>
     {% endif %}
     {% if it.archived %}<p class="notice">{{ _("Archivée : elle n'apparaît plus dans la liste ni dans les réponses de l'agent.") }}</p>{% endif %}
     {% if it.status == "error" %}{% set e = (it.error or "").split("\n", 1) %}
@@ -45,8 +45,8 @@
     {% elif it.status != "done" %}{% include "_progress.html" %}{% endif %}
     {% if it.deleted_at %}
     <div class="notice notice-trash">{{ _("Dans la corbeille : elle sera supprimée définitivement après 30 jours.") }}
-      <div class="actions"><button class="primary" hx-post="/items/{{ it.id }}/restaurer" hx-target="#detail">{{ icon("refresh", 16) }}{{ _("Restaurer") }}</button>
-        <button class="danger" hx-post="/items/{{ it.id }}/supprimer-definitivement" hx-target="#detail" data-confirm-label="{{ _('Supprimer') }}"
+      <div class="actions"><button class="primary" hx-post="/items/{{ it.id }}/restaurer" hx-target="#detail" hx-disabled-elt="this">{{ icon("refresh", 16) }}{{ _("Restaurer") }}</button>
+        <button class="danger" hx-post="/items/{{ it.id }}/supprimer-definitivement" hx-target="#detail" hx-disabled-elt="this" data-confirm-label="{{ _('Supprimer') }}"
                 hx-confirm="{{ _('Supprimer définitivement cette fiche et sa vidéo ? Impossible de revenir en arrière.') }}">{{ _("Supprimer définitivement") }}</button></div></div>
     {% endif %}
   </header>
@@ -94,14 +94,14 @@
           {% else %}<p class="note">{{ _("N'apporte rien de nouveau.") }}</p>{% endif %}
           <div class="actions small">
             <button hx-post="/groupes/{{ m.id }}/principale" hx-target="#detail" hx-disabled-elt="this">{{ _("En faire la principale") }}</button>
-            <button hx-post="/groupes/{{ m.id }}/detacher" hx-target="#detail">{{ _("Détacher") }}</button>
+            <button hx-post="/groupes/{{ m.id }}/detacher" hx-target="#detail" hx-disabled-elt="this">{{ _("Détacher") }}</button>
           </div>
         </li>
         {% endfor %}
       </ul>
       {% set useless = members|rejectattr("key_points")|rejectattr("archived")|list %}
       {% if useless %}
-      <button hx-post="/groupes/{{ it.id }}/archiver-inutiles" hx-target="#detail"
+      <button hx-post="/groupes/{{ it.id }}/archiver-inutiles" hx-target="#detail" hx-disabled-elt="this"
               hx-confirm="{{ ngettext("Archiver la vidéo qui n'apporte rien ? Sa vidéo sera retirée.", "Archiver les %(num)s vidéos qui n'apportent rien ? Leur vidéo sera retirée.", useless|length) }}">{{ ngettext("Archiver la vidéo qui n'apporte rien", "Archiver les %(num)s vidéos qui n'apportent rien", useless|length) }}</button>
       {% endif %}
       {% endif %}
@@ -140,10 +140,10 @@
   </div>
 
   <nav class="item-dock" aria-label="{{ _('Actions sur la fiche') }}">
-    <button class="{{ 'on' if it.starred }}" data-key="s" hx-post="/items/{{ it.id }}/star" hx-target="#detail"
+    <button class="{{ 'on' if it.starred }}" data-key="s" hx-post="/items/{{ it.id }}/star" hx-target="#detail" hx-disabled-elt="this"
             aria-pressed="{{ 'true' if it.starred else 'false' }}">{{ icon("star-fill" if it.starred else "star", 22) }}<span>{{ _("Favori") }}</span></button>
     <button type="button" onclick="focusNotes({{ it.id }})">{{ icon("pencil", 22) }}<span>{{ _("Note") }}</span></button>
-    <button hx-post="/items/{{ it.id }}/archive" hx-target="#detail">{{ icon("unarchive" if it.archived else "archive", 22) }}<span>{{ _("Désarchiver") if it.archived else _("Archiver") }}</span></button>
+    <button hx-post="/items/{{ it.id }}/archive" hx-target="#detail" hx-disabled-elt="this">{{ icon("unarchive" if it.archived else "archive", 22) }}<span>{{ _("Désarchiver") if it.archived else _("Archiver") }}</span></button>
     <a href="{{ it.url }}" target="_blank" rel="noopener">{{ icon("external", 22) }}<span>{{ _("Original") }}</span></a>
   </nav>
 

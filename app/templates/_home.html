@@ -15,7 +15,7 @@
     <div class="guide-head">
       <h2>{{ _("Bien démarrer") }}</h2>
       <span class="note">{{ _("%(done)s sur %(total)s", done=done, total=steps|length) }}</span>
-      <button type="button" class="icon" hx-post="/accueil/masquer-guide" hx-target="#guide" hx-swap="outerHTML" aria-label="{{ _('Masquer ce guide') }}" title="{{ _('Masquer') }}">{{ icon("x", 16) }}</button>
+      <button type="button" class="icon" hx-post="/accueil/masquer-guide" hx-target="#guide" hx-swap="outerHTML" hx-disabled-elt="this" aria-label="{{ _('Masquer ce guide') }}" title="{{ _('Masquer') }}">{{ icon("x", 16) }}</button>
     </div>
     <ul>
       {% for ok, title, text, js, href in steps if not ok %}

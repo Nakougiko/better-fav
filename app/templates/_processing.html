@@ -23,9 +23,9 @@
       {% if s.m.run_now %} {{ _("La file est en cours de traitement.") }}{% endif %}
     </p>
     {% if s.m.run_now %}
-      <button hx-post="/reglages/arreter" hx-target="#processing" hx-swap="outerHTML">{{ _("Revenir au mode choisi") }}</button>
+      <button hx-post="/reglages/arreter" hx-target="#processing" hx-swap="outerHTML" hx-disabled-elt="this">{{ _("Revenir au mode choisi") }}</button>
     {% elif s.pending.heavy and not s.heavy_now %}
-      <button hx-post="/reglages/lancer" hx-target="#processing" hx-swap="outerHTML">{{ _("Analyser la file maintenant sur le serveur") }}</button>
+      <button hx-post="/reglages/lancer" hx-target="#processing" hx-swap="outerHTML" hx-disabled-elt="this">{{ _("Analyser la file maintenant sur le serveur") }}</button>
     {% endif %}
     {% if s.busy %}
     <ul class="busy">{% for b in s.busy %}<li><a href="/f/{{ b.id }}">{{ b.label }}</a> {{ _("sur %(w)s", w=b.worker) if b.worker else _("sur le serveur") }}</li>{% endfor %}</ul>

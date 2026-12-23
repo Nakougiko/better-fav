@@ -434,7 +434,7 @@ function setTheme(t) {
   else document.documentElement.dataset.theme = t;
   try { t === "auto" ? localStorage.removeItem("theme") : localStorage.setItem("theme", t); } catch (e) {}
   const dark = t === "dark" || (t === "auto" && matchMedia("(prefers-color-scheme: dark)").matches);
-  document.querySelector("#theme-color")?.setAttribute("content", dark ? "#1b1c19" : "#f1f2ee");
+  document.querySelector("#theme-color")?.setAttribute("content", dark ? "#131411" : "#f1f2ee");
   paintThemeControls();
   requestAnimationFrame(() => requestAnimationFrame(() => document.documentElement.classList.remove("theme-switching")));
 }
@@ -468,6 +468,24 @@ document.addEventListener("click", e => {
   if (b) setTheme(b.dataset.themePick);
 });
 paintThemeControls();
+
+// Plain POST forms (login, logout) are sent once; pageshow frees them after a "back".
+document.addEventListener("submit", e => {
+  const form = e.target;
+  if (!(form instanceof HTMLFormElement) || form.method.toLowerCase() !== "post") return;
+  if (e.defaultPrevented || form.hasAttribute("hx-post") || form.hasAttribute("hx-get")) return;
+  if (form.dataset.submitting) { e.preventDefault(); return; }
+  form.dataset.submitting = "1";
+  const btn = e.submitter || form.querySelector("button:not([type=button]), input[type=submit]");
+  if (btn) { btn.disabled = true; btn.dataset.disabledBySubmit = "1"; }
+});
+window.addEventListener("pageshow", () => {
+  document.querySelectorAll("form[data-submitting]").forEach(f => { delete f.dataset.submitting; });
+  document.querySelectorAll("[data-disabled-by-submit]").forEach(b => {
+    b.disabled = false;
+    delete b.dataset.disabledBySubmit;
+  });
+});
 
 function openHelp() {
   const d = document.getElementById("help-dialog");

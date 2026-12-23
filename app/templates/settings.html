@@ -42,7 +42,7 @@
         <div class="set-card">
           <h3>{{ _("Refaire les résumés") }}</h3>
           <p>{{ _("Utile après une amélioration du prompt. Les vidéos ne sont pas retéléchargées, seul le résumé est refait, mais chaque fiche est renvoyée à l'IA : ça se paie. Le coût estimé s'affiche avant de confirmer.") }}</p>
-          <button hx-get="/resummarize/estimate" hx-target="#resum-result">{{ _("Refaire tous les résumés…") }}</button>
+          <button hx-get="/resummarize/estimate" hx-target="#resum-result" hx-disabled-elt="this">{{ _("Refaire tous les résumés…") }}</button>
           <div id="resum-result" class="result" aria-live="polite"></div>
         </div>
         {% endif %}
@@ -91,7 +91,7 @@
         <div class="set-card">
           <h3>{{ _("L'export de données TikTok") }}</h3>
           <p>{{ _("Dans TikTok : Profil, Paramètres, Compte, Télécharger tes données, format JSON. Tes favoris sont importés ; les collections n'y figurent pas.") }}</p>
-          <form hx-post="/import/tiktok" hx-encoding="multipart/form-data" hx-target="#tiktok-result" hx-disabled-elt="find button[type=submit]" class="stack">
+          <form hx-post="/import/tiktok" hx-encoding="multipart/form-data" hx-target="#tiktok-result" hx-disabled-elt="find button:not([type=button])" class="stack">
             <input type="file" name="file" accept=".json,application/json" required>
             <label class="check"><input type="checkbox" name="likes" value="true"> {{ _("Importer aussi les « J'aime » (étiquetés à part)") }}</label>
             <button>{{ _("Importer le fichier") }}</button>
@@ -101,7 +101,7 @@
         <div class="set-card">
           <h3>{{ _("Les « Enregistrés » Instagram") }}</h3>
           <p>{{ _("Dans Instagram : Paramètres, Espace Comptes, Tes informations et autorisations, Télécharger tes informations. Choisis au moins « Enregistrés », au format JSON. Envoie ici le fichier .zip reçu (ou seulement le fichier des enregistrements) : tu choisiras ensuite quelles collections ajouter.") }}</p>
-          <form hx-post="/import/instagram" hx-encoding="multipart/form-data" hx-target="#instagram-result" hx-disabled-elt="find button[type=submit]" class="stack">
+          <form hx-post="/import/instagram" hx-encoding="multipart/form-data" hx-target="#instagram-result" hx-disabled-elt="find button:not([type=button])" class="stack">
             <input type="file" name="file" accept=".zip,.json,.html,application/zip,application/json,text/html" required>
             <button>{{ _("Lire le fichier") }}</button>
           </form>
@@ -110,7 +110,7 @@
         <div class="set-card">
           <h3>{{ _("Une collection TikTok") }}</h3>
           <p>{{ _("La collection doit être publique le temps de l'import. Ses vidéos reçoivent son nom comme étiquette.") }}</p>
-          <form hx-post="/import/collection" hx-target="#collection-result" hx-disabled-elt="find button[type=submit]" class="inline">
+          <form hx-post="/import/collection" hx-target="#collection-result" hx-disabled-elt="find button:not([type=button])" class="inline">
             <input type="url" name="url" placeholder="https://vm.tiktok.com/…" required aria-label="{{ _('Lien de la collection') }}">
             <button>{{ _("Importer la collection") }}</button>
           </form>
@@ -151,7 +151,7 @@
             <button type="button" role="radio" data-theme-pick="light">{{ icon("sun", 16) }}{{ _("Clair") }}</button>
             <button type="button" role="radio" data-theme-pick="dark">{{ icon("moon", 16) }}{{ _("Sombre") }}</button>
           </div>
-          <form class="lang-pick" hx-post="/reglages/langue" hx-trigger="change">
+          <form class="lang-pick" hx-post="/reglages/langue" hx-trigger="change" hx-disabled-elt="find select">
             <label>{{ _("Langue de l'interface") }}
               <select name="lang">
                 {% set cur = ui_language() %}

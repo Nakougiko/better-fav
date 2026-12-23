@@ -7,7 +7,7 @@
 <section id="again" aria-labelledby="again-title">
   <div class="home-h">
     <h2 id="again-title">{{ _("À ressortir") }}</h2>
-    <button type="button" class="ghost small" hx-get="/accueil/ressortir" hx-target="#again" hx-swap="outerHTML">{{ icon("refresh", 14) }}{{ _("D'autres") }}</button>
+    <button type="button" class="ghost small" hx-get="/accueil/ressortir" hx-target="#again" hx-swap="outerHTML" hx-disabled-elt="this">{{ icon("refresh", 14) }}{{ _("D'autres") }}</button>
   </div>
   {% set it = again[0] %}
   <a class="again-lead{{ ' is-starred' if it.starred }}" {{ open(it) }}>

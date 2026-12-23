@@ -8,7 +8,7 @@
   <p>{{ _("<strong>%(done)s / %(total)s</strong> vidéos reprises, %(saved)s gagnés", done=state.done, total=state.total, saved=state.saved|size)|safe }}{% if state.failed %}{{ _(", %(n)s plus en ligne (gardées telles quelles)", n=state.failed) }}{% endif %}.</p>
   <div class="guide-bar" aria-hidden="true"><span style="width: {{ pct }}%"></span></div>
   <p class="note">{% if allowed %}{{ _("En cours : une vidéo toutes les 20 secondes environ.") }}{% else %}{{ _("En pause jusqu'à la prochaine plage d'analyse (onglet Analyse).") }}{% endif %}</p>
-  <button class="ghost small" hx-post="/reglages/videos/alleger/arreter" hx-target="#lighten" hx-swap="outerHTML">{{ _("Arrêter") }}</button>
+  <button class="ghost small" hx-post="/reglages/videos/alleger/arreter" hx-target="#lighten" hx-swap="outerHTML" hx-disabled-elt="this">{{ _("Arrêter") }}</button>
   {% else %}
   <p>{{ _("Better Fav <strong>retélécharge</strong> chaque vidéo gardée dans sa version la plus légère, puis remplace l'ancienne si la nouvelle est nettement plus petite. Les vidéos que tu as déjà prennent aujourd'hui %(size)s.", size=usage.videos|size)|safe }}</p>
   <ul class="note lighten-facts">
@@ -21,7 +21,7 @@
   {% elif not usage.count %}
   <p class="note">{{ _("Aucune vidéo gardée pour l'instant : rien à alléger.") }}</p>
   {% elif candidates %}
-  <button hx-post="/reglages/videos/alleger" hx-target="#lighten" hx-swap="outerHTML"
+  <button hx-post="/reglages/videos/alleger" hx-target="#lighten" hx-swap="outerHTML" hx-disabled-elt="this"
           hx-confirm="{{ ngettext("Retélécharger %(num)s vidéo dans sa version la plus légère ? Une requête par vidéo, pendant les heures d'analyse ; l'ancienne version n'est remplacée que si la nouvelle est plus petite.", "Retélécharger %(num)s vidéos dans leur version la plus légère ? Une requête par vidéo, pendant les heures d'analyse ; l'ancienne version n'est remplacée que si la nouvelle est plus petite.", candidates) }}"
           data-confirm-label="{{ _('Alléger') }}">{{ ngettext("Alléger %(num)s vidéo", "Alléger %(num)s vidéos", candidates) }}</button>
   {% else %}

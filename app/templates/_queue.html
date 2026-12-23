@@ -49,7 +49,7 @@
   </details>
   {% endif %}
   {% if not s.heavy_now and not busy %}
-  <button class="waiting-run" hx-post="/reglages/lancer-file" hx-target="#queue" hx-swap="outerHTML">{{ icon("play", 13) }}{{ _("Analyser maintenant") }}</button>
+  <button class="waiting-run" hx-post="/reglages/lancer-file" hx-target="#queue" hx-swap="outerHTML" hx-disabled-elt="this">{{ icon("play", 13) }}{{ _("Analyser maintenant") }}</button>
   {% endif %}
   {% elif s.pending.light %}
   <p class="w-empty">{{ icon("clock", 16) }}{{ ngettext("%(num)s fiche attend son résumé.", "%(num)s fiches attendent leur résumé.", s.pending.light) }}</p>

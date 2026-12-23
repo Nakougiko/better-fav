@@ -13,6 +13,12 @@ and the project uses [Semantic Versioning](https://semver.org/).
 - Toasts pause while hovered or while the tab is hidden; theme changes avoid transition flashes.
 - Touch targets, viewport sizing and pending-submit feedback on forms.
 
+### Fixed
+- An unknown address shows the 404 page instead of raw JSON; the API, MCP and htmx keep JSON.
+- Buttons are disabled while their request is running: the selector used so far matched none.
+- Toasts pause while hovered: they ignored the mouse.
+- The browser bar matches the dark background.
+
 ## [0.4.1] - 2026-12-14
 
 ### Added

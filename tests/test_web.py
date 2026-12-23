@@ -446,3 +446,25 @@ def test_settings_links_are_never_boosted():
     for nav in re.findall(r'<nav[^>]*hx-boost="true".*?</nav>', page, re.S):
         for link in re.findall(r'<a [^>]*href="/reglages[^>]*>', nav):
             assert 'hx-boost="false"' in link
+
+
+def test_unknown_address_shows_the_404_page(client):
+    r = client.get("/not-a-page")
+    assert r.status_code == 404
+    assert "text/html" in r.headers["content-type"] and 'href="/"' in r.text
+    # Clients that read JSON keep it: the API, MCP and htmx fragments.
+    r = client.get("/api/not-a-route")
+    assert r.status_code == 404 and r.json()["ok"] is False
+    assert client.get("/mcp-not-a-route").json()["detail"] == "Not Found"
+    r = client.get("/items/999999", headers={"HX-Request": "true"})
+    assert r.status_code == 404 and "application/json" in r.headers["content-type"]
+
+
+def test_forms_disable_a_button_that_exists():
+    """`find button[type=submit]` matches nothing when the button has no type."""
+    import re
+    from pathlib import Path
+    for f in Path("app/templates").glob("*.html"):
+        for form in re.findall(r"<form.*?</form>", f.read_text(encoding="utf-8"), re.S):
+            if "find button[type=submit]" in form:
+                assert 'type="submit"' in form, f.name

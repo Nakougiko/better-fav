@@ -10,7 +10,7 @@
     {% endif %}
   </div>
 
-  <form hx-post="/reglages/stockage" hx-target="#storage" hx-swap="outerHTML" hx-disabled-elt="find button[type=submit]" class="stack"
+  <form hx-post="/reglages/stockage" hx-target="#storage" hx-swap="outerHTML" class="stack"
         data-autosave hx-trigger="change delay:300ms, submit">
     <fieldset class="modes">
       <legend class="sr-only">{{ _("Qualité des vidéos gardées") }}</legend>
@@ -47,7 +47,7 @@
   {% elif st.pending.count %}
     <div class="queue">
       <p>{{ ngettext("Avec ces règles, <strong>%(num)s vidéo</strong> (%(b)s) sera retirée au prochain passage (toutes les 10 minutes).", "Avec ces règles, <strong>%(num)s vidéos</strong> (%(b)s) seront retirées au prochain passage (toutes les 10 minutes).", st.pending.count, b=st.pending.bytes|size)|safe }}</p>
-      <button hx-post="/reglages/nettoyer" hx-target="#storage" hx-swap="outerHTML">{{ _("Retirer maintenant") }}</button>
+      <button hx-post="/reglages/nettoyer" hx-target="#storage" hx-swap="outerHTML" hx-disabled-elt="this">{{ _("Retirer maintenant") }}</button>
     </div>
   {% endif %}
 </div>

@@ -15,9 +15,9 @@
           <span class="note">{{ _(p.why) }}</span>
         </span>
         <span class="theme-pair-actions">
-          <button class="small" hx-post="/reglages/themes/fusionner" hx-target="#set-themes" hx-swap="outerHTML"
+          <button class="small" hx-post="/reglages/themes/fusionner" hx-target="#set-themes" hx-swap="outerHTML" hx-disabled-elt="this"
                   hx-vals='{{ {"source": p.source, "target": p.target}|tojson }}'>{{ _("Fusionner dans « %(t)s »", t=p.target) }}</button>
-          <button class="ghost small" hx-post="/reglages/themes/garder" hx-target="#set-themes" hx-swap="outerHTML"
+          <button class="ghost small" hx-post="/reglages/themes/garder" hx-target="#set-themes" hx-swap="outerHTML" hx-disabled-elt="this"
                   hx-vals='{{ {"a": p.source, "b": p.target}|tojson }}'>{{ _("Garder les deux") }}</button>
         </span>
       </li>
@@ -33,7 +33,7 @@
     <ul class="theme-admin">
       {% for t, n in counts %}
       <li>
-        <form class="theme-rename" hx-post="/reglages/themes/renommer" hx-target="#set-themes" hx-swap="outerHTML" hx-disabled-elt="find button[type=submit]">
+        <form class="theme-rename" hx-post="/reglages/themes/renommer" hx-target="#set-themes" hx-swap="outerHTML" hx-disabled-elt="find button:not([type=button])">
           <input type="hidden" name="old" value="{{ t }}">
           <input type="text" name="new" value="{{ t }}" aria-label="{{ _('Nom du thème %(t)s', t=t) }}" maxlength="40" required>
           <button class="ghost small">{{ _("Renommer") }}</button>
@@ -41,13 +41,13 @@
         <a class="theme-count" href="/?theme={{ t|urlencode }}">{{ ngettext("%(num)s fiche", "%(num)s fiches", n) }}</a>
         {% if counts|length > 1 %}
         <select name="target" aria-label="{{ _('Fusionner « %(t)s » dans un autre thème', t=t) }}"
-                hx-post="/reglages/themes/fusionner" hx-target="#set-themes" hx-swap="outerHTML" hx-trigger="change"
+                hx-post="/reglages/themes/fusionner" hx-target="#set-themes" hx-swap="outerHTML" hx-trigger="change" hx-disabled-elt="this"
                 hx-vals='{{ {"source": t}|tojson }}'>
           <option value="">{{ _("Fusionner dans…") }}</option>
           {% for o, _ in counts if o != t %}<option value="{{ o }}">{{ o }}</option>{% endfor %}
         </select>
         {% endif %}
-        <button class="icon danger-text" hx-post="/reglages/themes/retirer" hx-target="#set-themes" hx-swap="outerHTML"
+        <button class="icon danger-text" hx-post="/reglages/themes/retirer" hx-target="#set-themes" hx-swap="outerHTML" hx-disabled-elt="this"
                 hx-vals='{{ {"name": t}|tojson }}' hx-confirm="{{ ngettext('Retirer le thème « %(t)s » de %(num)s fiche ? Les fiches restent.', 'Retirer le thème « %(t)s » de %(num)s fiches ? Les fiches restent.', n, t=t) }}"
                 data-confirm-label="{{ _('Retirer') }}" aria-label="{{ _('Retirer le thème %(t)s', t=t) }}" title="{{ _('Retirer') }}">{{ icon("trash", 16) }}</button>
       </li>

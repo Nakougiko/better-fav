@@ -3,7 +3,7 @@
 {% block body %}
 <main class="page narrow">
   <h1 class="brand-title">{{ logo(28) }}Better Fav</h1>
-  <form method="post" action="/login" class="stack card" onsubmit="this.querySelector('button[type=submit]').disabled=true">
+  <form method="post" action="/login" class="stack card">
     <input type="hidden" name="next" value="{{ next }}">
     <label class="fields">{{ _("Mot de passe") }}
       <input type="password" name="password" autocomplete="current-password" autofocus required></label>

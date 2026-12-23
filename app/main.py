@@ -21,6 +21,7 @@ from fastapi.staticfiles import StaticFiles
 from fastapi.templating import Jinja2Templates
 from markupsafe import Markup, escape
 from pydantic import BaseModel
+from starlette.exceptions import HTTPException as StarletteHTTPException
 from starlette.routing import Route
 
 from . import (
@@ -213,8 +214,9 @@ def api_add(body: AddIn):
     return {"ok": True, "message": message, "items": results}
 
 
-@app.exception_handler(HTTPException)
-async def http_error(request: Request, exc: HTTPException):
+# Starlette's class, not FastAPI's: an unknown address raises it, and FastAPI's is a subclass.
+@app.exception_handler(StarletteHTTPException)
+async def http_error(request: Request, exc: StarletteHTTPException):
     """API errors carry the same `ok` / `message` fields as successes, so a client
     (iOS Shortcut) can always just display `message`."""
     if request.url.path.startswith("/api/"):
@@ -224,6 +226,7 @@ async def http_error(request: Request, exc: HTTPException):
                              "detail": exc.detail},
                             status_code=exc.status_code)
     if (exc.status_code == 404 and request.method in {"GET", "HEAD"}
+            and not request.url.path.startswith("/mcp")
             and not request.headers.get("HX-Request")):
         return templates.TemplateResponse(request, "404.html", {}, status_code=404)
     return await http_exception_handler(request, exc)
